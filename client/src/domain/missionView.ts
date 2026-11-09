@@ -310,7 +310,7 @@ export function lteRankDetails(rank: number, source: LteRankSource): LteRankDeta
 }
 
 /** The rank typed into a field, or null when it is not a whole number from 1 to `max`. */
-const CALCULATOR_CONDITIONS = new Set(['ResourceQuantity', 'IndustryUnlocked', 'ResourcesEarnedSinceSubscription']);
+const CALCULATOR_CONDITIONS = new Set(['ResourceQuantity', 'IndustryUnlocked', 'ResourcesEarnedSinceSubscription', 'TradesSinceSubscription']);
 
 /** Whether the mission page can calculate this mission. Science has no calculator, as in legacy. */
 export function hasCalculator(mission: Mission): boolean {

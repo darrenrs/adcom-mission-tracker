@@ -181,7 +181,10 @@ describe.skipIf(!assetsAvailable).each(TITLE_KEYS)('mission view matches legacy 
           const calculator = legacyValue('renderCalculator', () => legacy.call<string>('renderCalculator', mission));
           if (calculator !== null) {
             tally.calculator++;
-            expect(hasCalculator(mission), label).toBe(calculator !== 'Mission type currently unsupported.');
+            // Deliberate change (9 November 2026): trade missions have a calculator; legacy never had one.
+            const legacyHas = calculator !== 'Mission type currently unsupported.';
+            const isTrade = mission.Condition.ConditionType === 'TradesSinceSubscription';
+            expect(hasCalculator(mission), label).toBe(legacyHas || isTrade);
           }
 
           const button = legacyValue('renderMissionButton', () =>

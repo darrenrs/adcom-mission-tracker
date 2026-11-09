@@ -4,16 +4,29 @@ import type { Industry, Mission } from '@/domain/types';
 import type { Tier } from './model';
 import type { Goal, ProductionState } from './simulate';
 
-/** The goals for a mission, or null if the mission cannot be calculated on this chain. */
+/**
+ * The goals for a mission, or null if the mission cannot be calculated on this chain. A trade mission needs
+ * `tradeTotal`, the resource its remaining trades cost (`tradeMissionCosts`), which depends on the player's trades.
+ */
 export function missionGoals(
   mission: Mission,
   tiers: readonly Tier[],
   state: ProductionState,
   resourceId: string,
   industries: readonly Industry[],
-  autobuy: boolean
+  autobuy: boolean,
+  tradeTotal: number | null = null
 ): Goal[] | null {
   const { ConditionType: type, ConditionId: id, Threshold: threshold } = mission.Condition;
+
+  // Having enough of the resource for every remaining trade at once is the same as affording them one by one,
+  // since the trades are the only thing spending it.
+  if (type === 'TradesSinceSubscription') {
+    if (tradeTotal === null || id !== resourceId) {
+      return null;
+    }
+    return tradeTotal > 0 ? [{ kind: 'resource', qty: tradeTotal }] : [];
+  }
 
   if (type === 'ResourcesEarnedSinceSubscription') {
     return [{ kind: 'earned', qty: threshold }];

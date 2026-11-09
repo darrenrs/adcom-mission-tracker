@@ -1,7 +1,7 @@
 # New Tracker: Progress and Handoff
 
 **Status:** A beta is live from this branch. Beta feedback rounds 1–5, the Leaderboard rework and freshness changes, the schedule history and daylight-saving fixes, and the In-Game theme are built and committed locally. Phases 4, 5 and 6 have not started.
-**Branch:** `new-tracker`. `origin/new-tracker` is at `632458a`, which is what the beta runs. Every commit after it, from the density pass to the In-Game theme (`c0684ae`), is local only. The owner said "not yet" to pushing each time; ask before pushing.
+**Branch:** `new-tracker`. `origin/new-tracker` is at `df45d2a`, which is what the beta runs (redeployed 9 November). Later commits are local only. The owner said "not yet" to pushing each time; ask before pushing.
 **Beta:** https://azimuth.idlegametools.com/adcom-mission-tracker/, run from a separate VPS folder (see Beta deployment). The live tracker on `master` is untouched.
 **Last updated:** 8 November 2026.
 
@@ -9,11 +9,11 @@ Start here when picking the work up. The plan history is in `~/.claude/plans/ros
 
 ## Next step
 
-1. The owner checks the reworked Leaderboard tab locally with their real PlayFab ID against the old leaderboard page: place, marker bracket, Shortboard avatars, rank distribution totals. Locally it needs only `npm run dev`, with the Docker container rebuilt from this branch (see Running it).
-2. The owner decides when to push, then redeploys the beta.
-3. For the In-Game theme on the beta, the owner runs the adcom-assets pipeline on the VPS once per title (`POST /update`, `6bf5` at 6.59 and `dc4bb` at 1.36). The palette export is on adcom-assets `main` (`ace326c`) and already deployed. Until the pipeline runs, the beta gets no palettes, and In-Game behaves like System.
+1. Trade missions are built; the Reference tab is next, from the plan's newest section.
+2. The beta runs `df45d2a` (redeployed 9 November, leaderboard checked by the owner). Ask before pushing again.
+3. The owner answers the open questions in the plan's newest section: Collect Cards and Science, Upgrade Cards and Spend Science, the Reference tab's sub-tabs, Motherland capsule rarities, packs and keyboard shortcuts.
 4. More owner feedback is expected. Plan each batch before coding.
-5. Phase 4 waits for the owner's go-ahead.
+5. Phase 4: the owner chose the Reference tab as the next feature (9 November). Balance information is decided item by item in the plan; removing `public/` still waits until everything has moved over.
 
 **Waiting on the owner:** manual calculation test cases (see Calculation tests below), the in-game calendar icon, and restoring the removed help text by hand.
 
@@ -224,6 +224,14 @@ The work:
   - Shortboard rewards of type `Researcher` (random cards of a rarity, places 10, 13, 15 and 17–23) now show as `5x` with the rarity's card icon. `describeReward` had no case for them.
   - Rank distribution: axis titles "Rank" and "Player Count", column-wide hover, and the body font. From 1024px it sits in the left column under the Global table, so it no longer waits below 25 Shortboard rows.
 
+**Trade missions (9 November)**
+- The first of the owner's two next features (the other is the Reference tab; the plan is the newest section of the plan history). Trade missions now have a calculator; Collect Cards, Collect Science, Upgrade Cards and Spend Science wait for the owner's decisions.
+- A trade mission counts trades from when it appeared, so its cost depends on the trades made before it. The calculator's Trade box asks for the trades made since the mission appeared (the same typed progress Game View shows) and the next trade's cost (the same saved field as the Trades tab).
+- `tradeMissionCosts` (`domain/trades.ts`) gives each remaining trade's cost, CostMultiplier × CostExponent^(count + i), and their total. It returns null past the trade's `MaxLevel`, and the page then says the mission cannot be finished.
+- The engine works towards that total as a `resource` goal on the trade resource's industry (`missionGoals`, through `MissionCounts.tradeTotal`). The trades are the only thing spending the resource, so having it all at once is the same as paying trade by trade.
+- Checked by hand: Crusade's "Trade Drumsticks (3)" with one trade made needs 50,500 Drumsticks. With 10 Peasants, their card at level 1 and propaganda on, that is 60 a second, an ETA of 14m 01s, which the calculator matches.
+- The legacy mission view comparison allows the new calculator; legacy never had one for trades.
+
 **Auto-buy**
 - Fixed: auto-buy rounded up to the end of a 1-second or 1% step, so it read slower than plain online. It also never bought the mission's own generators, and spent them on deeper tiers.
 - Kept on purpose (owner, 4 November): for some Own missions, buying the deepest generators spends the shared resource and comrades the mission's generators cost, so auto-buy is genuinely slower (5 of 121 sampled missions, 1% to 2.6x). Auto-buy reports its own strategy's time, not the faster of the two.
@@ -297,7 +305,7 @@ npm run build
 
 `npm run golden` recaptures mission traces from `master`. Run it only when balance data changes. If the data has changed, the mission tests fail and tell you to run it. This command goes away in Phase 6.
 
-On 9 November, after round 5, all 1,413 unit tests passed and `npm run build` succeeded. In the last full browser run 261 of 262 tests passed (22 more skip by design at one width). The one failure was a timing race in the new researcher-image test, which measured two boxes in separate calls while the page was still settling; it now measures both in one call and passed three runs of its spec in a row. `density.spec.ts`'s rank-popover test, flaky in earlier full runs, passed.
+On 9 November, after trade missions, all 1,419 unit tests and all 264 browser tests passed (22 more skip by design at one width), and `npm run build` succeeded.
 
 ## Where things are
 

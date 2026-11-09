@@ -54,6 +54,34 @@ export function getTradesForCost(cost: number, info: TradeInfo | undefined): num
   return rounded >= 0 && Math.abs(count - rounded) < 0.0001 ? rounded : NaN;
 }
 
+/** What a trade mission still needs: each remaining trade's cost, and their total in the trade's resource. */
+export interface TradeMissionCosts {
+  /** Trades still to make: the mission's goal minus the trades made since it appeared, never below 0. */
+  left: number;
+  costs: number[];
+  total: number;
+}
+
+/**
+ * The cost of a trade mission's remaining trades. A trade mission counts trades from when it appeared, so what it
+ * needs depends on the trades made before it too: with `count` trades made in all (read from the next-trade cost),
+ * the next `left` trades cost CostMultiplier × CostExponent^count, ^(count + 1) and so on. Null when the trade data
+ * is missing or invalid, or when those trades would pass the last trade level (`MaxLevel`), so the mission cannot
+ * be finished.
+ */
+export function tradeMissionCosts(info: TradeInfo | undefined, count: number, goal: number, made: number): TradeMissionCosts | null {
+  if (!info || !Number.isInteger(count) || count < 0) {
+    return null;
+  }
+  const left = Math.max(0, Math.ceil(goal - made));
+  if (info.MaxLevel !== undefined && count + left > info.MaxLevel) {
+    return null;
+  }
+  const costs = Array.from({ length: left }, (_, index) => info.CostMultiplier * Math.pow(info.CostExponent, count + index));
+  const total = costs.reduce((sum, cost) => sum + cost, 0);
+  return Number.isFinite(total) ? { left, costs, total } : null;
+}
+
 /**
  * The next-trade cost text after moving `delta` trades up or down, or null when that is not possible
  * (below zero trades, too large to write, or the field is invalid).

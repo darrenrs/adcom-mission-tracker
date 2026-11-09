@@ -21,6 +21,7 @@ import { ResearcherGrid } from './ResearcherGrid';
 import { cycleProgress } from './timeLeft';
 import { timeLeftCandidates, TimeLeftFields } from './TimeLeftFields';
 import { TAB_LIST, TAB_TRIGGER } from './tabStyles';
+import { TradeMissionBox, useTradeMissionState } from './TradeMissionBox';
 import { TradesPanel } from './TradesPanel';
 import { useCountFields } from './useCountFields';
 import { useFieldKeyboard } from './useFieldKeyboard';
@@ -32,6 +33,7 @@ type Outcome =
   | { kind: 'done'; seconds: number; range: EtaRange | null }
   | { kind: 'stuck' }
   | { kind: 'unsupported' }
+  | { kind: 'tradeLimit' }
   | { kind: 'failed'; message: string };
 
 const primaryButton =
@@ -97,6 +99,8 @@ function CalculatorBody({ mission, industryId, resourceId }: BodyProps) {
 
   const isCollect = mission.Condition.ConditionType === 'ResourcesEarnedSinceSubscription';
   const isOwn = mission.Condition.ConditionType === 'ResourceQuantity';
+  const isTrade = mission.Condition.ConditionType === 'TradesSinceSubscription';
+  const tradeState = useTradeMissionState(mission);
   const online = options.mode === 'online';
   const comradesOnly = online && options.comradesOnly && isOwn;
 
@@ -109,7 +113,7 @@ function CalculatorBody({ mission, industryId, resourceId }: BodyProps) {
   useEffect(() => {
     latestRun.current++;
     setOutcome(null);
-  }, [counts.texts, options, timeLeft, form]);
+  }, [counts.texts, options, timeLeft, form, session.missionProgress]);
   useEffect(
     () => () => {
       latestRun.current++;
@@ -140,13 +144,19 @@ function CalculatorBody({ mission, industryId, resourceId }: BodyProps) {
       setOutcome({ kind: 'fix', issues });
       return;
     }
+    // A trade mission works towards the resource its remaining trades cost; past the last trade level it cannot finish.
+    if (isTrade && !tradeState.costs) {
+      setOutcome(tradeState.invalid ? { kind: 'fix', issues: 1 } : { kind: 'tradeLimit' });
+      return;
+    }
 
     const missionCounts: MissionCounts = {
       generators: tiers.map((tier) => read(generatorKey(tier.id)) || 0),
       resource: read(RESOURCE_KEY) || 0,
       earned: isCollect ? read(PROGRESS_KEY) || 0 : 0,
       comrades: read(COMRADES_KEY) || 0,
-      comradesPerSecond: read(CPS_KEY) || 0
+      comradesPerSecond: read(CPS_KEY) || 0,
+      tradeTotal: isTrade ? (tradeState.costs?.total ?? null) : null
     };
     const calculationOptions: CalculationOptions = {
       mode: options.mode,
@@ -251,6 +261,7 @@ function CalculatorBody({ mission, industryId, resourceId }: BodyProps) {
         </Tabs.List>
 
         <Tabs.Content value="generators" className="space-y-2 pt-2">
+          {isTrade && <TradeMissionBox mission={mission} fields={tradeFields} />}
           <GeneratorsPanel mission={mission} industryId={industryId} fields={counts} disabled={disabledKeys} />
           <TimeLeftFields
             ctx={ctx}
@@ -320,6 +331,8 @@ function OutcomeText({ outcome, powers, researchers, comrades }: { outcome: Outc
       );
     case 'unsupported':
       return <p className="text-danger">This mission cannot be calculated from here.</p>;
+    case 'tradeLimit':
+      return <p className="text-danger">These trades would pass the last trade level, so this mission cannot be finished.</p>;
     case 'failed':
       return <p className="text-danger">The calculation failed: {outcome.message}</p>;
     case 'done':

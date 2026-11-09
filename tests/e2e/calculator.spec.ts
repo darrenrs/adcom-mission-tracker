@@ -1,8 +1,9 @@
 import { expect, test, type Page } from '@playwright/test';
 
-// Motherland rank 2: "Own Farmers (25)" has a calculator, "Trade Potatoes" does not.
+// Motherland rank 2: "Own Farmers (25)" and "Trade Potatoes (1)" have calculators, "Upgrade Cards (1)" does not.
 const OWN_FARMERS = '?rank=2&mission=M0004';
 const TRADE_MISSION = '?rank=2&mission=M0007';
+const UPGRADE_MISSION = '?rank=2&mission=M0005';
 
 test.beforeEach(async ({ page }) => {
   const errors: string[] = [];
@@ -232,10 +233,37 @@ test('changing a researcher level on Production updates generator details at onc
 });
 
 test('a mission without a calculator says so', async ({ page }) => {
-  await page.goto(TRADE_MISSION);
+  await page.goto(UPGRADE_MISSION);
   const calc = calculator(page);
   await expect(calc.getByText('This mission type has no calculator yet.')).toBeVisible();
   await expect(calc.getByRole('tab')).toHaveCount(0);
+});
+
+test('a trade mission works out what its remaining trades cost, from the shared next trade cost', async ({ page }) => {
+  await page.goto(TRADE_MISSION);
+  const calc = calculator(page);
+  const summary = calc.getByTestId('trade-summary');
+  // Potato trades cost 5,000 × 1,000^n; with no trades made, the one trade left is the first.
+  await expect(summary).toHaveText('1 left, costing 5,000: 5,000 Potatoes in all.');
+
+  // The next trade cost is the Trades tab's field: one trade up makes the next one cost 5 M, on both.
+  await calc.getByRole('button', { name: /^Increase Potatoes/ }).first().click();
+  await expect(summary).toHaveText('1 left, costing 5 M: 5 M Potatoes in all.');
+  await calc.getByRole('tab', { name: 'Trades' }).click();
+  await expect(calc.getByRole('textbox', { name: /^Next trade cost \(Potatoes\)/ })).toHaveValue('5 M');
+  await calc.getByRole('tab', { name: 'Generators' }).click();
+
+  // The calculator works towards that amount of Potatoes, like an Own mission.
+  await calc.getByLabel('# of Farmers').fill('100');
+  await calc.getByRole('tab', { name: 'Researchers' }).click();
+  await calc.getByRole('button', { name: 'Raise Ringo Ringlet' }).click();
+  await calc.getByRole('button', { name: 'Calculate' }).click();
+  await expect(calc.getByRole('status')).toHaveText(/^ETA: /);
+
+  // Trades made since the mission appeared are shared with Game View; one made finishes this mission.
+  await calc.getByRole('tab', { name: 'Generators' }).click();
+  await calc.getByLabel('Trades made since the mission appeared').fill('1');
+  await expect(summary).toHaveText('No trades left: this mission is done.');
 });
 
 test('never scrolls sideways on the mission page, in any tab', async ({ page }) => {

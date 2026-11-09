@@ -43,6 +43,8 @@ export interface MissionCounts {
   earned: number;
   comrades: number;
   comradesPerSecond: number;
+  /** Trade missions only: the resource their remaining trades cost, or null when that cannot be worked out. */
+  tradeTotal?: number | null;
 }
 
 /** The industry a calculator runs on. An Unlock mission runs on the industry before the one it unlocks. */
@@ -71,7 +73,7 @@ export function buildCalculation(
     comrades: counts.comrades,
     comradesPerSecond: counts.comradesPerSecond
   };
-  const goals = missionGoals(mission, tiers, state, resourceId, ctx.balance.Industries ?? [], options.autobuy);
+  const goals = missionGoals(mission, tiers, state, resourceId, ctx.balance.Industries ?? [], options.autobuy, counts.tradeTotal ?? null);
   if (!goals) {
     return null;
   }
