@@ -9,9 +9,9 @@ Start here when picking the work up. The plan history is in `~/.claude/plans/ros
 
 ## Next step
 
-1. Trade missions are built; the Reference tab is next, from the plan's newest section.
+1. Trade missions and the Reference tab are built. Next: the Collect Cards and Science hub, and the owner's round 6 feedback.
 2. The beta runs `df45d2a` (redeployed 9 November, leaderboard checked by the owner). Ask before pushing again.
-3. The owner answers the open questions in the plan's newest section: Collect Cards and Science, Upgrade Cards and Spend Science, the Reference tab's sub-tabs, Motherland capsule rarities, packs and keyboard shortcuts.
+3. Answered 9 November: Collect Cards and Science become a hub of sources; Upgrade Cards and Spend Science get no calculator; packs and keyboard shortcuts are dropped.
 4. More owner feedback is expected. Plan each batch before coding.
 5. Phase 4: the owner chose the Reference tab as the next feature (9 November). Balance information is decided item by item in the plan; removing `public/` still waits until everything has moved over.
 
@@ -232,6 +232,19 @@ The work:
 - Checked by hand: Crusade's "Trade Drumsticks (3)" with one trade made needs 50,500 Drumsticks. With 10 Peasants, their card at level 1 and propaganda on, that is 60 a second, an ETA of 14m 01s, which the calculator matches.
 - The legacy mission view comparison allows the new calculator; legacy never had one for trades.
 
+**Reference tab (9 November)**
+- Four provisional sub-tabs (owner: a layout to revisit, not final): Overview, Airdrops, Capsules and Scripted. `?tab=` picks one.
+- **Overview** (`domain/reference.ts`): 30m warp cooldown (Ages events allow 5 per 24h), time between frees, frees stack (with the Supreme Pass where it adds any). Then each airdrop type with its ads per cycle and weight, and the primary and ad cycles.
+- **Airdrops** (provisional): every airdrop's reward at every rank from Alyce's formula, with the current rank highlighted. Resource and comrade airdrops give production time. `tests/legacy/reference.test.ts` matches the old `getAirdropValue` at every rank of every balance.
+- **Capsules** (`domain/capsules.ts`): a Gold and Goblins style table.
+  - For a chosen rank (the current one by default): cards, then every possible count of each rarity with its chance, then science, gold and points or trophies.
+  - Motherland includes the capsule boost researchers at the player's levels. Also on the tab: the free capsule cycle and those researchers.
+  - The model, checked in game by the owner (rank 186, boosts at level 8): card totals and science round down, boosts multiply as (1 + value), and the Supreme weight is used as is. `SupremeWeightModifier` and `WeightDivider` change nothing. No capsule holds more than one Supreme, a rule hard-coded in the game. `capsules.test.ts` holds the owner's Wood, Stone and Gift.
+  - Rounding event science down instead of up (the old tracker) lowers some event science minimums by 1.
+  - Chances get whole percents, with just enough decimals where one would not show; a pair shares its decimals.
+- **Scripted** (provisional): scripted capsules by source (first free capsule, scripted mission rewards with their rank, rank completions) and by researcher.
+- **Dropped:** balance version, the separate propaganda line, the golden airdrop, packs, keyboard shortcuts. Avatars come later.
+
 **Auto-buy**
 - Fixed: auto-buy rounded up to the end of a 1-second or 1% step, so it read slower than plain online. It also never bought the mission's own generators, and spent them on deeper tiers.
 - Kept on purpose (owner, 4 November): for some Own missions, buying the deepest generators spends the shared resource and comrades the mission's generators cost, so auto-buy is genuinely slower (5 of 121 sampled missions, 1% to 2.6x). Auto-buy reports its own strategy's time, not the faster of the two.
@@ -305,7 +318,7 @@ npm run build
 
 `npm run golden` recaptures mission traces from `master`. Run it only when balance data changes. If the data has changed, the mission tests fail and tell you to run it. This command goes away in Phase 6.
 
-On 9 November, after trade missions, all 1,419 unit tests and all 264 browser tests passed (22 more skip by design at one width), and `npm run build` succeeded.
+On 9 November, after the Reference tab, all 1,436 unit tests and all 274 browser tests passed (22 more skip by design at one width), and `npm run build` succeeded. The browser run came just before the one-Supreme cap; the capsule unit tests and the Reference browser tests passed after it.
 
 ## Where things are
 

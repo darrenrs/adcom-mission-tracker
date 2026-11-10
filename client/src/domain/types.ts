@@ -87,6 +87,7 @@ export interface GachaScript {
   MimicGachaId: string;
   Gold?: number;
   Science?: number;
+  Trophy?: number;
   Card: GachaScriptCard[];
 }
 
