@@ -26,3 +26,10 @@ test('Settings says Ages does not use the leaderboard', async ({ page }) => {
   await page.getByRole('button', { name: 'Settings' }).click();
   await expect(page.getByText('Leaderboard: not used in this game')).toBeVisible();
 });
+
+test("the favicon is the current game's own icon", async ({ page }) => {
+  await page.goto('?title=adcom&mode=evergreen');
+  await expect(page.locator('link[rel="icon"]')).toHaveAttribute('href', /\/6bf5\/icon\.png$/);
+  await page.goto('?title=ages&mode=evergreen');
+  await expect(page.locator('link[rel="icon"]')).toHaveAttribute('href', /\/dc4bb\/icon\.png$/);
+});

@@ -8,7 +8,7 @@ const GUID = '44444444-4444-4444-4444-444444444444';
 const AVATAR = 'AV0001';
 const STATS = { players: 100_000, rankDistribution: [50_000, 30_000, 15_000, 4000, 900, 100], rankAverage: 2.1, trophySum: 2_500_000_000, boardFetchedAt: '2026-11-04T10:00:00Z' };
 
-async function setUp(page: Page, player: (id: string) => { status: number; json?: object }) {
+async function setUp(page: Page, player: (id: string) => { status: number; json?: object }, isCurrent = true) {
   const response = await page.request.get('/api/data/6bf5');
   const data = (await response.json()) as { LTESchedule: LteScheduleData };
   const live = getCurrentLteInfo(data.LTESchedule, Date.now(), false);
@@ -21,7 +21,7 @@ async function setUp(page: Page, player: (id: string) => { status: number; json?
     start: new Date(live.StartTimeMillis).toISOString(),
     end: new Date(live.EndTimeMillis).toISOString(),
     status: 'active',
-    live: true,
+    live: isCurrent,
     players: 100_000,
     divisionSize: 25
   };
@@ -123,7 +123,7 @@ test('looks up a PlayFab ID, remembers it, and shows the results', async ({ page
   await expect(me).toHaveAttribute('aria-current', 'true');
   await expect(me.getByTestId('shortboard-rank')).toHaveText('12');
   // Place: the top percentage, with the ordinal place small and muted underneath.
-  await expect(me.getByTestId('shortboard-place')).toHaveText('Top 2.00%2,001st');
+  await expect(me.getByTestId('shortboard-place')).toHaveText('2.00%2,001st');
   // Each row is exactly the 40px avatar's height (plus its 1px divider).
   expect(Math.round((await me.boundingBox())?.height ?? 0)).toBe(41);
   await expect(shortboard.getByText('▲ 1,010 trophies needed to move up ▲')).toBeVisible();
@@ -314,4 +314,41 @@ test('draws the rank chart with the cumulative trophies', async ({ page }) => {
   const canvas = page.getByRole('img', { name: 'Number of players at each rank' });
   await expect(canvas).toBeVisible();
   expect((await box(canvas)).height).toBeGreaterThan(100);
+});
+
+test('rewards read icon, then the number and x', async ({ page }) => {
+  const { live } = await setUp(page, () => ({ status: 200, json: result(live.ThemeId) }));
+  await page.addInitScript(() => localStorage.setItem('adcom-mission-tracker:PlayerId', 'ABC123'));
+  await page.goto('?title=adcom&mode=lte&view=leaderboard');
+  const parts = page.getByRole('region', { name: 'Global Leaderboard' }).getByTestId('reward-part');
+  await expect(parts.first()).toBeVisible();
+  for (const part of await parts.all()) {
+    await expect(part).toHaveText(/^[\d.,]+( [A-Z]+)?x$/);
+    expect(await part.evaluate((node) => node.firstElementChild?.tagName)).toBe('IMG');
+  }
+});
+
+test('a top 100 place marks the global table with its ordinal', async ({ page }) => {
+  const { live } = await setUp(page, () => ({ status: 200, json: result(live.ThemeId, 41) }));
+  await page.addInitScript(() => localStorage.setItem('adcom-mission-tracker:PlayerId', 'ABC123'));
+  await page.goto('?title=adcom&mode=lte&view=leaderboard');
+  await expect(page.getByLabel(/^Your place: /)).toHaveText('42nd ▶');
+});
+
+test('a past event leaves out ranks: no Rank column, a dash with a note, and no rank chart', async ({ page }) => {
+  let statsAsked = false;
+  const { live } = await setUp(page, () => ({ status: 200, json: result(live.ThemeId) }), false);
+  page.on('request', (request) => {
+    if (request.url().includes('/stats')) {
+      statsAsked = true;
+    }
+  });
+  await page.addInitScript(() => localStorage.setItem('adcom-mission-tracker:PlayerId', 'ABC123'));
+  await page.goto('?title=adcom&mode=lte&view=leaderboard');
+  const shortboard = page.getByRole('region', { name: 'Shortboard' });
+  await expect(shortboard.getByRole('columnheader')).toHaveText(['#', 'Avatar', 'Player', 'Trophies', 'Place', 'Reward']);
+  await expect(page.getByTestId('player-rank')).toHaveText('—');
+  await expect(page.getByText('Only available for current event')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Rank Distribution' })).toHaveCount(0);
+  expect(statsAsked).toBe(false);
 });

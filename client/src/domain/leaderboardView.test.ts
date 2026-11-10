@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { PlayerResult } from './leaderboard';
-import { avatarVisualKey, globalRows, markerLabel, markerPlacement, markerOffset, playerName, shortboardLabel, shortboardNumber, shortboardReward, ordinalSuffix, topPercent, trophiesToMoveUp } from './leaderboardView';
+import { avatarVisualKey, globalRows, markerLabel, markerPlacement, markerOffset, playerName, shortboardLabel, shortboardNumber, shortboardReward, ordinalSuffix, topPercent, topShare, trophiesToMoveUp } from './leaderboardView';
 import type { LteScheduleData } from './types';
 
 const gacha = (id: string) => ({ Reward: 'Gacha', RewardId: id, Value: 1 });
@@ -113,7 +113,9 @@ describe('marker and numbers', () => {
     const rows = globalRows(result(0), schedule, 'leaderboard1');
     expect(markerOffset(rows, 0)).toBe(0);
     expect(markerOffset(rows, 62)).toBeCloseTo(3 + (62 - 25) / (100 - 1 - 25));
-    expect(markerLabel(62, 100_000)).toBe('#63');
+    // Top 100 places read as ordinals, as on the old leaderboard site.
+    expect(markerLabel(62, 100_000)).toBe('63rd');
+    expect(markerLabel(10, 100_000)).toBe('11th');
     expect(markerLabel(1999, 100_000)).toBe('2%');
     expect(markerLabel(2049, 100_000)).toBe('2.1%');
   });
@@ -122,6 +124,7 @@ describe('marker and numbers', () => {
     expect(trophiesToMoveUp(5000, 4800)).toBe(210);
     expect(trophiesToMoveUp(null, 4800)).toBeNull();
     expect(topPercent(0, 1000)).toBe('Top 0.00%');
+    expect(topShare(19, 1000)).toBe('1.90%');
     expect(topPercent(999, 1000)).toBe('Top 100.00%');
   });
 

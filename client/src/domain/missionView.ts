@@ -186,8 +186,9 @@ export function describeScheduleReward(
     }
 
     case 'Gacha': {
+      // Every reward reads "{icon} {number}x" (owner, 9 November); legacy left the count out of capsules.
       const name = localization[`gacha.${reward.RewardId}.name`]?.replace('Capsule', '').trim() ?? reward.RewardId;
-      return { iconUrl, text: `${name} Capsule` };
+      return { iconUrl, text: `${Number(reward.Value ?? 1) || 1}x ${name} Capsule` };
     }
 
     case 'Researcher': {

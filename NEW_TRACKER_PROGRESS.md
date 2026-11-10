@@ -9,7 +9,7 @@ Start here when picking the work up. The plan history is in `~/.claude/plans/ros
 
 ## Next step
 
-1. Trade missions and the Reference tab are built. Next: the Collect Cards and Science hub, and the owner's round 6 feedback.
+1. Trade missions, the Reference tab and round 6 are built. Next: the Collect Cards and Science hub (in the plan's "More mission calculators and the Reference tab" section).
 2. The beta runs `df45d2a` (redeployed 9 November, leaderboard checked by the owner). Ask before pushing again.
 3. Answered 9 November: Collect Cards and Science become a hub of sources; Upgrade Cards and Spend Science get no calculator; packs and keyboard shortcuts are dropped.
 4. More owner feedback is expected. Plan each batch before coding.
@@ -245,6 +245,23 @@ The work:
 - **Scripted** (provisional): scripted capsules by source (first free capsule, scripted mission rewards with their rank, rank completions) and by researcher.
 - **Dropped:** balance version, the separate propaganda line, the golden airdrop, packs, keyboard shortcuts. Avatars come later.
 
+**Round 6 (9 November)**
+- **Jump to rank:**
+  - Event rank 1 holds extra missions so the player has choices (Potato Export: 5, of which 3 rank you up), and rank progress counts completions.
+  - `advanceLteToRank` now completes exactly as many missions as the earlier ranks need, in mission order, so the target rank starts at 0 done. Rank 1's leftovers stay active, as when missions are completed one by one.
+  - Legacy completed every earlier mission, so the extras spilled into the target rank ("Rank 3, 2 of 5" after a jump).
+  - The golden traces now stop at their first jump (46 of 436 had one); `tests/golden/jump.test.ts` checks every rank of every event instead.
+  - The rank popover reads "All previous missions will be marked as complete." on one line (popover 336px wide).
+- **Researcher cards:** 6px between name, rarity and effect. The propaganda card uses the researcher portrait's box (4:5, same size), with its art (about 8:7) drawn at its own shape instead of stretched.
+- **Leaderboard:**
+  - For an event that is not the current one: no Shortboard Rank column, Player Rank reads "—" with "Only available for current event", and no rank chart (nor its request).
+  - The global marker reads top 100 places as ordinals ("42nd").
+  - Shortboard Place reads "2.00%" over the ordinal, without "Top".
+- **Rewards everywhere read "{icon} {number}x":** the leaderboard tables, the mission page ("[icon] 52x Dark Science"), the Upcoming rank details and the Reference scripted table.
+  - Rank capsule rewards now show their count ("1x Grand Capsule"); the legacy comparison expects it.
+- **Favicon:** the browser tab shows the current game's own icon (`<titleId>/icon.png`, from `AssetResolver.gameIcon`), and switches with the game.
+- **Ages history:** the Ages schedule file starts on 4 November 2023, which is why the list goes back 3 years. Older schedules exist in `DataFiles/AGES_OLD` (from September 2020), but the owner chose no action.
+
 **Auto-buy**
 - Fixed: auto-buy rounded up to the end of a 1-second or 1% step, so it read slower than plain online. It also never bought the mission's own generators, and spent them on deeper tiers.
 - Kept on purpose (owner, 4 November): for some Own missions, buying the deepest generators spends the shared resource and comrades the mission's generators cost, so auto-buy is genuinely slower (5 of 121 sampled missions, 1% to 2.6x). Auto-buy reports its own strategy's time, not the faster of the two.
@@ -318,7 +335,7 @@ npm run build
 
 `npm run golden` recaptures mission traces from `master`. Run it only when balance data changes. If the data has changed, the mission tests fail and tell you to run it. This command goes away in Phase 6.
 
-On 9 November, after the Reference tab, all 1,436 unit tests and all 274 browser tests passed (22 more skip by design at one width), and `npm run build` succeeded. The browser run came just before the one-Supreme cap; the capsule unit tests and the Reference browser tests passed after it.
+On 9 November, after round 6, all 1,441 unit tests and all 280 browser tests passed (22 more skip by design at one width), and `npm run build` succeeded.
 
 ## Where things are
 

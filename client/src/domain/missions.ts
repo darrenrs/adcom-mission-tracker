@@ -318,22 +318,37 @@ export function completeMissionsBefore(board: MissionBoard, missionId: string): 
   return earlier;
 }
 
-/** Event only: marks every mission below `targetRank` complete and refills Current from there. */
+/**
+ * Jumps an event to the start of `targetRank`. Rank progress counts completions, as the game does: a rank needs
+ * `rankSizes` missions, and rank 1's extra missions (there so the player has choices) carry into the next rank when
+ * left. So the jump completes exactly as many missions as the earlier ranks need, in mission order, and no more; the
+ * target rank then starts at 0 done. Completing every earlier mission instead (legacy) overflowed rank 1's extras into
+ * the target rank, which then started 2 missions in (owner, 9 November).
+ */
 export function advanceLteToRank(board: MissionBoard, targetRank: number): void {
-  const eligibleRanks = [...board.ranks.keys()].filter((rank) => rank <= targetRank).sort((a, b) => a - b);
+  let needed = 0;
+  for (let rank = 1; rank < targetRank; rank++) {
+    needed += board.rankSizes.get(rank) ?? 0;
+  }
 
-  for (const list of [board.current, ...eligibleRanks.map((rank) => board.ranks.get(rank) ?? [])]) {
-    for (let index = 0; index < list.length; index++) {
-      const mission = list[index] as BoardMission;
-      if (mission.Rank < targetRank) {
+  const lists = [board.current, ...[...board.ranks.keys()].sort((a, b) => a - b).map((rank) => board.ranks.get(rank) ?? [])];
+  const waiting = lists.flat().sort((a, b) => a.Rank - b.Rank || a.Index - b.Index);
+  for (const mission of waiting) {
+    if (board.completed.length >= needed) {
+      break;
+    }
+    for (const list of lists) {
+      const index = list.indexOf(mission);
+      if (index !== -1) {
         list.splice(index, 1);
         board.completed.push(mission);
-        index -= 1;
+        break;
       }
     }
   }
 
-  fillLteCurrent(board, targetRank);
+  // Leftovers of earlier ranks come first, as when missions are completed one by one.
+  fillLteCurrent(board, 1);
 }
 
 /** Returns the saved group list after moving a mission's test to its next group, or null if it has none. */

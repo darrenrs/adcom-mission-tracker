@@ -95,9 +95,12 @@ export function App() {
     }
     document.documentElement.dataset['title'] = session.title.key;
     document.title = session.title.isAges ? 'AdVenture Ages Mission Tracker' : 'AdVenture Communist Mission Tracker';
+    // The favicon is the game's own icon from the asset server, `<titleId>/icon.png` (owner, 9 November). Without an
+    // asset server it stays the blank placeholder from index.html: the tracker ships no images of its own.
     const icon = document.querySelector<HTMLLinkElement>('link[rel="icon"]');
-    if (icon) {
-      icon.href = session.assets.active('shared/gacha/stone.png');
+    const gameIcon = session.assets.gameIcon(session.title.key);
+    if (icon && gameIcon) {
+      icon.href = gameIcon;
     }
   }, [session]);
 

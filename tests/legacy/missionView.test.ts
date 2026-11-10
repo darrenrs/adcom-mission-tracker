@@ -250,7 +250,9 @@ describe.skipIf(!assetsAvailable).each(TITLE_KEYS)('mission view matches legacy 
               continue;
             }
             tally.scheduleText += 2;
-            expect(squash(ours.text), label).toBe(squash(visible));
+            // Deliberate change (9 November 2026): capsule rewards show their count, "1x Grand Capsule".
+            const expected = reward.Reward === 'Gacha' ? `${Number(reward.Value ?? 1) || 1}x ${visible}` : visible;
+            expect(squash(ours.text), label).toBe(squash(expected));
             expect(ours.iconUrl, label).toBe(/src='([^']*)'/.exec(html)?.[1]);
           }
         }

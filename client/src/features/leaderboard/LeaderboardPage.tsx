@@ -13,6 +13,7 @@ import {
   shortboardNumber,
   shortboardReward,
   topPercent,
+  topShare,
   trophiesToMoveUp,
   type GlobalRow
 } from '@/domain/leaderboardView';
@@ -163,9 +164,9 @@ function Reward({ reward }: { reward: MissionReward | null }) {
     const rarity = reward.RewardId.toLowerCase();
     const name = `${ctx.localization[`researcher.rarity.${rarity}.name`] ?? reward.RewardId} cards`;
     return (
-      <span className="inline-flex items-center gap-0.5 whitespace-nowrap" data-testid="card-reward">
-        {formatAmount(reward.Value ?? 1, ctx.title.powers)}x
+      <span className="inline-flex items-center gap-1 whitespace-nowrap" data-testid="card-reward">
         <img src={assets.active(`shared/card/card-${rarity}.png`)} alt={name} title={name} width={24} height={24} loading="lazy" className="size-6 object-contain" />
+        {formatAmount(reward.Value ?? 1, ctx.title.powers)}x
       </span>
     );
   }
@@ -176,13 +177,16 @@ function Reward({ reward }: { reward: MissionReward | null }) {
       : describeReward(ctx, reward).filter((part) => part.kind !== 'text');
   return (
     <span className="inline-flex flex-wrap items-center gap-1">
-      {parts.map((part, index) => (
-        <span key={index} className="inline-flex items-center gap-0.5 whitespace-nowrap">
-          {part.kind === 'card' && `${part.value}x`}
-          <img src={partIconUrl(part, mode, assets)} alt={rewardName(part)} title={rewardName(part)} width={24} height={24} loading="lazy" className="size-6 object-contain" />
-          {part.kind === 'resource' && part.amount}
-        </span>
-      ))}
+      {parts.map((part, index) => {
+        // Every reward reads "{icon} {number}x" (owner, 9 November): resources by their amount, cards and capsules by count.
+        const count = part.kind === 'resource' ? part.amount : formatAmount(part.value ?? 1, ctx.title.powers);
+        return (
+          <span key={index} className="inline-flex items-center gap-1 whitespace-nowrap" data-testid="reward-part">
+            <img src={partIconUrl(part, mode, assets)} alt={rewardName(part)} title={rewardName(part)} width={24} height={24} loading="lazy" className="size-6 object-contain" />
+            {count}x
+          </span>
+        );
+      })}
     </span>
   );
 }
@@ -273,7 +277,7 @@ function GlobalTable({ result, rows }: { result: PlayerResult; rows: GlobalRow[]
               className="absolute right-1 -translate-y-1/2 rounded-full bg-accent px-2 py-0.5 text-xs font-bold whitespace-nowrap text-white tabular-nums dark:text-black"
               style={{ top: top ?? 0, visibility: top === null ? 'hidden' : 'visible' }}
             >
-              {markerLabel(position, count)} ▶
+              {position < 100 ? <Ordinal place={position + 1} /> : markerLabel(position, count)} ▶
             </span>
           )}
         </div>
@@ -325,7 +329,8 @@ function Rows({ before, children }: { before: ReactNode; children: ReactNode }) 
   );
 }
 
-function ShortboardTable({ result, shortLeaderboardId }: { result: PlayerResult; shortLeaderboardId: string | undefined }) {
+/** `live`: the current event. Past events have no live ranks, so their Rank column is left out (owner, 9 November). */
+function ShortboardTable({ result, shortLeaderboardId, live }: { result: PlayerResult; shortLeaderboardId: string | undefined; live: boolean }) {
   const { data, title } = useSession();
   const avatarUrl = useAvatarUrl();
   const { powers } = title;
@@ -351,7 +356,7 @@ function ShortboardTable({ result, shortLeaderboardId }: { result: PlayerResult;
               </th>
               <th className="px-2 font-medium">Player</th>
               <th className="px-2 font-medium">Trophies</th>
-              <th className="px-2 font-medium">Rank</th>
+              {live && <th className="px-2 font-medium">Rank</th>}
               <th className="px-2 font-medium">Place</th>
               <th className="px-2 font-medium">Reward</th>
             </tr>
@@ -361,7 +366,7 @@ function ShortboardTable({ result, shortLeaderboardId }: { result: PlayerResult;
               const place = entry.position + 1;
               const moveUp = entry.isPlayer && index > 0 ? trophiesToMoveUp(division.entries[index - 1]?.trophies ?? null, entry.trophies) : null;
               return (
-                <Rows key={`${entry.position}-${entry.ordinal ?? index}`} before={index === playerIndex ? <MoveUpRow trophies={moveUp} columns={7} /> : null}>
+                <Rows key={`${entry.position}-${entry.ordinal ?? index}`} before={index === playerIndex ? <MoveUpRow trophies={moveUp} columns={live ? 7 : 6} /> : null}>
                   {/* Exactly as tall as the 40px avatar, with no padding above or below. Cells never wrap, so a long name
                       cannot make a row taller; on phones the table scrolls sideways inside its box instead. */}
                   <tr className={`h-10 border-t border-line whitespace-nowrap ${entry.isPlayer ? 'bg-accent-soft font-bold hover:bg-accent/25' : 'hover:bg-accent/15'}`} aria-current={entry.isPlayer ? 'true' : undefined}>
@@ -371,15 +376,17 @@ function ShortboardTable({ result, shortLeaderboardId }: { result: PlayerResult;
                     </td>
                     <td className="px-2 py-0">{playerName(entry.ordinal)}</td>
                     <td className="px-2 py-0 tabular-nums">{formatAmount(entry.trophies, powers)}</td>
-                    <td className="px-2 py-0 tabular-nums" data-testid="shortboard-rank">
-                      {entry.lteRank === null ? '—' : formatAmount(entry.lteRank, powers)}
-                    </td>
+                    {live && (
+                      <td className="px-2 py-0 tabular-nums" data-testid="shortboard-rank">
+                        {entry.lteRank === null ? '—' : formatAmount(entry.lteRank, powers)}
+                      </td>
+                    )}
                     <td className="px-2 py-0 leading-tight" data-testid="shortboard-place">
                       {entry.globalPosition === null ? (
                         '—'
                       ) : (
                         <>
-                          <span className="block">{topPercent(entry.globalPosition, count)}</span>
+                          <span className="block">{topShare(entry.globalPosition, count)}</span>
                           <span className="block text-xs font-normal text-muted">
                             <Ordinal place={entry.globalPosition + 1} />
                           </span>
@@ -469,6 +476,7 @@ function Results({
           <p className="text-4xl font-bold tabular-nums" data-testid="player-rank">
             {live && player.lteRank !== null ? `${formatAmount(player.lteRank, powers)} / ${formatAmount(ranks, powers)}` : '—'}
           </p>
+          {!live && <p className="text-sm text-muted">Only available for current event</p>}
         </Stat>
         <Stat label="Timestamps" className="sm:col-span-2">
           <p className="text-sm">Joined: {when(player.joined)}</p>
@@ -491,10 +499,10 @@ function Results({
           </div>
         )}
         <div className="min-w-0 lg:col-start-2 lg:row-span-2 lg:row-start-1">
-          <ShortboardTable result={result} shortLeaderboardId={shortLeaderboardId} />
+          <ShortboardTable result={result} shortLeaderboardId={shortLeaderboardId} live={live} />
         </div>
         <div className="min-w-0 lg:col-start-1 lg:row-start-2">
-          <RankDistribution guid={guid} playerId={player.playerId} refreshKey={result.fetchedAt} />
+          {live && <RankDistribution guid={guid} playerId={player.playerId} refreshKey={result.fetchedAt} />}
         </div>
       </div>
     </div>

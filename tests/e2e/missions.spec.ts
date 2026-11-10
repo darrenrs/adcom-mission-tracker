@@ -220,7 +220,7 @@ test('moves between Motherland ranks from the top bar', async ({ page }) => {
 test('events only move forward', async ({ page }) => {
   await page.goto('?view=missions&mode=lte');
   await page.getByRole('button', { name: /^Rank \d+, .* Change rank$/ }).click();
-  await expect(page.getByText('All missions in earlier ranks will be marked as complete.')).toBeVisible();
+  await expect(page.getByText('All previous missions will be marked as complete.')).toBeVisible();
   await expect(page.getByRole('button', { name: /^Go back to Rank/ })).toHaveCount(0);
 });
 

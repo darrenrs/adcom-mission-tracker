@@ -35,13 +35,13 @@ function ScriptRewards({ script }: { script: GachaScript }) {
   const science = scienceOf(session);
   const lines: { key: string; icon: string; text: string }[] = [];
   if (script.Science) {
-    lines.push({ key: 'science', icon: science.iconUrl, text: `${formatAmount(script.Science, title.powers)} ${science.name}` });
+    lines.push({ key: 'science', icon: science.iconUrl, text: `${formatAmount(script.Science, title.powers)}x ${science.name}` });
   }
   if (script.Gold) {
-    lines.push({ key: 'gold', icon: assets.active('shared/gold.png'), text: `${formatAmount(script.Gold, title.powers)} ${String(resourceName(ctx, 'gold') ?? 'Gold')}` });
+    lines.push({ key: 'gold', icon: assets.active('shared/gold.png'), text: `${formatAmount(script.Gold, title.powers)}x ${String(resourceName(ctx, 'gold') ?? 'Gold')}` });
   }
   if (script.Trophy) {
-    lines.push({ key: 'trophy', icon: assets.active('shared/trophy.png'), text: `${formatAmount(script.Trophy, title.powers)} ${String(resourceName(ctx, 'trophy') ?? 'Trophies')}` });
+    lines.push({ key: 'trophy', icon: assets.active('shared/trophy.png'), text: `${formatAmount(script.Trophy, title.powers)}x ${String(resourceName(ctx, 'trophy') ?? 'Trophies')}` });
   }
   for (const card of script.Card) {
     lines.push({ key: card.Id, icon: assets.iconUrl(`${card.Id}.png`), text: `${formatAmount(card.Value, title.powers)}x ${researcherName(ctx, card.Id)}` });

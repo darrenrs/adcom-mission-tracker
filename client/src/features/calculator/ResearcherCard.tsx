@@ -186,7 +186,7 @@ export function ResearcherCard({ researcher }: { researcher: Researcher }) {
         <LevelBar level={level} max={max} />
       </div>
 
-      <div className="flex min-w-0 flex-1 flex-col gap-0.5 py-0.5">
+      <div className="flex min-w-0 flex-1 flex-col gap-1.5 py-0.5">
         <p className="text-sm leading-tight font-medium break-words" title={name}>
           {name}
         </p>

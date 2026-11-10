@@ -102,15 +102,8 @@ export function RewardView({ parts, mode, assets }: { parts: RewardPart[]; mode:
         <ul className="flex flex-wrap gap-x-4 gap-y-1">
           {items.map((part, index) => (
             <li key={index} className="flex items-center gap-2">
-              {part.kind === 'card' ? (
-                <>
-                  {part.value}x <PartIcon src={partIconUrl(part, mode, assets)} /> {part.name}
-                </>
-              ) : (
-                <>
-                  <PartIcon src={partIconUrl(part, mode, assets)} /> {part.amount} {part.name}
-                </>
-              )}
+              {/* Every reward reads "{icon} {number}x" (owner, 9 November), then its name. */}
+              <PartIcon src={partIconUrl(part, mode, assets)} /> {part.kind === 'card' ? part.value : part.amount}x {part.name}
             </li>
           ))}
         </ul>

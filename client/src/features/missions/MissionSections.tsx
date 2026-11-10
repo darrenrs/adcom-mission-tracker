@@ -153,15 +153,14 @@ function DetailsPanel({ details }: { details: LteRankDetails }) {
           <ul className="mt-1 space-y-1">
             {firstFreeCapsule.science !== null && (
               <li className="flex items-center gap-2">
-                {firstFreeCapsule.science}
                 <img src={firstFreeCapsule.scienceIconUrl} alt="" width={24} height={24} loading="lazy" className="size-6 object-contain" />
+                {firstFreeCapsule.science}x
               </li>
             )}
             {firstFreeCapsule.cards.map((card) => (
               <li key={card.name} className="flex items-center gap-2">
-                {card.value}x
                 <img src={firstFreeCapsule.cardIconUrl} alt="" width={24} height={24} loading="lazy" className="size-6 object-contain" />
-                {card.name}
+                {card.value}x {card.name}
               </li>
             ))}
           </ul>

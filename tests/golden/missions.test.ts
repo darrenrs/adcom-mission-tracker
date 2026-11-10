@@ -3,7 +3,6 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
-  advanceLteToRank,
   applyAbGroups,
   applySave,
   boardSections,
@@ -91,8 +90,10 @@ function replay(trace: Trace, balance: Balance): void {
       rank = arg as number;
       board = boot();
     } else if (op === 'advance') {
-      advanceLteToRank(board, arg as number);
-      save = serializeCompleted(board);
+      // Deliberate change (owner, 9 November): a jump completes only what the earlier ranks need, where legacy
+      // completed every earlier mission, so from here the trace follows legacy's jump and no longer applies.
+      // jump.test.ts checks the new jump on every event and rank.
+      return;
     } else if (op === 'ab') {
       const next = nextAbGroups(balance, abGroups, arg as string);
       if (next) {

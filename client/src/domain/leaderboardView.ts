@@ -162,18 +162,26 @@ export function avatarVisualKey(common: unknown, avatarId: string | null | undef
   return null;
 }
 
-/** The marker's label: the place for the top 100, otherwise the percentage, as the old page showed. */
+/**
+ * The label of the marker beside the global table: the ordinal place in the top 100 ("12th", as the old leaderboard
+ * site wrote places), the share of the board below it ("2%").
+ */
 export function markerLabel(position: number, count: number): string {
   if (position < 100) {
-    return `#${(position + 1).toLocaleString()}`;
+    return `${(position + 1).toLocaleString()}${ordinalSuffix(position + 1)}`;
   }
   const percent = (((position + 1) / count) * 100).toFixed(1);
   return `${percent.endsWith('.0') ? percent.slice(0, -2) : percent}%`;
 }
 
+/** The share of the board at or above a place, such as "2.00%". */
+export function topShare(position: number, count: number): string {
+  return `${count > 1 ? ((position / (count - 1)) * 100).toFixed(2) : '0.00'}%`;
+}
+
 /** "Top x%" under the global position, as the old page worded it. */
 export function topPercent(position: number, count: number): string {
-  return `Top ${count > 1 ? ((position / (count - 1)) * 100).toFixed(2) : '0.00'}%`;
+  return `Top ${topShare(position, count)}`;
 }
 
 /** The Shortboard reward for a place, counting from 1. */

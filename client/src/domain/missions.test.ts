@@ -33,12 +33,22 @@ const balance: Balance = {
 };
 
 describe('advanceEventToRank', () => {
-  // Legacy looped one step too far here and filled Current with undefined, crashing the page.
-  it('moves on to the next rank when the target rank runs out', () => {
+  // Ranks 1 and 2 need 1 mission each, so a jump to rank 3 completes exactly 2. Rank 1's extra missions (c) and the
+  // rest stay, in order, as when missions are completed one by one (owner, 9 November).
+  it('completes only what the earlier ranks need, and starts the target rank at 0', () => {
     const board = createBoard('lte', balance, []);
     advanceLteToRank(board, 3);
 
-    expect(board.current.map((m) => m.Id)).toEqual(['e', 'f']);
+    expect(board.completed.map((m) => m.Id)).toEqual(['a', 'b']);
+    expect(board.current.map((m) => m.Id)).toEqual(['c', 'd', 'e']);
+    expect(rankProgress(board)).toMatchObject({ rank: 3, done: 0 });
+  });
+
+  // Legacy looped one step too far here and filled Current with undefined, crashing the page.
+  it('never leaves holes in Current, even at the last rank', () => {
+    const board = createBoard('lte', balance, []);
+    advanceLteToRank(board, 4);
+
     expect(board.current.every(Boolean)).toBe(true);
     expect(boardSections(board).flatMap((s) => s.missions).every(Boolean)).toBe(true);
   });

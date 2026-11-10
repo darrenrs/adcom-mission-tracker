@@ -45,7 +45,7 @@ export function RankControls({ progress, onClose }: { progress: RankProgress; on
   };
 
   return (
-    <form onSubmit={submit} noValidate aria-label="Change rank" className="w-80 max-w-[calc(100vw-1rem)] space-y-2 p-3">
+    <form onSubmit={submit} noValidate aria-label="Change rank" className="w-84 max-w-[calc(100vw-1rem)] space-y-2 p-3">
       <div className="flex items-center justify-center gap-2">
         {!isLte && (
           <button
@@ -92,7 +92,7 @@ export function RankControls({ progress, onClose }: { progress: RankProgress; on
           <ChevronRight aria-hidden size={20} />
         </button>
       </div>
-      {isLte && <p className="text-center text-sm text-muted">All missions in earlier ranks will be marked as complete.</p>}
+      {isLte && <p className="text-center text-sm text-muted">All previous missions will be marked as complete.</p>}
       {invalid && (
         <p id={`${id}-error`} role="alert" className="sr-only">
           Invalid rank. Enter a whole number from 1 to {max}.

@@ -77,6 +77,8 @@ export interface AssetResolver {
   imageDirectory(overrideDirectory?: string): string;
   /** The URL of `fileName` in the image directory. Legacy built `${imageDirectory}/${fileName}` and rewrote it later. */
   iconUrl(fileName: string, overrideDirectory?: string): string;
+  /** The game's own icon (`<titleId>/icon.png`) for `adcom` or `ages`, or '' when no asset base is configured. */
+  gameIcon(titleKey: string): string;
   /** URL of an experiment's icon, or '' when it has none or no asset base is configured. */
   experimentIcon(rewardId: string | number | null | undefined): string;
 }
@@ -318,8 +320,19 @@ export function createAssetResolver(input: AssetResolverInput): AssetResolver {
     return `${titleScopedBase}/common/experiments/${iconKey}.png`;
   };
 
+  const gameIcon = (titleKey: string): string => {
+    const titleId = normalizeTitleSegmentToId(titleKey);
+    const assetBase = assetBaseFor(titleId);
+    if (!assetBase) {
+      return '';
+    }
+    const titleScopedBase = assetBase.endsWith(`/${titleId}`) ? assetBase : `${assetBase}/${titleId}`;
+    return `${titleScopedBase}/icon.png`;
+  };
+
   return {
     legacyPath,
+    gameIcon,
     active: (relative) => forTitle(title.key, relative),
     forTitle,
     imageDirectory,
