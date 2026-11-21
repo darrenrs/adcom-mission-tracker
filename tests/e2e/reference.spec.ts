@@ -53,12 +53,48 @@ test('the capsule table lists every count with its chance, and follows the rank 
 test('scripted capsules show by capsule and by researcher', async ({ page }) => {
   await page.goto(`${REFERENCE}&tab=scripted`);
   const byCapsule = page.getByRole('table', { name: 'Scripted capsules by capsule' });
-  await expect(byCapsule.locator('tbody tr').first()).toContainText('First free capsule');
+  const first = byCapsule.locator('tbody tr').first();
+  await expect(first).toContainText('First Free Capsule');
   await expect(byCapsule).toContainText('Own Farmers (25)');
+  // Rewards are tiles, a picture with the amount and name under it; no capsule name under the source.
+  await expect(first.locator('td').first()).toHaveText('First Free Capsule');
+  const science = first.locator('[data-reward="science"]');
+  expect((await science.locator('img').boundingBox())!.height).toBeGreaterThanOrEqual(48);
+  const pictureBottom = await science.locator('img').evaluate((node) => node.getBoundingClientRect().bottom);
+  const amountTop = await science.getByText(/^\d+x$/).evaluate((node) => node.getBoundingClientRect().top);
+  expect(amountTop).toBeGreaterThanOrEqual(pictureBottom - 1);
+  // A researcher tile opens the researcher popup.
+  await byCapsule.locator('tbody tr').nth(1).getByRole('button', { name: /Ringo Ringlet: details$/ }).click();
+  await expect(page.getByRole('dialog', { name: 'Ringo Ringlet details' })).toContainText('Unlocks at Rank 1');
+  await page.keyboard.press('Escape');
   await page.getByRole('tab', { name: 'By researcher' }).click();
   const byResearcher = page.getByRole('table', { name: 'Scripted capsules by researcher' });
   await expect(byResearcher.getByText('No guaranteed copies').first()).toBeVisible();
-  await expect(byResearcher.getByRole('row').filter({ hasText: 'Ringo Ringlet' })).toContainText('Own Farmers (25)');
+  const ringo = byResearcher.getByRole('row').filter({ hasText: 'Ringo Ringlet' });
+  await expect(ringo).toContainText('Own Farmers (25)');
+  // The portrait at the generator panel's automator size, and "· Rank 2" centred on its label's line.
+  expect((await ringo.locator('img').first().boundingBox())!.height).toBe(80);
+  const source = ringo.getByRole('listitem').first();
+  const label = (await source.getByText('Own Farmers (25)').boundingBox())!;
+  const rank = (await source.getByText('· Rank 2').boundingBox())!;
+  expect(Math.abs(label.y + label.height / 2 - (rank.y + rank.height / 2))).toBeLessThan(2);
+});
+
+test('the free capsule cycle spans the page with each place numbered, and the airdrop cycles have their own box', async ({ page }) => {
+  await page.goto(`${REFERENCE}&tab=capsules`);
+  const cycle = page.getByRole('list', { name: 'Free capsule cycle' });
+  await expect(cycle.getByTestId('cycle-index').first()).toHaveText('1');
+  const count = await cycle.getByRole('listitem').count();
+  await expect(cycle.getByTestId('cycle-index').last()).toHaveText(String(count));
+  // As wide as the capsule table's box, which is the page's width.
+  const table = (await page.locator('table').first().locator('..').boundingBox())!;
+  const section = (await page.getByRole('region', { name: 'Free capsule cycle' }).boundingBox())!;
+  expect(Math.abs(section.width - table.width)).toBeLessThan(4);
+
+  await page.goto(REFERENCE);
+  const cycles = page.getByRole('region', { name: 'Airdrop cycles' });
+  await expect(cycles.getByText('Primary cycle')).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Airdrops' }).getByText('Primary cycle')).toHaveCount(0);
 });
 
 test('never scrolls sideways at 360px: wide tables scroll inside their boxes', async ({ page }) => {

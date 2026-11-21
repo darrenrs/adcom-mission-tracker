@@ -95,25 +95,29 @@ export function CapsulesPanel() {
         </div>
       </section>
 
-      <div className="grid items-start gap-3 lg:grid-cols-2">
-        {cycle.length > 0 && (
-          <section aria-labelledby="free-cycle-heading" className={`p-3 ${box}`}>
-            <h2 id="free-cycle-heading" className={sectionHeading}>
-              Free capsule cycle
-            </h2>
-            <p className="mt-0.5 text-sm text-muted">
-              The free capsules come in this order, {cycle.length} long, then start again. The first one of an event is scripted.
-            </p>
-            <ol aria-label="Free capsule cycle" className="mt-2 flex flex-wrap gap-1">
-              {cycle.map((capsule, index) => (
-                <li key={index} title={`${index + 1}. ${capsuleName(ctx, capsule)}`}>
-                  <img src={assets.active(`shared/gacha/${capsule}.png`)} alt={capsuleName(ctx, capsule)} width={28} height={28} className="size-7 object-contain" />
-                </li>
-              ))}
-            </ol>
-          </section>
-        )}
+      {/* Full width, each capsule with its place in the cycle under it (owner, 21 November). */}
+      {cycle.length > 0 && (
+        <section aria-labelledby="free-cycle-heading" className={`p-3 ${box}`}>
+          <h2 id="free-cycle-heading" className={sectionHeading}>
+            Free capsule cycle
+          </h2>
+          <p className="mt-0.5 text-sm text-muted">
+            The free capsules come in this order, {cycle.length} long, then start again. The first one of an event is scripted.
+          </p>
+          <ol aria-label="Free capsule cycle" className="mt-2 grid grid-cols-[repeat(auto-fill,minmax(2.25rem,1fr))] gap-x-1 gap-y-2">
+            {cycle.map((capsule, index) => (
+              <li key={index} title={`${index + 1}. ${capsuleName(ctx, capsule)}`} className="flex flex-col items-center">
+                <img src={assets.active(`shared/gacha/${capsule}.png`)} alt={capsuleName(ctx, capsule)} width={28} height={28} className="size-7 object-contain" />
+                <span data-testid="cycle-index" className="text-xs text-muted tabular-nums">
+                  {index + 1}
+                </span>
+              </li>
+            ))}
+          </ol>
+        </section>
+      )}
 
+      <div className="grid items-start gap-3 lg:grid-cols-2">
         {boosters.length > 0 && (
           <section aria-labelledby="capsule-boosts-heading" className={`p-3 ${box}`}>
             <h2 id="capsule-boosts-heading" className={sectionHeading}>

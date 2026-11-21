@@ -169,14 +169,15 @@ test('the card popover shows the card and changes the level in place', async ({ 
   await card.click();
   const popover = page.getByRole('dialog');
   await expect(popover).toContainText('Ringo Ringlet');
-  await expect(popover.getByTestId('card-level')).toHaveText('Level 0');
+  // The level reads "Level x / y" (owner, 21 November).
+  await expect(popover.getByTestId('card-level')).toHaveText(/^Level 0 \/ \d+$/);
   await expect(popover.getByRole('button', { name: 'Lower level' })).toBeDisabled();
 
   await popover.getByRole('button', { name: 'Raise level' }).click();
-  await expect(popover.getByTestId('card-level')).toHaveText('Level 1');
+  await expect(popover.getByTestId('card-level')).toHaveText(/^Level 1 \/ \d+$/);
   await expect(popover).toContainText('x');
   await popover.getByRole('button', { name: 'Lower level' }).click();
-  await expect(popover.getByTestId('card-level')).toHaveText('Level 0');
+  await expect(popover.getByTestId('card-level')).toHaveText(/^Level 0 \/ \d+$/);
   await expect(page).not.toHaveURL(/view=production/);
 });
 
@@ -365,9 +366,12 @@ test('keeps the resources in game order, with the amount field beside the active
   const group = page.getByTestId('active-resource');
   await expect(list.getByRole('textbox')).toHaveCount(1);
   await expect(group.getByRole('textbox', { name: /amount$/ })).toBeVisible();
+  // Icon, then the resource's name, then the field.
   const icon = (await group.getByRole('button').boundingBox())!;
+  const name = (await group.getByTestId('active-resource-name').boundingBox())!;
   const input = (await group.getByRole('textbox').boundingBox())!;
-  expect(input.x - (icon.x + icon.width)).toBeLessThan(8);
+  expect(name.x - (icon.x + icon.width)).toBeLessThan(8);
+  expect(input.x - (name.x + name.width)).toBeLessThan(8);
 
   // Picking another resource keeps the order; the field moves to sit after that resource.
   const third = order[2]!;
@@ -489,4 +493,34 @@ test('generator rows: picture and bar match the mission bar, the second row line
   await raiseFarmersCard(page);
   await expect(farmers.getByTestId('generator-bar')).toBeVisible();
   await expect(timer).not.toBeEmpty();
+});
+
+test('the active resource shows its own name beside its icon', async ({ page }) => {
+  await openGame(page);
+  // The resource's plural name only, not the industry's (owner, 21 November).
+  await expect(page.getByTestId('active-resource-name')).toHaveText('Potatoes');
+  await resourcesBox(page).getByRole('button', { name: 'Show Land' }).click();
+  await expect(page.getByTestId('active-resource-name')).toHaveText('Land');
+});
+
+test('the info panel is only as wide as its figures, with the quote centred and muted', async ({ page }) => {
+  await openGame(page);
+  const farmers = generators(page).getByRole('listitem').filter({ hasText: 'Farmers' });
+  await farmers.getByRole('button', { name: 'Farmers - Tier 1 details' }).click();
+  const panel = farmers.getByTestId('generator-details');
+  const row = (await farmers.boundingBox())!;
+  const box = (await panel.boundingBox())!;
+  expect(box.width).toBeLessThan(row.width);
+  // Centred in the row.
+  expect(Math.abs(box.x - row.x - (row.x + row.width - (box.x + box.width)))).toBeLessThan(4);
+  // No figure wraps onto a second line.
+  for (const label of ['Average per second, with crits', 'Base per cycle (2s)']) {
+    const height = (await panel.getByText(label, { exact: true }).boundingBox())!.height;
+    expect(height, label).toBeLessThan(24);
+  }
+  const quote = panel.locator('p').first();
+  expect(await quote.evaluate((node) => getComputedStyle(node).textAlign)).toBe('center');
+  expect(await quote.evaluate((node) => getComputedStyle(node).fontStyle)).toBe('italic');
+  const muted = await page.locator('.text-muted').first().evaluate((node) => getComputedStyle(node).color);
+  expect(await quote.evaluate((node) => getComputedStyle(node).color)).toBe(muted);
 });

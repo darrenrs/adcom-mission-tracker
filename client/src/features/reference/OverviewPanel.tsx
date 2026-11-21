@@ -77,12 +77,21 @@ export function OverviewPanel() {
             );
           })}
         </ul>
-        <dl className="mt-1 border-t border-line">
-          {cycles.claimSeconds !== null && <Row label="Primary cycle">{shortDuration(cycles.claimSeconds)}</Row>}
-          {cycles.adSeconds !== null && <Row label="Ad cycle">{shortDuration(cycles.adSeconds)}</Row>}
-          {cycles.startRank > 1 && <Row label="First airdrops">Rank {cycles.startRank}</Row>}
-        </dl>
       </section>
+
+      {/* The cycles sit in their own box, apart from the airdrop types (owner, 21 November). */}
+      {(cycles.claimSeconds !== null || cycles.adSeconds !== null || cycles.startRank > 1) && (
+        <section aria-labelledby="airdrop-cycles-heading" className={`p-3 ${box}`}>
+          <h2 id="airdrop-cycles-heading" className={sectionHeading}>
+            Airdrop cycles
+          </h2>
+          <dl className="mt-1">
+            {cycles.claimSeconds !== null && <Row label="Primary cycle">{shortDuration(cycles.claimSeconds)}</Row>}
+            {cycles.adSeconds !== null && <Row label="Ad cycle">{shortDuration(cycles.adSeconds)}</Row>}
+            {cycles.startRank > 1 && <Row label="First airdrops">Rank {cycles.startRank}</Row>}
+          </dl>
+        </section>
+      )}
     </div>
   );
 }

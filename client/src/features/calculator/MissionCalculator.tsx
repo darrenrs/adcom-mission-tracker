@@ -43,7 +43,7 @@ const secondaryButton =
 
 const SHOW_IMPORT = false;
 
-const NO_CALCULATOR = 'This mission type has no calculator yet.';
+const NO_CALCULATOR = 'There is no calculator for this kind of mission.';
 
 export function MissionCalculator({ mission }: { mission: Mission }) {
   const { text: ctx } = useSession();

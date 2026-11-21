@@ -293,12 +293,19 @@ function Resources({ activeId }: { activeId: string }) {
             <li key={industry.Id} data-testid="active-resource" className="mx-1 flex min-w-0 flex-1 items-center gap-1 first:ml-0 last:mr-0">
               {iconButton(industry.Id, true)}
               {active && (
+                // The resource's own name only, never the industry's (owner, 21 November). On the narrowest phones it
+                // shortens before the amount field drops under 3rem.
+                <span data-testid="active-resource-name" title={String(resourceName(ctx, active.Id))} className="min-w-0 shrink truncate text-sm font-medium">
+                  {String(resourceName(ctx, active.Id))}
+                </span>
+              )}
+              {active && (
                 <AmountInput
                   label={`${String(resourceName(ctx, active.Id))} amount`}
                   powers={title.powers}
                   value={form.Counts[active.Id]?.[active.Id] ?? 0}
                   onValue={(value) => updateForm((next) => applyCount(next, active.Id, RESOURCE_KEY, value, Date.now()))}
-                  className="w-full min-w-0 flex-1 px-1 text-left sm:px-2"
+                  className="w-full min-w-12 flex-1 px-1 text-left sm:px-2"
                 />
               )}
             </li>
@@ -466,7 +473,8 @@ function CardPopover({ researcherId, name }: { researcherId: string; name: strin
     return null;
   }
   const level = form.ResearcherLevels[researcherId] ?? 0;
-  const max = researcherMaxLevel(ctx.balance, researcher) ?? level;
+  const knownMax = researcherMaxLevel(ctx.balance, researcher);
+  const max = knownMax ?? level;
   const value = researcherValueLabel(ctx, researcher, level).value;
   const effectIcon = EFFECT_ICON[researcher.ModType];
   const step = 'flex size-control items-center justify-center rounded-lg border border-line bg-surface hover:bg-raised disabled:opacity-40';
@@ -495,7 +503,10 @@ function CardPopover({ researcherId, name }: { researcherId: string; name: strin
           <p className="text-sm font-semibold">
             {name}
             <br />
-            <span data-testid="card-level">Level {bigNum(level, powers)}</span>
+            <span data-testid="card-level">
+              Level {bigNum(level, powers)}
+              {knownMax !== null && ` / ${bigNum(knownMax, powers)}`}
+            </span>
           </p>
           <p className="flex min-h-5 items-center gap-1 text-sm tabular-nums">
             {effectIcon && <img src={assets.active(`shared/${effectIcon}`)} alt="" width={20} height={20} className="size-5 object-contain" />}

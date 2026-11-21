@@ -13,13 +13,17 @@ function Item({ iconUrl, name, children }: { iconUrl: string; name: string; chil
   return (
     <div className="flex min-w-12 flex-col items-center gap-0.5 text-center">
       <img src={iconUrl} alt="" title={name} width={28} height={28} className="size-7 object-contain" />
-      <span className="tabular-nums">{children}</span>
+      <span className="whitespace-nowrap tabular-nums">{children}</span>
       <span className="sr-only">{name}</span>
     </div>
   );
 }
 
-/** What legacy's generator popover said, laid out inline. It follows the researcher levels as they change. */
+/**
+ * What legacy's generator popover said, laid out inline. It follows the researcher levels as they change. The panel is
+ * only as wide as its figures need without wrapping, centred where it sits (owner, 21 November); the description wraps
+ * inside that width instead of setting it.
+ */
 export function GeneratorDetailsView({ details }: { details: GeneratorDetails }) {
   const { text: ctx, assets, form, title } = useSession();
   const { powers } = title;
@@ -52,8 +56,9 @@ export function GeneratorDetailsView({ details }: { details: GeneratorDetails })
   ];
 
   return (
-    <div className="space-y-2 text-sm">
-      {description && <p className="italic">{description}</p>}
+    <div data-testid="generator-details" className="mx-auto w-fit max-w-full space-y-2 text-sm">
+      {/* Centred and muted, like the researcher quote in its popup. */}
+      {description && <p className="w-0 min-w-full text-center text-muted italic">{description}</p>}
 
       <div className="flex justify-between gap-4">
         <section>
@@ -85,8 +90,8 @@ export function GeneratorDetailsView({ details }: { details: GeneratorDetails })
         <dl className="mt-0.5 grid grid-cols-[1fr_auto] gap-x-3 gap-y-0.5">
           {generates.map(([label, value]) => (
             <Fragment key={label}>
-              <dt>{label}</dt>
-              <dd className="flex items-center gap-1 tabular-nums">
+              <dt className="whitespace-nowrap">{label}</dt>
+              <dd className="flex items-center gap-1 whitespace-nowrap tabular-nums">
                 <img src={output.iconUrl} alt="" className="size-5 object-contain" />
                 {value}
               </dd>

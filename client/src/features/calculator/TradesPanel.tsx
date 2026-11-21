@@ -19,14 +19,14 @@ export function TradesPanel({ fields }: { fields: TradeFields }) {
   const { powers } = ctx.title;
   const rows = getIndustryTradeBreakdown(ctx, form);
   const trades = ctx.localization['conditionmodel.trade.singular'] ?? 'trade';
-  const comrade = String(resourceName(ctx, 'comrade'));
+  const cps = form.Trades.TotalComrades || 0;
 
   return (
     <div className="space-y-2">
       <p className="flex items-center justify-center gap-2 text-center text-sm">
         <img src={assets.active('shared/comrades_per_second.png')} alt="" className="size-5 object-contain" />
         <span>
-          <strong data-testid="total-comrades">{bigNum(form.Trades.TotalComrades || 0, powers)}</strong> {comrade} per second
+          <strong data-testid="total-comrades">{bigNum(cps, powers)}</strong> {String(resourceName(ctx, 'comrade', cps !== 1))} per second
         </span>
       </p>
 

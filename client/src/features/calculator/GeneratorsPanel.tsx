@@ -31,6 +31,7 @@ export function GeneratorsPanel({ mission, industryId, fields, disabled }: Props
   const comrade = String(resourceName(ctx, 'comrade'));
   const error = 'Not a number. Use digits, or notation like 35.33 EE.';
   const generators = industryGenerators(ctx, industryId);
+  const cps = form.Trades.TotalComrades || 0;
 
   const field = (key: string, label: string, iconUrl: string, extra: Partial<Parameters<typeof NumberField>[0]> = {}) => (
     <NumberField
@@ -86,7 +87,7 @@ export function GeneratorsPanel({ mission, industryId, fields, disabled }: Props
                       </button>
                     )
                   })}
-                  <div id={`${detailsId}-${generator.Id}`} hidden={!isOpen} className="mt-1.5 rounded-lg border border-line bg-surface p-3">
+                  <div id={`${detailsId}-${generator.Id}`} hidden={!isOpen} className="mx-auto mt-1.5 w-fit max-w-full rounded-lg border border-line bg-surface p-3">
                     {isOpen && <GeneratorInfo generator={generator} />}
                   </div>
                 </div>
@@ -116,19 +117,22 @@ export function GeneratorsPanel({ mission, industryId, fields, disabled }: Props
             Comrades
           </h4>
           <div className="space-y-1.5 pointer-fine:space-y-1">
-            {field(COMRADES_KEY, `# of ${comrade}`, assets.iconUrl('comrade.png'), {
-              attributes: { 'data-field': 'comrades', 'data-field-key': COMRADES_KEY }
-            })}
+            {/* Comrades per second comes first (owner, 21 November), and "1 Comrade" is singular. */}
             <div className="flex min-h-control min-w-0 items-center gap-1.5 text-sm">
               <img src={assets.active('shared/comrades_per_second.png')} alt="" width={24} height={24} className="size-6 shrink-0 object-contain" />
-              <span className="min-w-0 font-medium">{comrade} per second</span>
-              <span className="font-semibold" data-testid="comrades-per-second">
-                {bigNum(form.Trades.TotalComrades || 0, ctx.title.powers)}
+              <span className="min-w-0">
+                <span className="font-semibold" data-testid="comrades-per-second">
+                  {bigNum(cps, ctx.title.powers)}
+                </span>{' '}
+                <span className="font-medium">{String(resourceName(ctx, 'comrade', cps !== 1))} per second</span>
               </span>
               <HelpTip label={`${comrade} per second`}>
                 <p>Worked out from your trades.</p>
               </HelpTip>
             </div>
+            {field(COMRADES_KEY, `# of ${comrade}`, assets.iconUrl('comrade.png'), {
+              attributes: { 'data-field': 'comrades', 'data-field-key': COMRADES_KEY }
+            })}
           </div>
         </section>
       </div>

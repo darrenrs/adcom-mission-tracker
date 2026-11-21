@@ -172,15 +172,19 @@ test('generator fields sit in one column, in tier order', async ({ page }) => {
 test('comrades per second is read-only text that follows Trades', async ({ page }) => {
   await page.goto(OWN_FARMERS);
   const calc = calculator(page);
-  await expect(calc.getByText('Comrades per second')).toBeVisible();
+  // "1 Comrade per second", singular, and it comes before the comrades field (owner, 21 November).
+  await expect(calc.getByText('Comrade per second', { exact: true })).toBeVisible();
   await expect(calc.getByRole('textbox', { name: /per second/ })).toHaveCount(0);
   const shown = calc.getByTestId('comrades-per-second');
   await expect(shown).toHaveText('1');
+  const cpsTop = (await shown.boundingBox())!.y;
+  expect(cpsTop).toBeLessThan((await calc.getByLabel('# of Comrades', { exact: true }).boundingBox())!.y);
 
   await calc.getByRole('tab', { name: 'Trades' }).click();
   await calc.getByLabel(/^Next trade cost/).first().fill('5 M');
   await calc.getByRole('tab', { name: 'Generators' }).click();
   await expect(shown).toHaveText('2');
+  await expect(calc.getByText('Comrades per second', { exact: true })).toBeVisible();
 });
 
 test('trades show the base cost at zero trades and say comrades per second', async ({ page }) => {
@@ -190,7 +194,7 @@ test('trades show the base cost at zero trades and say comrades per second', asy
   const potatoes = calc.getByLabel(/^Next trade cost/).first();
   await expect(potatoes).toHaveValue('5,000');
   await expect(calc.getByText(/per second in total/)).toHaveCount(0);
-  await expect(calc.getByText(/Comrades per second$/).first()).toBeVisible();
+  await expect(calc.getByText(/^1 Comrade per second$/).first()).toBeVisible();
 
   // One trade later the field moves on, and clearing it falls back to the base cost when left.
   await potatoes.fill('5 M');
@@ -235,7 +239,7 @@ test('changing a researcher level on Production updates generator details at onc
 test('a mission without a calculator says so', async ({ page }) => {
   await page.goto(UPGRADE_MISSION);
   const calc = calculator(page);
-  await expect(calc.getByText('This mission type has no calculator yet.')).toBeVisible();
+  await expect(calc.getByText('There is no calculator for this kind of mission.')).toBeVisible();
   await expect(calc.getByRole('tab')).toHaveCount(0);
 });
 

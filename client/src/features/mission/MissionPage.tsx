@@ -11,6 +11,10 @@ import type { AssetResolver } from '@/domain/assets';
 import { navigate } from '@/state/navigation';
 import type { TrackerMode } from '@/domain/types';
 import { useSession } from '@/state/store';
+import { capsuleName } from '@/domain/capsules';
+import type { GameTextContext } from '@/domain/gameText';
+import type { Mission } from '@/domain/types';
+import { ScriptRewardList } from './ScriptRewards';
 
 type MissionStatus = 'current' | 'completed' | 'upcoming';
 
@@ -62,7 +66,7 @@ const TONE_CLASS = {
 const STATUS_TEXT: Record<MissionStatus, string> = {
   current: 'Current',
   completed: 'Completed',
-  upcoming: 'Locked until it reaches Current'
+  upcoming: 'Upcoming'
 };
 
 function PartIcon({ src }: { src: string }) {
@@ -114,6 +118,31 @@ export function RewardView({ parts, mode, assets }: { parts: RewardPart[]; mode:
   );
 }
 
+/** A capsule's name as the game says it: "Plastic Capsule", or the name alone when it already says capsule. */
+export function capsuleTitle(ctx: GameTextContext, id: string): string {
+  const name = capsuleName(ctx, id);
+  return /capsule/i.test(name) ? name : `${name} Capsule`;
+}
+
+/**
+ * The mission's reward (owner, 21 November): a random capsule by name, a scripted capsule as the list of what it holds
+ * (researchers with their portraits, which open their popup), and a resource as before.
+ */
+function MissionReward({ mission }: { mission: Mission }) {
+  const { text: ctx, assets, mode } = useSession();
+  const { Reward: type, RewardId: id } = mission.Reward;
+  if (type === 'Gacha') {
+    const script = ctx.balance.GachaScripts?.find((entry) => entry.GachaId === id);
+    if (script) {
+      return <ScriptRewardList script={script} />;
+    }
+    if (ctx.balance.GachaLootTable?.some((entry) => entry.Id === id)) {
+      return <p data-testid="reward-capsule">{capsuleTitle(ctx, id)}</p>;
+    }
+  }
+  return <RewardView parts={describeReward(ctx, mission.Reward)} mode={mode} assets={assets} />;
+}
+
 export function MissionPage({ missionId }: { missionId: string }) {
   const session = useSession();
   const found = useMemo(() => findMission(session.board, missionId), [session.board, missionId]);
@@ -133,11 +162,10 @@ export function MissionPage({ missionId }: { missionId: string }) {
   }
 
   const { mission, status } = found;
-  const { text: ctx, assets, mode, completionTimes } = session;
+  const { text: ctx, assets, completionTimes } = session;
   const description = describeMission(ctx, mission);
   const iconUrl = missionIconUrl(description, assets);
   const reward = missionRewardIcon(mission, ctx.balance, assets);
-  const parts = describeReward(ctx, mission.Reward);
   const completedAt = completionTimes[mission.Id];
 
   return (
@@ -171,7 +199,7 @@ export function MissionPage({ missionId }: { missionId: string }) {
           )}
           <div className="min-w-0 flex-1">
             <h2 className="font-semibold">Reward</h2>
-            <RewardView parts={parts} mode={mode} assets={assets} />
+            <MissionReward mission={mission} />
           </div>
         </div>
 

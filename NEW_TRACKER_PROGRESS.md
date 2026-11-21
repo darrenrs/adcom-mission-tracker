@@ -276,6 +276,24 @@ The work:
 - **For the owner to check:** the Scripted tab says "Completing Rank N" for rank rewards, but the rank rows describe reaching a rank, so it may be one rank off. Rank-up capsules are worked out at the current rank's multipliers; the game may open them at the new rank's.
 - Tests: `missionSources.test.ts` (13) and `tests/e2e/sources.spec.ts` on Motherland M0041 and M0036 at rank 6.
 
+**Round 7 (21 November)**
+- **Game View:**
+  - The active resource shows its own plural name beside its icon (not the industry's). At 320px it shortens ("Potat…") so the amount field keeps 3rem.
+  - The generator details panel (Game View, the calculator and Production) is only as wide as its figures need without wrapping, centred. The description is centred, muted and italic, like the researcher quote, and wraps inside that width.
+  - The automator card popup reads "Level x / y".
+- **Mission page:**
+  - Upgrade Cards and Spend Science say "There is no calculator for this kind of mission."
+  - "Locked until it reaches Current" is now "Upcoming".
+  - A random capsule reward reads "Wood Capsule" (the name alone when it already says capsule). A scripted one lists its gold, science, trophies and researchers, each researcher with its portrait; tapping one opens the researcher popup. `describeReward` is unchanged, for the legacy comparison.
+- **Researcher popup:** now a shared component (`calculator/ResearcherPopover.tsx`), used by researcher cards, mission rewards and the Reference tab.
+- **Trades:** "1 Comrade per second" (singular at exactly 1) on the calculator and the Trades tab. In the calculator's Generators tab, comrades per second now comes before the comrades field.
+- **Reference:**
+  - Scripted, by capsule: rewards are tiles (48px picture, then "3x" and the name); researcher tiles open the popup; no capsule name under the source; "First Free Capsule".
+  - Scripted, by researcher: 80px portraits (the generator panel's automator size), which open the popup; "· Rank x" is centred on its label's line.
+  - Capsules: the free capsule cycle has its own full-width box, with each place numbered.
+  - Overview: "Airdrop cycles" (primary cycle, ad cycle, first airdrops) is its own box, apart from the airdrop types.
+- Tests: `tests/e2e/mission-page.spec.ts`, plus new and updated tests in `game.spec.ts`, `calculator.spec.ts` and `reference.spec.ts`.
+
 **Auto-buy**
 - Fixed: auto-buy rounded up to the end of a 1-second or 1% step, so it read slower than plain online. It also never bought the mission's own generators, and spent them on deeper tiers.
 - Kept on purpose (owner, 4 November): for some Own missions, buying the deepest generators spends the shared resource and comrades the mission's generators cost, so auto-buy is genuinely slower (5 of 121 sampled missions, 1% to 2.6x). Auto-buy reports its own strategy's time, not the faster of the two.
@@ -349,7 +367,7 @@ npm run build
 
 `npm run golden` recaptures mission traces from `master`. Run it only when balance data changes. If the data has changed, the mission tests fail and tell you to run it. This command goes away in Phase 6.
 
-On 21 November, after the Collect Cards and Science sources, all 1,456 unit tests and all 292 browser tests passed (22 more skip by design at one width; `density.spec.ts:16` failed once and passed on a rerun, as it is known to), and `npm run build` succeeded.
+On 21 November, after round 7, all 1,456 unit tests and all 304 browser tests passed (22 more skip by design at one width), and `npm run build` succeeded.
 
 ## Where things are
 

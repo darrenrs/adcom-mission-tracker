@@ -1,14 +1,14 @@
-import * as Popover from '@radix-ui/react-popover';
 import { Minus, Plus } from 'lucide-react';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { amountValue, formatAmount, stepDirection } from '@/domain/inputSteps';
-import { EFFECT_ICON, firstGuaranteedText, nextLevelCost } from '@/domain/researcherInfo';
+import { EFFECT_ICON, nextLevelCost } from '@/domain/researcherInfo';
 import { researcherName } from '@/domain/gameText';
-import { researcherCornerIcons, researcherDetails, researcherMaxLevel, researcherValueLabel } from '@/domain/researchers';
+import { researcherCornerIcons, researcherMaxLevel, researcherValueLabel } from '@/domain/researchers';
 import type { Researcher } from '@/domain/types';
 import { useSearchParam } from '@/state/navigation';
 import { useSession } from '@/state/store';
 import { inputClass as fieldClass } from '@/ui/inputStyles';
+import { ResearcherPopover } from './ResearcherPopover';
 import { useResearcherActions } from './useResearcherActions';
 
 /**
@@ -129,7 +129,7 @@ function NextCost({ researcher, level, max }: { researcher: Researcher; level: n
  */
 export function ResearcherCard({ researcher }: { researcher: Researcher }) {
   const session = useSession();
-  const { text: ctx, assets, form, abGroups } = session;
+  const { text: ctx, assets, form } = session;
   const { setLevel } = useResearcherActions();
   const card = useRef<HTMLLIElement>(null);
   const highlighted = useSearchParam('researcher') === researcher.Id;
@@ -150,9 +150,6 @@ export function ResearcherCard({ researcher }: { researcher: Researcher }) {
   const rarity = researcher.Rarity ?? '';
   const rarityName = ctx.localization[`researcher.rarity.${rarity.toLowerCase()}.name`] ?? rarity;
   const gameRarityColour = session.palette?.rarity?.[rarity]?.main;
-  const details = useMemo(() => researcherDetails(ctx, researcher, abGroups), [ctx, researcher, abGroups]);
-  const guaranteed = firstGuaranteedText(ctx, details.firstGuaranteed, abGroups);
-  const quote = ctx.title.isAges ? undefined : ctx.localization[`researcher.${researcher.Id}.flavor`];
 
   return (
     <li
@@ -160,29 +157,18 @@ export function ResearcherCard({ researcher }: { researcher: Researcher }) {
       className={`flex min-w-0 items-stretch gap-2 rounded-xl border-2 bg-surface p-1 ${RARITY_BORDER[rarity] ?? 'border-line'} ${highlighted ? 'ring-2 ring-accent' : ''}`}
     >
       <div className="flex w-[5.6rem] shrink-0 flex-col gap-1 pointer-fine:w-[4.8rem]">
-        <Popover.Root>
-          <Popover.Trigger
-            tabIndex={-1}
-            aria-label={`Details for ${name}`}
-            data-testid="researcher-portrait"
-            className={`relative aspect-[4/5] w-full overflow-hidden rounded-lg hover:brightness-110 data-[state=open]:ring-2 data-[state=open]:ring-accent ${gameRarityColour ? '' : (RARITY_CLASS[rarity] ?? 'bg-raised')}`}
-            style={gameRarityColour ? { backgroundColor: gameRarityColour } : undefined}
-          >
-            {/* The art is stored square but drawn narrower in the game, so it is squeezed to 4:5, not cropped. */}
-            <img src={assets.iconUrl(`${researcher.Id}.png`)} alt="" loading="lazy" className="h-full w-full object-fill" />
-            {corners.industry && <img src={corners.industry} alt="" loading="lazy" data-testid="industry-icon" className={`${cornerIcon} left-0 rounded-br-md`} />}
-            {corners.generator && <img src={corners.generator} alt="" loading="lazy" data-testid="generator-icon" className={`${cornerIcon} right-0 rounded-bl-md`} />}
-          </Popover.Trigger>
-          <Popover.Portal>
-            <Popover.Content sideOffset={4} collisionPadding={8} className="z-40 max-w-xs space-y-1 rounded-lg border border-line bg-surface p-3 text-sm shadow-lg">
-              <p className="font-semibold">{name}</p>
-              <p>Unlocks at Rank {details.unlockRank}</p>
-              {guaranteed && <p>{guaranteed}</p>}
-              {quote && <p className="text-muted italic">&ldquo;{quote}&rdquo;</p>}
-              <Popover.Arrow className="fill-surface" />
-            </Popover.Content>
-          </Popover.Portal>
-        </Popover.Root>
+        <ResearcherPopover
+          researcher={researcher}
+          skipTab
+          testId="researcher-portrait"
+          className={`relative aspect-[4/5] w-full overflow-hidden rounded-lg hover:brightness-110 data-[state=open]:ring-2 data-[state=open]:ring-accent ${gameRarityColour ? '' : (RARITY_CLASS[rarity] ?? 'bg-raised')}`}
+          style={gameRarityColour ? { backgroundColor: gameRarityColour } : undefined}
+        >
+          {/* The art is stored square but drawn narrower in the game, so it is squeezed to 4:5, not cropped. */}
+          <img src={assets.iconUrl(`${researcher.Id}.png`)} alt="" loading="lazy" className="h-full w-full object-fill" />
+          {corners.industry && <img src={corners.industry} alt="" loading="lazy" data-testid="industry-icon" className={`${cornerIcon} left-0 rounded-br-md`} />}
+          {corners.generator && <img src={corners.generator} alt="" loading="lazy" data-testid="generator-icon" className={`${cornerIcon} right-0 rounded-bl-md`} />}
+        </ResearcherPopover>
         <LevelBar level={level} max={max} />
       </div>
 
