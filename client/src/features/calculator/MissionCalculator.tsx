@@ -1,3 +1,4 @@
+import { RevRushCalculationNote } from '@/features/revrush/RevRushCalculationNote';
 import * as Tabs from '@radix-ui/react-tabs';
 import { Calculator } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -110,7 +111,7 @@ function CalculatorBody({ mission, industryId, resourceId }: BodyProps) {
   const owned = (index: number) => amountValue(counts.texts[generatorKey((tiers[index] as { id: string }).id)] ?? '', powers) > 0;
   const candidates = timeLeftCandidates(tiers, owned);
 
-  const fingerprint = calculatorFingerprint({ mission: mission.Condition, missionProgress: session.missionProgress[mission.Id] ?? 0, counts: Object.fromEntries(Object.entries(counts.texts).map(([key,value]) => [key, Number.isNaN(amountValue(value,powers)) ? value : amountValue(value,powers)])), options, levels: form.ResearcherLevels, trades: form.Trades, config: form.Config, cycleEnds: Object.fromEntries(tiers.map(tier=>[tier.id,session.saved.cycleEnds[tier.id]??null])), invalidCycles: Object.fromEntries(Object.entries(timeLeft).filter(([id,text])=>cycleProgress(text,tiers.find(t=>t.id===id)?.cycleSeconds??Infinity).error!==null)) });
+  const fingerprint = calculatorFingerprint({ rush: session.rushSignature, mission: mission.Condition, missionProgress: session.missionProgress[mission.Id] ?? 0, counts: Object.fromEntries(Object.entries(counts.texts).map(([key,value]) => [key, Number.isNaN(amountValue(value,powers)) ? value : amountValue(value,powers)])), options, levels: form.ResearcherLevels, trades: form.Trades, config: form.Config, cycleEnds: Object.fromEntries(tiers.map(tier=>[tier.id,session.saved.cycleEnds[tier.id]??null])), invalidCycles: Object.fromEntries(Object.entries(timeLeft).filter(([id,text])=>cycleProgress(text,tiers.find(t=>t.id===id)?.cycleSeconds??Infinity).error!==null)) });
   const priorFingerprint = useRef(fingerprint);
   useEffect(() => { latestRun.current++; setOutcome(null); }, [fingerprint]);
   useEffect(() => () => { latestRun.current++; }, []);
@@ -284,6 +285,7 @@ function CalculatorBody({ mission, industryId, resourceId }: BodyProps) {
         </button>
       </div>
 
+      <RevRushCalculationNote />
       <div role="status" aria-live="polite" className="min-h-5 text-sm">
         {session.saved.results[mission.Id] && <SavedOutcome result={session.saved.results[mission.Id]!} powers={powers} now={now} changed={session.saved.results[mission.Id]!.fingerprint!==fingerprint} eventEnd={session.mode==='lte'?session.lteInfo?.EndTimeMillis:undefined}/> }
         {outcome && !(outcome.kind==='done'&&session.saved.results[mission.Id]) && <OutcomeText outcome={outcome} powers={powers} researchers={researchersWord.toLowerCase()} comrades={comrade.toLowerCase()} />}

@@ -26,7 +26,7 @@ test('is the default tab with comrades, science and gold boxes', async ({ page }
   await page.goto('./');
   await expect(page.getByRole('button', { name: 'Game View' })).toHaveAttribute('aria-current', 'page');
   await expect(stocks(page).getByRole('textbox')).toHaveCount(3);
-  await expect(page.getByText('RevRushes coming soon')).toBeVisible();
+  await expect(page.getByText('RevRush schedule unavailable')).toBeVisible();
 });
 
 test('saves comrades and science, in plain numbers or game notation', async ({ page }) => {

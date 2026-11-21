@@ -1,6 +1,7 @@
 import express from 'express';
 import 'dotenv/config';
 import { registerLeaderboardRoutes } from './server/leaderboard/routes.js';
+import { registerRevRushRoutes } from './server/revrush/routes.js';
 import { registerAdminRoutes } from './server/admin/routes.js';
 import { fetchPalettes } from './server/palettes.js';
 
@@ -205,6 +206,7 @@ app.get('/api/build', async (req, res) => {
 });
 
 registerLeaderboardRoutes(app);
+registerRevRushRoutes(app);
 
 const server = app.listen(PORT, '0.0.0.0', () => {
   console.log(`Server listening on port ${server.address().port}.`);

@@ -17,7 +17,7 @@ export default defineConfig({
   webServer: {
     command: `npx vite --port ${PORT} --strictPort`,
     url: `http://localhost:${PORT}`,
-    env: { LEADERBOARD_STUB: '1', ADMIN_STUB: '1' },
+    env: { LEADERBOARD_STUB: '1', ADMIN_STUB: '1', REVRUSH_STUB: '1' },
     reuseExistingServer: true
   }
 });

@@ -70,6 +70,12 @@ export function propagandaInfo(balance: GameBalance): PropagandaInfo | null {
   return typeof power === 'number' ? { power } : null;
 }
 
+/** A player-entered value explicitly overrides the balance/RevRush value, when the boost is on. */
+export function propagandaPower(balance: GameBalance, form: FormValues): number {
+  const custom=form.Config['PropagandaMultiplier'];
+  return typeof custom==='number'&&Number.isFinite(custom)&&custom>0?custom:propagandaInfo(balance)?.power??1;
+}
+
 function targets(researcher: Researcher): string[] {
   return (researcher.TargetIds[0] ?? '').split(/, ?/);
 }
@@ -126,7 +132,7 @@ export function derivedValues(balance: GameBalance, generator: Generator, form: 
 
   const boost = form.ResearcherLevels['PropagandaBoost'];
   if (boost) {
-    values.power *= propagandaInfo(balance)?.power ?? 1;
+    values.power *= propagandaPower(balance, form);
   }
   return values;
 }

@@ -1,0 +1,11 @@
+# RevRush integration
+
+The server reads `API_URL_REVRUSH` and `API_GCLOUD_TOKEN_REVRUSH` only. It takes the exact title `dataVersion` from the asset status response and requests that version's event list with the token in the `_token` header. Responses are whitelisted, cached for ten minutes per title/version, and never expose upstream addresses or authentication metadata. Errors return a generic unavailable schedule. Vite tests use `REVRUSH_STUB=1`; Express handlers are tested against local fake providers.
+
+UTC start is inclusive and end exclusive. Catalog `isActive` enables an entry; it does not mean its time window is running. Motherland and LTE placements and rank conditions must match. Unknown enable conditions fail closed. A per-game, per-event saved premium purchase selects the paired premium side instead of the free side; unpaired free effects remain. Scheduled LTE effects apply only to the selected running event. Historical, future and preview event balances are not changed automatically.
+
+The adjusted balance is shared by production, calculators, mission sources and Reference. It supports propaganda experiments EXAD6/EX210 (alternatives, never stacked), free capsule cooldown, warp cooldown, and airdrop ad flags, limits, weight and reward coefficient D. A custom positive propaganda multiplier overrides the balance value and remains subject to the propaganda on/off switch. Other effects, including airdrop frequency and ad researcher watches, are displayed using the game's localized text without inventing mechanics. Further premium mechanics require owner direction.
+
+Ordinary ETAs hold the currently applied production multiplier for the entire estimate. A visible note warns about crossing the RevRush end; a custom override stays constant independently. The Planner shares this limitation unless its documentation explicitly says otherwise. Premium purchase changes and time-window edges invalidate calculator fingerprints; countdown ticks do not.
+
+The fixture under `tests/fixtures/revrush/` is a sanitized feed snapshot. A test rejects URL-like text and the configured token value without including secrets in assertion output. Never copy an unsanitized response or request configuration into this repository.

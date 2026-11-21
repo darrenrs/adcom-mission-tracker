@@ -7,6 +7,15 @@
 
 Start here when picking the work up, then read `PUBLIC_BETA_HANDOFF.md` for the work before the public beta. The plan history is in `PLAN_HISTORY.md` in the repo; the newest section is at the top. `deploy.yml` only deploys `master`.
 
+## Public beta C — RevRush effects (21 November 2026)
+
+- Added a bounded, rate-limited server client using only the private RevRush environment variables, exact asset data version, ten-minute title/version cache and joined in-flight requests. The parser whitelists the frontend shape; safe unavailable responses disclose no upstream configuration. Vite has its own route stub, and ten direct HTTP tests cover parsing, versioning, caching, concurrency and failures.
+- A sanitized 21-event fixture and a security guard reject URL-like text and the configured token without printing it. UTC windows, placement, rank gates, paired premium replacement and unpaired free effects are tested. Per-game premium purchases persist in v2 saves.
+- Shared adjusted balances apply propaganda, free capsule and warp cooldowns, and airdrop flags/limits/weight/reward coefficient D to Game View, calculations, mission sources and Reference. Other effects use the game's localized sentences for display. EXAD6/EX210 never stack. A small researcher popover supports a custom positive propaganda override, respecting the on/off switch.
+- Game View shows the active/next window, countdown, free/premium effects and purchase switch. Calculator fingerprints change at window edges and purchase changes. Ordinary ETAs explicitly hold the current multiplier across a window; custom overrides remain independent. The Planner link is completed in D. See `docs/revrush.md` for the supported overrides and limits.
+- Judgement calls: apply automatic LTE effects only to the selected running scheduled event, excluding historical/future/preview balances; unknown enable conditions fail closed; unsupported variables are display-only. No further premium mechanics were invented.
+- Typecheck/build, all 925 units and the complete 332 browser tests passed (22 width-specific skips). Phone/desktop screenshots inspected; browser checks cover premium persistence, custom overrides, upcoming windows and expiry.
+
 ## Public beta F — timing and remembered inputs (21 November 2026)
 
 - Removed Import Counts, its note and unused field plumbing. Counts remain as typed and are never advanced automatically. The pure engine projection helper remains for D.
@@ -35,6 +44,8 @@ Start here when picking the work up, then read `PUBLIC_BETA_HANDOFF.md` for the 
 - The README lists all five new admin variables. `/api/import` is intentionally removed in H, the next workstream. No Docker container has been rebuilt or restarted.
 
 ## Blocked, waiting on the owner
+
+- **C, additional premium mechanics only:** specify which premium effects beyond the enumerated supported overrides should change calculations, and their rules. All effects explicitly listed for application in the handoff are implemented; remaining variables are displayed in game wording.
 
 - **H, real-save validation only:** provide an exported copy of the owner's existing tracker localStorage/save data. No real owner save was included in this checkout. The migration and failure handling are verified with exhaustive synthetic fixtures and the existing browser saved-game cases. No migration was run on idlegametools.com.
 
@@ -408,7 +419,7 @@ npm run build
 
 Mission traces use committed Missions/Ranks fixtures. There is no capture command or dependency on a historical branch. Live balance rule checks require `ADCOM_ASSETS_DATA` when the sibling data folder is unavailable.
 
-On 21 November, after public beta F, all 906 unit tests and all 326 browser tests passed (22 more skip by design at one width); typecheck and production build passed. A separately proved the history-free copy (869 units / 304 browser tests).
+On 21 November, after public beta C, all 925 unit tests and all 332 browser tests passed (22 more skip by design at one width); typecheck and production build passed. A separately proved the history-free copy (869 units / 304 browser tests).
 
 ## Where things are
 

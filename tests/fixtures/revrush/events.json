@@ -1,0 +1,1698 @@
+[
+  {
+    "id": "b9a0fe6f-b1b9-4926-91c0-38396d18718a",
+    "displayName": "Ad Timehack CDR (GPS)",
+    "description": null,
+    "type": "rev_rush",
+    "startTime": "2026-09-29T16:00:00Z",
+    "endTime": "2026-10-01T15:59:00Z",
+    "data": {
+      "ID": "2609_gps",
+      "Placement": "LTE",
+      "PremiumIAP": "g75_revrush",
+      "EventIconKey": "timehack_1",
+      "ModificationPairs": [
+        {
+          "Original": {
+            "ModificationType": "Variables",
+            "Visuals": {
+              "IconKey": "timehack_1",
+              "LocalizationKey": "rr.timewarpcdr2.info"
+            },
+            "Overrides": [
+              {
+                "Key": "calendar_ad_timehack_cooldown",
+                "Value": 2
+              }
+            ]
+          }
+        },
+        {
+          "Premium": {
+            "ModificationType": "Variables",
+            "Visuals": {
+              "IconKey": "mysteryresearcher",
+              "LocalizationKey": "rr.adresearcher2.info"
+            },
+            "Overrides": [
+              {
+                "Key": "AdResearcherWatches",
+                "Value": 2
+              }
+            ]
+          }
+        }
+      ],
+      "Modal": {
+        "IconKey": "rev-rush-generic",
+        "TitleLocKey": "rr.timewarpcdr.title",
+        "SubtitleLocKey": "rr.modal.subtitle",
+        "PremiumTitleLocKey": "rr.adresearcher.title"
+      }
+    },
+    "isActive": true,
+    "tags": [
+      "6.59",
+      "september26_rr",
+      "6.57-staging",
+      "6.58",
+      "6.60"
+    ],
+    "priority": 0
+  },
+  {
+    "id": "fdb078a8-0485-44f5-96a7-f63b97d54480",
+    "displayName": "Ad Timehack CDR",
+    "description": null,
+    "type": "rev_rush",
+    "startTime": "2026-09-21T08:00:00Z",
+    "endTime": "2026-09-23T08:00:00Z",
+    "data": {
+      "ID": "2609_eg3",
+      "Placement": "Evergreen",
+      "PremiumIAP": "g75_revrush",
+      "EventIconKey": "timehack_1",
+      "ModificationPairs": [
+        {
+          "Original": {
+            "ModificationType": "Variables",
+            "Visuals": {
+              "IconKey": "timehack_1",
+              "LocalizationKey": "rr.timewarpcdr2.info"
+            },
+            "EnableConditions": [
+              {
+                "ConditionType": "RankReached",
+                "Threshold": 6
+              }
+            ],
+            "Overrides": [
+              {
+                "Key": "calendar_ad_timehack_cooldown",
+                "Value": 2
+              }
+            ]
+          },
+          "Premium": {
+            "ModificationType": "Variables",
+            "Visuals": {
+              "IconKey": "timehack_1",
+              "LocalizationKey": "rr.timewarpcdr30.info"
+            },
+            "EnableConditions": [
+              {
+                "ConditionType": "RankReached",
+                "Threshold": 6
+              }
+            ],
+            "Overrides": [
+              {
+                "Key": "calendar_ad_timehack_cooldown",
+                "Value": 0.5
+              }
+            ]
+          }
+        }
+      ],
+      "Modal": {
+        "IconKey": "rev-rush-generic",
+        "TitleLocKey": "rr.timewarpcdr.title",
+        "SubtitleLocKey": "rr.modal.subtitle",
+        "PremiumTitleLocKey": "rr.timewarpcdr.title"
+      }
+    },
+    "isActive": true,
+    "tags": [
+      "6.59",
+      "september26_rr",
+      "6.57-staging",
+      "6.58",
+      "6.60"
+    ],
+    "priority": 0
+  },
+  {
+    "id": "fc063f15-6e93-4084-9858-4a3a781c58d8",
+    "displayName": "2x Airdrops Frequency (minivacation)",
+    "description": null,
+    "type": "rev_rush",
+    "startTime": "2026-09-17T16:00:00Z",
+    "endTime": "2026-09-24T15:59:00Z",
+    "data": {
+      "ID": "2609_minivacation",
+      "Placement": "LTE",
+      "PremiumIAP": "t08_revrush",
+      "EventIconKey": "airdrop",
+      "ModificationPairs": [
+        {
+          "Original": {
+            "ModificationType": "Variables",
+            "Visuals": {
+              "IconKey": "airdrop",
+              "LocalizationKey": "rr.airdropfrequency2.info"
+            },
+            "EnableConditions": [
+              {
+                "ConditionType": "RankReached",
+                "Threshold": 2
+              }
+            ],
+            "Overrides": [
+              {
+                "Key": "calendar_airdrop_frequency",
+                "Value": 25
+              }
+            ]
+          }
+        },
+        {
+          "Premium": {
+            "ModificationType": "Experiments",
+            "Visuals": {
+              "IconKey": "propaganda",
+              "LocalizationKey": "rr.propaganda3.info"
+            },
+            "Overrides": [
+              {
+                "Key": "ExperimentId",
+                "Value": "EXAD6"
+              },
+              {
+                "Key": "rewards.0.value",
+                "Value": 3
+              }
+            ]
+          }
+        },
+        {
+          "Premium": {
+            "ModificationType": "Experiments",
+            "Overrides": [
+              {
+                "Key": "ExperimentId",
+                "Value": "EX210"
+              },
+              {
+                "Key": "rewards.0.value",
+                "Value": 3
+              }
+            ]
+          }
+        },
+        {
+          "Premium": {
+            "ModificationType": "Airdrop",
+            "Visuals": {
+              "IconKey": "airdrop",
+              "LocalizationKey": "rr.airdropdscount3.info"
+            },
+            "EnableConditions": [
+              {
+                "ConditionType": "RankReached",
+                "Threshold": 2
+              }
+            ],
+            "Overrides": [
+              {
+                "Key": "AirdropId",
+                "Value": 10004
+              },
+              {
+                "Key": "MaxAdsPerInterval",
+                "Value": 8
+              }
+            ]
+          }
+        }
+      ],
+      "Modal": {
+        "IconKey": "rev-rush-generic",
+        "TitleLocKey": "rr.airdropcount.title",
+        "SubtitleLocKey": "rr.modal.subtitle",
+        "PremiumTitleLocKey": "rr.propaganda.title"
+      }
+    },
+    "isActive": true,
+    "tags": [
+      "6.59",
+      "september26_rr",
+      "6.57-staging",
+      "6.58",
+      "6.60"
+    ],
+    "priority": 0
+  },
+  {
+    "id": "3d8aeb35-7099-4781-b62f-3f0714b2adbc",
+    "displayName": "Propaganda Boost",
+    "description": null,
+    "type": "rev_rush",
+    "startTime": "2026-09-14T08:00:00Z",
+    "endTime": "2026-09-16T08:00:00Z",
+    "data": {
+      "ID": "2609_eg2",
+      "Placement": "Evergreen",
+      "PremiumIAP": "g125_revrush",
+      "EventIconKey": "propaganda",
+      "ModificationPairs": [
+        {
+          "Original": {
+            "ModificationType": "Experiments",
+            "Visuals": {
+              "IconKey": "propaganda",
+              "LocalizationKey": "rr.propaganda3.info"
+            },
+            "EnableConditions": [
+              {
+                "ConditionType": "RankReached",
+                "Threshold": 6
+              }
+            ],
+            "Overrides": [
+              {
+                "Key": "ExperimentId",
+                "Value": "EXAD6"
+              },
+              {
+                "Key": "rewards.0.value",
+                "Value": 3
+              }
+            ]
+          },
+          "Premium": {
+            "ModificationType": "Experiments",
+            "Visuals": {
+              "IconKey": "propaganda",
+              "LocalizationKey": "rr.propaganda4.info"
+            },
+            "EnableConditions": [
+              {
+                "ConditionType": "RankReached",
+                "Threshold": 6
+              }
+            ],
+            "Overrides": [
+              {
+                "Key": "ExperimentId",
+                "Value": "EXAD6"
+              },
+              {
+                "Key": "rewards.0.value",
+                "Value": 4
+              }
+            ]
+          }
+        }
+      ],
+      "Modal": {
+        "IconKey": "rev-rush-generic",
+        "TitleLocKey": "rr.propaganda.title",
+        "SubtitleLocKey": "rr.modal.subtitle",
+        "PremiumTitleLocKey": "rr.propaganda.title"
+      }
+    },
+    "isActive": true,
+    "tags": [
+      "6.59",
+      "september26_rr",
+      "6.57-staging",
+      "6.58",
+      "6.60"
+    ],
+    "priority": 0
+  },
+  {
+    "id": "8fa9cba3-0e4e-4647-b71a-d3ccf28118cd",
+    "displayName": "Ad Timehack CDR (winter)",
+    "description": null,
+    "type": "rev_rush",
+    "startTime": "2026-09-10T16:00:00Z",
+    "endTime": "2026-09-14T15:59:00Z",
+    "data": {
+      "ID": "2609_winter",
+      "Placement": "LTE",
+      "PremiumIAP": "g200_revrush",
+      "EventIconKey": "timehack_1",
+      "ModificationPairs": [
+        {
+          "Original": {
+            "ModificationType": "Variables",
+            "Visuals": {
+              "IconKey": "timehack_1",
+              "LocalizationKey": "rr.timewarpcdr2.info"
+            },
+            "Overrides": [
+              {
+                "Key": "calendar_ad_timehack_cooldown",
+                "Value": 2
+              }
+            ]
+          },
+          "Premium": {
+            "ModificationType": "Variables",
+            "Visuals": {
+              "IconKey": "timehack_1",
+              "LocalizationKey": "rr.timewarpcdr30.info"
+            },
+            "Overrides": [
+              {
+                "Key": "calendar_ad_timehack_cooldown",
+                "Value": 0.5
+              }
+            ]
+          }
+        }
+      ],
+      "Modal": {
+        "IconKey": "rev-rush-generic",
+        "TitleLocKey": "rr.timewarpcdr.title",
+        "SubtitleLocKey": "rr.modal.subtitle",
+        "PremiumTitleLocKey": "rr.timewarpcdr.title"
+      }
+    },
+    "isActive": true,
+    "tags": [
+      "6.59",
+      "september26_rr",
+      "6.57-staging",
+      "6.58",
+      "6.60"
+    ],
+    "priority": 0
+  },
+  {
+    "id": "1a0e8f32-ede3-4f05-bdf0-d8b985050b58",
+    "displayName": "Gacha Cooldown",
+    "description": null,
+    "type": "rev_rush",
+    "startTime": "2026-09-07T08:00:00Z",
+    "endTime": "2026-09-09T08:00:00Z",
+    "data": {
+      "ID": "2609_eg1",
+      "Placement": "Evergreen",
+      "PremiumIAP": "g75_revrush",
+      "EventIconKey": "wood",
+      "ModificationPairs": [
+        {
+          "Original": {
+            "ModificationType": "Variables",
+            "Visuals": {
+              "IconKey": "wood",
+              "LocalizationKey": "rr.gachacooldown3.info"
+            },
+            "EnableConditions": [
+              {
+                "ConditionType": "RankReached",
+                "Threshold": 6
+              }
+            ],
+            "Overrides": [
+              {
+                "Key": "calendar_free_gacha_cooldown",
+                "Value": 10800
+              }
+            ]
+          },
+          "Premium": {
+            "ModificationType": "Variables",
+            "Visuals": {
+              "IconKey": "wood",
+              "LocalizationKey": "rr.gachacooldown2.info"
+            },
+            "EnableConditions": [
+              {
+                "ConditionType": "RankReached",
+                "Threshold": 6
+              }
+            ],
+            "Overrides": [
+              {
+                "Key": "calendar_free_gacha_cooldown",
+                "Value": 3600
+              }
+            ]
+          }
+        }
+      ],
+      "Modal": {
+        "IconKey": "rev-rush-generic",
+        "TitleLocKey": "rr.gachacooldown.title",
+        "SubtitleLocKey": "rr.modal.subtitle",
+        "PremiumTitleLocKey": "rr.gachacooldown.title"
+      }
+    },
+    "isActive": true,
+    "tags": [
+      "6.59",
+      "september26_rr",
+      "6.57-staging",
+      "6.58",
+      "6.60"
+    ],
+    "priority": 0
+  },
+  {
+    "id": "c169c017-9d60-424f-9605-1beeb9cc3376",
+    "displayName": "Ad Timehack CDR (cowboy)",
+    "description": null,
+    "type": "rev_rush",
+    "startTime": "2026-09-03T16:00:00Z",
+    "endTime": "2026-09-07T15:59:00Z",
+    "data": {
+      "ID": "2609_cowboy",
+      "Placement": "LTE",
+      "PremiumIAP": "t02_revrush",
+      "EventIconKey": "timehack_1",
+      "ModificationPairs": [
+        {
+          "Original": {
+            "ModificationType": "Variables",
+            "Visuals": {
+              "IconKey": "timehack_1",
+              "LocalizationKey": "rr.timewarpcdr2.info"
+            },
+            "Overrides": [
+              {
+                "Key": "calendar_ad_timehack_cooldown",
+                "Value": 2
+              }
+            ]
+          },
+          "Premium": {
+            "ModificationType": "Variables",
+            "Visuals": {
+              "IconKey": "timehack_1",
+              "LocalizationKey": "rr.timewarpcdr30.info"
+            },
+            "Overrides": [
+              {
+                "Key": "calendar_ad_timehack_cooldown",
+                "Value": 0.5
+              }
+            ]
+          }
+        }
+      ],
+      "Modal": {
+        "IconKey": "rev-rush-generic",
+        "TitleLocKey": "rr.timewarpcdr.title",
+        "SubtitleLocKey": "rr.modal.subtitle",
+        "PremiumTitleLocKey": "rr.timewarpcdr.title"
+      }
+    },
+    "isActive": true,
+    "tags": [
+      "6.59",
+      "september26_rr",
+      "6.57-staging",
+      "6.58",
+      "6.60"
+    ],
+    "priority": 0
+  },
+  {
+    "id": "abbcec4c-0ac0-4953-a298-8df4db5f0dc9",
+    "displayName": "Airdrop Frequency (EG)",
+    "description": null,
+    "type": "rev_rush",
+    "startTime": "2026-10-26T08:00:00Z",
+    "endTime": "2026-10-28T08:00:00Z",
+    "data": {
+      "ID": "2610_eg4",
+      "Placement": "Evergreen",
+      "PremiumIAP": "g100_revrush",
+      "EventIconKey": "airdrop",
+      "ModificationPairs": [
+        {
+          "Original": {
+            "ModificationType": "Variables",
+            "Visuals": {
+              "IconKey": "airdrop",
+              "LocalizationKey": "rr.airdropfrequency2.info"
+            },
+            "EnableConditions": [
+              {
+                "ConditionType": "RankReached",
+                "Threshold": 6
+              }
+            ],
+            "Overrides": [
+              {
+                "Key": "calendar_airdrop_frequency",
+                "Value": 25
+              }
+            ]
+          },
+          "Premium": {
+            "ModificationType": "Variables",
+            "Visuals": {
+              "IconKey": "airdrop",
+              "LocalizationKey": "rr.airdropfrequency3.info"
+            },
+            "EnableConditions": [
+              {
+                "ConditionType": "RankReached",
+                "Threshold": 6
+              }
+            ],
+            "Overrides": [
+              {
+                "Key": "calendar_airdrop_frequency",
+                "Value": 17
+              }
+            ]
+          }
+        }
+      ],
+      "Modal": {
+        "IconKey": "rev-rush-generic",
+        "TitleLocKey": "rr.airdropcount.title",
+        "SubtitleLocKey": "rr.modal.subtitle",
+        "PremiumTitleLocKey": "rr.airdropcount.title"
+      }
+    },
+    "isActive": true,
+    "tags": [
+      "6.58-staging",
+      "oct26_rr",
+      "6.58",
+      "6.59",
+      "6.60"
+    ],
+    "priority": 0
+  },
+  {
+    "id": "9cbdb46d-d3ed-4ef1-b436-8523b4f3f8b7",
+    "displayName": "Mystery Researcher",
+    "description": null,
+    "type": "rev_rush",
+    "startTime": "2026-10-22T16:00:00Z",
+    "endTime": "2026-11-02T15:59:00Z",
+    "data": {
+      "ID": "2610_spooky",
+      "Placement": "LTE",
+      "PremiumIAP": "t07_revrush",
+      "EventIconKey": "spooky",
+      "ModificationPairs": [
+        {
+          "Original": {
+            "ModificationType": "Variables",
+            "Visuals": {
+              "IconKey": "mysteryresearcher",
+              "LocalizationKey": "rr.adresearcher2.info"
+            },
+            "Overrides": [
+              {
+                "Key": "AdResearcherWatches",
+                "Value": 2
+              }
+            ]
+          }
+        },
+        {
+          "Premium": {
+            "ModificationType": "Experiments",
+            "Visuals": {
+              "IconKey": "propaganda",
+              "LocalizationKey": "rr.propaganda3.info"
+            },
+            "Overrides": [
+              {
+                "Key": "ExperimentId",
+                "Value": "EXAD6"
+              },
+              {
+                "Key": "rewards.0.value",
+                "Value": 3
+              }
+            ]
+          }
+        },
+        {
+          "Premium": {
+            "ModificationType": "Experiments",
+            "Overrides": [
+              {
+                "Key": "ExperimentId",
+                "Value": "EX210"
+              },
+              {
+                "Key": "rewards.0.value",
+                "Value": 3
+              }
+            ]
+          }
+        }
+      ],
+      "Modal": {
+        "IconKey": "spooky",
+        "TitleLocKey": "trickortreat",
+        "SubtitleLocKey": "rr.modal.subtitle",
+        "PremiumTitleLocKey": "trickortreat"
+      }
+    },
+    "isActive": true,
+    "tags": [
+      "6.58-staging",
+      "oct26_rr",
+      "6.58",
+      "6.59",
+      "6.60"
+    ],
+    "priority": 0
+  },
+  {
+    "id": "c6f5bdfa-8a6f-4af2-9b97-2c4a5b58648a",
+    "displayName": "Golden Airdrops",
+    "description": null,
+    "type": "rev_rush",
+    "startTime": "2026-10-19T08:00:00Z",
+    "endTime": "2026-10-21T08:00:00Z",
+    "data": {
+      "ID": "2610_eg3",
+      "Placement": "Evergreen",
+      "PremiumIAP": "t01_revrush",
+      "EventIconKey": "airdrop",
+      "ModificationPairs": [
+        {
+          "Original": {
+            "ModificationType": "Airdrop",
+            "Visuals": {
+              "IconKey": "airdrop",
+              "LocalizationKey": "rr.airdropgoldcombo.info"
+            },
+            "EnableConditions": [
+              {
+                "ConditionType": "RankReached",
+                "Threshold": 6
+              }
+            ],
+            "Overrides": [
+              {
+                "Key": "AirdropId",
+                "Value": 10006
+              },
+              {
+                "Key": "MaxAdsPerInterval",
+                "Value": 5
+              },
+              {
+                "Key": "RewardCalculation:D",
+                "Value": 10
+              },
+              {
+                "Key": "Weight",
+                "Value": 30
+              }
+            ]
+          },
+          "Premium": {
+            "ModificationType": "Airdrop",
+            "Visuals": {
+              "IconKey": "airdrop",
+              "LocalizationKey": "rr.airdropgoldcombopremium.info"
+            },
+            "EnableConditions": [
+              {
+                "ConditionType": "RankReached",
+                "Threshold": 6
+              }
+            ],
+            "Overrides": [
+              {
+                "Key": "AirdropId",
+                "Value": 10006
+              },
+              {
+                "Key": "MaxAdsPerInterval",
+                "Value": 5
+              },
+              {
+                "Key": "RewardCalculation:D",
+                "Value": 15
+              },
+              {
+                "Key": "Weight",
+                "Value": 30
+              },
+              {
+                "Key": "IsAd",
+                "Value": false
+              }
+            ]
+          }
+        },
+        {
+          "Premium": {
+            "ModificationType": "Airdrop",
+            "EnableConditions": [
+              {
+                "ConditionType": "RankReached",
+                "Threshold": 6
+              }
+            ],
+            "Overrides": [
+              {
+                "Key": "AirdropId",
+                "Value": 10003
+              },
+              {
+                "Key": "IsAd",
+                "Value": false
+              }
+            ]
+          }
+        },
+        {
+          "Premium": {
+            "ModificationType": "Airdrop",
+            "EnableConditions": [
+              {
+                "ConditionType": "RankReached",
+                "Threshold": 6
+              }
+            ],
+            "Overrides": [
+              {
+                "Key": "AirdropId",
+                "Value": 10004
+              },
+              {
+                "Key": "IsAd",
+                "Value": false
+              }
+            ]
+          }
+        }
+      ],
+      "Modal": {
+        "IconKey": "rev-rush-generic",
+        "TitleLocKey": "rr.airdropcount.title",
+        "SubtitleLocKey": "rr.modal.subtitle",
+        "PremiumTitleLocKey": "rr.airdropcount.title"
+      }
+    },
+    "isActive": true,
+    "tags": [
+      "6.58-staging",
+      "oct26_rr",
+      "6.58",
+      "6.59",
+      "6.60"
+    ],
+    "priority": 0
+  },
+  {
+    "id": "9f5e1723-b279-4220-994e-6156c24d52e7",
+    "displayName": "Propaganda Boost",
+    "description": null,
+    "type": "rev_rush",
+    "startTime": "2026-10-12T08:00:00Z",
+    "endTime": "2026-10-14T08:00:00Z",
+    "data": {
+      "ID": "2610_eg2",
+      "Placement": "Evergreen",
+      "PremiumIAP": "g125_revrush",
+      "EventIconKey": "propaganda",
+      "ModificationPairs": [
+        {
+          "Original": {
+            "ModificationType": "Experiments",
+            "Visuals": {
+              "IconKey": "propaganda",
+              "LocalizationKey": "rr.propaganda3.info"
+            },
+            "EnableConditions": [
+              {
+                "ConditionType": "RankReached",
+                "Threshold": 6
+              }
+            ],
+            "Overrides": [
+              {
+                "Key": "ExperimentId",
+                "Value": "EXAD6"
+              },
+              {
+                "Key": "rewards.0.value",
+                "Value": 3
+              }
+            ]
+          },
+          "Premium": {
+            "ModificationType": "Experiments",
+            "Visuals": {
+              "IconKey": "propaganda",
+              "LocalizationKey": "rr.propaganda4.info"
+            },
+            "EnableConditions": [
+              {
+                "ConditionType": "RankReached",
+                "Threshold": 6
+              }
+            ],
+            "Overrides": [
+              {
+                "Key": "ExperimentId",
+                "Value": "EXAD6"
+              },
+              {
+                "Key": "rewards.0.value",
+                "Value": 4
+              }
+            ]
+          }
+        }
+      ],
+      "Modal": {
+        "IconKey": "rev-rush-generic",
+        "TitleLocKey": "rr.propaganda.title",
+        "SubtitleLocKey": "rr.modal.subtitle",
+        "PremiumTitleLocKey": "rr.propaganda.title"
+      }
+    },
+    "isActive": true,
+    "tags": [
+      "6.58-staging",
+      "oct26_rr",
+      "6.58",
+      "6.59",
+      "6.60"
+    ],
+    "priority": 0
+  },
+  {
+    "id": "79ceda49-e2ad-4fd7-8e9a-37b78c0daf34",
+    "displayName": "Ad Timehack CDR (zombie)",
+    "description": null,
+    "type": "rev_rush",
+    "startTime": "2026-10-08T16:00:00Z",
+    "endTime": "2026-10-12T15:59:00Z",
+    "data": {
+      "ID": "2610_zombie",
+      "Placement": "LTE",
+      "PremiumIAP": "g200_revrush",
+      "EventIconKey": "timehack_1",
+      "ModificationPairs": [
+        {
+          "Original": {
+            "ModificationType": "Variables",
+            "Visuals": {
+              "IconKey": "timehack_1",
+              "LocalizationKey": "rr.timewarpcdr2.info"
+            },
+            "Overrides": [
+              {
+                "Key": "calendar_ad_timehack_cooldown",
+                "Value": 2
+              }
+            ]
+          },
+          "Premium": {
+            "ModificationType": "Variables",
+            "Visuals": {
+              "IconKey": "timehack_1",
+              "LocalizationKey": "rr.timewarpcdr30.info"
+            },
+            "Overrides": [
+              {
+                "Key": "calendar_ad_timehack_cooldown",
+                "Value": 0.5
+              }
+            ]
+          }
+        }
+      ],
+      "Modal": {
+        "IconKey": "rev-rush-generic",
+        "TitleLocKey": "rr.timewarpcdr.title",
+        "SubtitleLocKey": "rr.modal.subtitle",
+        "PremiumTitleLocKey": "rr.timewarpcdr.title"
+      }
+    },
+    "isActive": true,
+    "tags": [
+      "6.58-staging",
+      "oct26_rr",
+      "6.58",
+      "6.59",
+      "6.60"
+    ],
+    "priority": 0
+  },
+  {
+    "id": "0c0f6be6-1bbf-47c7-b4f6-b98423101bbe",
+    "displayName": "Gacha Cooldown",
+    "description": null,
+    "type": "rev_rush",
+    "startTime": "2026-10-05T08:00:00Z",
+    "endTime": "2026-10-07T08:00:00Z",
+    "data": {
+      "ID": "2610_eg1",
+      "Placement": "Evergreen",
+      "AdWatchId": "AD100",
+      "EventIconKey": "wood",
+      "ModificationPairs": [
+        {
+          "Original": {
+            "ModificationType": "Variables",
+            "Visuals": {
+              "IconKey": "wood",
+              "LocalizationKey": "rr.gachacooldown3.info"
+            },
+            "EnableConditions": [
+              {
+                "ConditionType": "RankReached",
+                "Threshold": 6
+              }
+            ],
+            "Overrides": [
+              {
+                "Key": "calendar_free_gacha_cooldown",
+                "Value": 10800
+              }
+            ]
+          },
+          "Premium": {
+            "ModificationType": "Variables",
+            "Visuals": {
+              "IconKey": "wood",
+              "LocalizationKey": "rr.gachacooldown2.info"
+            },
+            "EnableConditions": [
+              {
+                "ConditionType": "RankReached",
+                "Threshold": 6
+              }
+            ],
+            "Overrides": [
+              {
+                "Key": "calendar_free_gacha_cooldown",
+                "Value": 3600
+              }
+            ]
+          }
+        }
+      ],
+      "Modal": {
+        "IconKey": "rev-rush-generic",
+        "TitleLocKey": "rr.gachacooldown.title",
+        "SubtitleLocKey": "rr.modal.subtitle",
+        "PremiumTitleLocKey": "rr.gachacooldown.title"
+      }
+    },
+    "isActive": true,
+    "tags": [
+      "6.58-staging",
+      "oct26_rr",
+      "6.58",
+      "6.59",
+      "6.60"
+    ],
+    "priority": 0
+  },
+  {
+    "id": "e138449c-9520-45c4-89c2-337ff91eaf81",
+    "displayName": "2x Airdrops Frequency",
+    "description": null,
+    "type": "rev_rush",
+    "startTime": "2026-10-01T16:00:00Z",
+    "endTime": "2026-10-05T15:59:00Z",
+    "data": {
+      "ID": "2610_ninja",
+      "Placement": "LTE",
+      "PremiumIAP": "t03_revrush",
+      "EventIconKey": "airdrop",
+      "ModificationPairs": [
+        {
+          "Original": {
+            "ModificationType": "Variables",
+            "Visuals": {
+              "IconKey": "airdrop",
+              "LocalizationKey": "rr.airdropfrequency2.info"
+            },
+            "EnableConditions": [
+              {
+                "ConditionType": "RankReached"
+              }
+            ],
+            "Overrides": [
+              {
+                "Key": "calendar_airdrop_frequency",
+                "Value": 25
+              }
+            ]
+          }
+        },
+        {
+          "Premium": {
+            "ModificationType": "Variables",
+            "Visuals": {
+              "IconKey": "timehack_1",
+              "LocalizationKey": "rr.timewarpcdr30.info"
+            },
+            "Overrides": [
+              {
+                "Key": "calendar_ad_timehack_cooldown",
+                "Value": 0.5
+              }
+            ]
+          }
+        },
+        {
+          "Premium": {
+            "ModificationType": "Airdrop",
+            "Visuals": {
+              "IconKey": "airdrop",
+              "LocalizationKey": "rr.airdropdscount3.info"
+            },
+            "EnableConditions": [
+              {
+                "ConditionType": "RankReached"
+              }
+            ],
+            "Overrides": [
+              {
+                "Key": "AirdropId",
+                "Value": 10004
+              },
+              {
+                "Key": "MaxAdsPerInterval",
+                "Value": 8
+              }
+            ]
+          }
+        }
+      ],
+      "Modal": {
+        "IconKey": "rev-rush-generic",
+        "TitleLocKey": "rr.airdropcount.title",
+        "SubtitleLocKey": "rr.modal.subtitle",
+        "PremiumTitleLocKey": "rr.timewarpcdr.title"
+      }
+    },
+    "isActive": true,
+    "tags": [
+      "6.58-staging",
+      "oct26_rr",
+      "6.58",
+      "6.59",
+      "6.60"
+    ],
+    "priority": 0
+  },
+  {
+    "id": "268ee207-d143-4235-bd19-4a54a265ec28",
+    "displayName": "Mystery Researcher",
+    "description": null,
+    "type": "rev_rush",
+    "startTime": "2026-11-30T08:00:00Z",
+    "endTime": "2026-12-02T08:00:00Z",
+    "data": {
+      "ID": "2611_eg5",
+      "Placement": "Evergreen",
+      "PremiumIAP": "g125_revrush",
+      "EventIconKey": "mysteryresearcher",
+      "ModificationPairs": [
+        {
+          "Original": {
+            "ModificationType": "Variables",
+            "Visuals": {
+              "IconKey": "mysteryresearcher",
+              "LocalizationKey": "rr.adresearcher2.info"
+            },
+            "EnableConditions": [
+              {
+                "ConditionType": "RankReached",
+                "Threshold": 6
+              }
+            ],
+            "Overrides": [
+              {
+                "Key": "AdResearcherWatches",
+                "Value": 2
+              }
+            ]
+          },
+          "Premium": {
+            "ModificationType": "Variables",
+            "Visuals": {
+              "IconKey": "mysteryresearcher",
+              "LocalizationKey": "rr.adresearcher3.info"
+            },
+            "EnableConditions": [
+              {
+                "ConditionType": "RankReached",
+                "Threshold": 6
+              }
+            ],
+            "Overrides": [
+              {
+                "Key": "AdResearcherWatches",
+                "Value": 3
+              }
+            ]
+          }
+        }
+      ],
+      "Modal": {
+        "IconKey": "rev-rush-generic",
+        "TitleLocKey": "rr.adresearcher.title",
+        "SubtitleLocKey": "rr.modal.subtitle",
+        "PremiumTitleLocKey": "rr.adresearcher.title"
+      }
+    },
+    "isActive": true,
+    "tags": [
+      "nov26_rr",
+      "6.59",
+      "6.60"
+    ],
+    "priority": 0
+  },
+  {
+    "id": "6509ec9e-1c34-4445-ad86-749619f53ca1",
+    "displayName": "2x Airdrop + Prop",
+    "description": null,
+    "type": "rev_rush",
+    "startTime": "2026-11-26T16:00:00Z",
+    "endTime": "2026-12-03T15:59:00Z",
+    "data": {
+      "ID": "2611_minicnc",
+      "Placement": "LTE",
+      "PremiumIAP": "t07_revrush",
+      "EventIconKey": "airdrop",
+      "ModificationPairs": [
+        {
+          "Original": {
+            "ModificationType": "Variables",
+            "Visuals": {
+              "IconKey": "airdrop",
+              "LocalizationKey": "rr.airdropfrequency2.info"
+            },
+            "EnableConditions": [
+              {
+                "ConditionType": "RankReached"
+              }
+            ],
+            "Overrides": [
+              {
+                "Key": "calendar_airdrop_frequency",
+                "Value": 25
+              }
+            ]
+          }
+        },
+        {
+          "Premium": {
+            "ModificationType": "Experiments",
+            "Visuals": {
+              "IconKey": "propaganda",
+              "LocalizationKey": "rr.propaganda3.info"
+            },
+            "Overrides": [
+              {
+                "Key": "ExperimentId",
+                "Value": "EXAD6"
+              },
+              {
+                "Key": "rewards.0.value",
+                "Value": 3
+              }
+            ]
+          }
+        },
+        {
+          "Premium": {
+            "ModificationType": "Experiments",
+            "Overrides": [
+              {
+                "Key": "ExperimentId",
+                "Value": "EX210"
+              },
+              {
+                "Key": "rewards.0.value",
+                "Value": 3
+              }
+            ]
+          }
+        }
+      ],
+      "Modal": {
+        "IconKey": "rev-rush-generic",
+        "TitleLocKey": "rr.airdropcount.title",
+        "SubtitleLocKey": "rr.modal.subtitle",
+        "PremiumTitleLocKey": "rr.propaganda.title"
+      }
+    },
+    "isActive": true,
+    "tags": [
+      "nov26_rr",
+      "6.59",
+      "6.60"
+    ],
+    "priority": 0
+  },
+  {
+    "id": "e59d4e06-e18f-43f4-8b31-c022658a9f3b",
+    "displayName": "Airdrop Frequency",
+    "description": null,
+    "type": "rev_rush",
+    "startTime": "2026-11-23T08:00:00Z",
+    "endTime": "2026-11-25T08:00:00Z",
+    "data": {
+      "ID": "2611_eg4",
+      "Placement": "Evergreen",
+      "PremiumIAP": "g100_revrush",
+      "EventIconKey": "airdrop",
+      "ModificationPairs": [
+        {
+          "Original": {
+            "ModificationType": "Variables",
+            "Visuals": {
+              "IconKey": "airdrop",
+              "LocalizationKey": "rr.airdropfrequency2.info"
+            },
+            "EnableConditions": [
+              {
+                "ConditionType": "RankReached",
+                "Threshold": 6
+              }
+            ],
+            "Overrides": [
+              {
+                "Key": "calendar_airdrop_frequency",
+                "Value": 25
+              }
+            ]
+          },
+          "Premium": {
+            "ModificationType": "Variables",
+            "Visuals": {
+              "IconKey": "airdrop",
+              "LocalizationKey": "rr.airdropfrequency3.info"
+            },
+            "EnableConditions": [
+              {
+                "ConditionType": "RankReached",
+                "Threshold": 6
+              }
+            ],
+            "Overrides": [
+              {
+                "Key": "calendar_airdrop_frequency",
+                "Value": 17
+              }
+            ]
+          }
+        }
+      ],
+      "Modal": {
+        "IconKey": "rev-rush-generic",
+        "TitleLocKey": "rr.airdropcount.title",
+        "SubtitleLocKey": "rr.modal.subtitle",
+        "PremiumTitleLocKey": "rr.airdropcount.title"
+      }
+    },
+    "isActive": true,
+    "tags": [
+      "nov26_rr",
+      "6.59",
+      "6.60"
+    ],
+    "priority": 0
+  },
+  {
+    "id": "31d6fdc9-dda7-442d-9e99-efef5ede42b4",
+    "displayName": "Propaganda Boost",
+    "description": null,
+    "type": "rev_rush",
+    "startTime": "2026-11-09T08:00:00Z",
+    "endTime": "2026-11-11T08:00:00Z",
+    "data": {
+      "ID": "2611_eg2",
+      "Placement": "Evergreen",
+      "PremiumIAP": "g125_revrush",
+      "EventIconKey": "propaganda",
+      "ModificationPairs": [
+        {
+          "Original": {
+            "ModificationType": "Experiments",
+            "Visuals": {
+              "IconKey": "propaganda",
+              "LocalizationKey": "rr.propaganda3.info"
+            },
+            "EnableConditions": [
+              {
+                "ConditionType": "RankReached",
+                "Threshold": 6
+              }
+            ],
+            "Overrides": [
+              {
+                "Key": "ExperimentId",
+                "Value": "EXAD6"
+              },
+              {
+                "Key": "rewards.0.value",
+                "Value": 3
+              }
+            ]
+          },
+          "Premium": {
+            "ModificationType": "Experiments",
+            "Visuals": {
+              "IconKey": "propaganda",
+              "LocalizationKey": "rr.propaganda4.info"
+            },
+            "EnableConditions": [
+              {
+                "ConditionType": "RankReached",
+                "Threshold": 6
+              }
+            ],
+            "Overrides": [
+              {
+                "Key": "ExperimentId",
+                "Value": "EXAD6"
+              },
+              {
+                "Key": "rewards.0.value",
+                "Value": 4
+              }
+            ]
+          }
+        }
+      ],
+      "Modal": {
+        "IconKey": "rev-rush-generic",
+        "TitleLocKey": "rr.propaganda.title",
+        "SubtitleLocKey": "rr.modal.subtitle",
+        "PremiumTitleLocKey": "rr.propaganda.title"
+      }
+    },
+    "isActive": true,
+    "tags": [
+      "nov26_rr",
+      "6.59",
+      "6.60"
+    ],
+    "priority": 0
+  },
+  {
+    "id": "c5c15528-80b7-4a71-bd17-62d91b40b336",
+    "displayName": "2x Airdrop + DS",
+    "description": null,
+    "type": "rev_rush",
+    "startTime": "2026-11-05T16:00:00Z",
+    "endTime": "2026-11-09T15:59:00Z",
+    "data": {
+      "ID": "2611_crusade",
+      "Placement": "LTE",
+      "PremiumIAP": "t03_revrush",
+      "EventIconKey": "timehack_1",
+      "ModificationPairs": [
+        {
+          "Original": {
+            "ModificationType": "Variables",
+            "Visuals": {
+              "IconKey": "timehack_1",
+              "LocalizationKey": "rr.timewarpcdr2.info"
+            },
+            "Overrides": [
+              {
+                "Key": "calendar_ad_timehack_cooldown",
+                "Value": 2
+              }
+            ]
+          }
+        },
+        {
+          "Premium": {
+            "ModificationType": "Variables",
+            "Visuals": {
+              "IconKey": "airdrop",
+              "LocalizationKey": "rr.airdropfrequency2.info"
+            },
+            "EnableConditions": [
+              {
+                "ConditionType": "RankReached"
+              }
+            ],
+            "Overrides": [
+              {
+                "Key": "calendar_airdrop_frequency",
+                "Value": 25
+              }
+            ]
+          }
+        },
+        {
+          "Premium": {
+            "ModificationType": "Airdrop",
+            "Visuals": {
+              "IconKey": "airdrop",
+              "LocalizationKey": "rr.airdropdscount3.info"
+            },
+            "EnableConditions": [
+              {
+                "ConditionType": "RankReached"
+              }
+            ],
+            "Overrides": [
+              {
+                "Key": "AirdropId",
+                "Value": 10004
+              },
+              {
+                "Key": "MaxAdsPerInterval",
+                "Value": 8
+              }
+            ]
+          }
+        }
+      ],
+      "Modal": {
+        "IconKey": "rev-rush-generic",
+        "TitleLocKey": "rr.timewarpcdr.title",
+        "SubtitleLocKey": "rr.modal.subtitle",
+        "PremiumTitleLocKey": "rr.airdropcount.title"
+      }
+    },
+    "isActive": true,
+    "tags": [
+      "nov26_rr",
+      "6.59",
+      "6.60"
+    ],
+    "priority": 0
+  },
+  {
+    "id": "c66b21b3-03ee-45c9-b2fc-9982368fd9b5",
+    "displayName": "Golden Airdrops",
+    "description": null,
+    "type": "rev_rush",
+    "startTime": "2026-11-16T08:00:00Z",
+    "endTime": "2026-11-18T08:00:00Z",
+    "data": {
+      "ID": "2611_eg3",
+      "Placement": "Evergreen",
+      "PremiumIAP": "t01_revrush",
+      "EventIconKey": "airdrop",
+      "ModificationPairs": [
+        {
+          "Original": {
+            "ModificationType": "Airdrop",
+            "Visuals": {
+              "IconKey": "airdrop",
+              "LocalizationKey": "rr.airdropgoldcombo.info"
+            },
+            "EnableConditions": [
+              {
+                "ConditionType": "RankReached",
+                "Threshold": 6
+              }
+            ],
+            "Overrides": [
+              {
+                "Key": "AirdropId",
+                "Value": 10006
+              },
+              {
+                "Key": "MaxAdsPerInterval",
+                "Value": 5
+              },
+              {
+                "Key": "RewardCalculation:D",
+                "Value": 10
+              },
+              {
+                "Key": "Weight",
+                "Value": 30
+              }
+            ]
+          },
+          "Premium": {
+            "ModificationType": "Airdrop",
+            "Visuals": {
+              "IconKey": "airdrop",
+              "LocalizationKey": "rr.airdropgoldcombopremium.info"
+            },
+            "EnableConditions": [
+              {
+                "ConditionType": "RankReached",
+                "Threshold": 6
+              }
+            ],
+            "Overrides": [
+              {
+                "Key": "AirdropId",
+                "Value": 10006
+              },
+              {
+                "Key": "MaxAdsPerInterval",
+                "Value": 5
+              },
+              {
+                "Key": "RewardCalculation:D",
+                "Value": 15
+              },
+              {
+                "Key": "Weight",
+                "Value": 30
+              },
+              {
+                "Key": "IsAd",
+                "Value": false
+              }
+            ]
+          }
+        },
+        {
+          "Premium": {
+            "ModificationType": "Airdrop",
+            "EnableConditions": [
+              {
+                "ConditionType": "RankReached",
+                "Threshold": 6
+              }
+            ],
+            "Overrides": [
+              {
+                "Key": "AirdropId",
+                "Value": 10003
+              },
+              {
+                "Key": "IsAd",
+                "Value": false
+              }
+            ]
+          }
+        },
+        {
+          "Premium": {
+            "ModificationType": "Airdrop",
+            "EnableConditions": [
+              {
+                "ConditionType": "RankReached",
+                "Threshold": 6
+              }
+            ],
+            "Overrides": [
+              {
+                "Key": "AirdropId",
+                "Value": 10004
+              },
+              {
+                "Key": "IsAd",
+                "Value": false
+              }
+            ]
+          }
+        }
+      ],
+      "Modal": {
+        "IconKey": "rev-rush-generic",
+        "TitleLocKey": "rr.airdropcount.title",
+        "SubtitleLocKey": "rr.modal.subtitle",
+        "PremiumTitleLocKey": "rr.airdropcount.title"
+      }
+    },
+    "isActive": true,
+    "tags": [
+      "nov26_rr",
+      "6.59",
+      "6.60"
+    ],
+    "priority": 0
+  },
+  {
+    "id": "f0411ea3-ceb7-4d64-b656-d7ce4211ba19",
+    "displayName": "Gacha Cooldown",
+    "description": null,
+    "type": "rev_rush",
+    "startTime": "2026-11-02T08:00:00Z",
+    "endTime": "2026-11-04T08:00:00Z",
+    "data": {
+      "ID": "2611_eg1",
+      "Placement": "Evergreen",
+      "AdWatchId": "AD100",
+      "EventIconKey": "wood",
+      "ModificationPairs": [
+        {
+          "Original": {
+            "ModificationType": "Variables",
+            "Visuals": {
+              "IconKey": "wood",
+              "LocalizationKey": "rr.gachacooldown3.info"
+            },
+            "EnableConditions": [
+              {
+                "ConditionType": "RankReached",
+                "Threshold": 6
+              }
+            ],
+            "Overrides": [
+              {
+                "Key": "calendar_free_gacha_cooldown",
+                "Value": 10800
+              }
+            ]
+          },
+          "Premium": {
+            "ModificationType": "Variables",
+            "Visuals": {
+              "IconKey": "wood",
+              "LocalizationKey": "rr.gachacooldown2.info"
+            },
+            "EnableConditions": [
+              {
+                "ConditionType": "RankReached",
+                "Threshold": 6
+              }
+            ],
+            "Overrides": [
+              {
+                "Key": "calendar_free_gacha_cooldown",
+                "Value": 3600
+              }
+            ]
+          }
+        }
+      ],
+      "Modal": {
+        "IconKey": "rev-rush-generic",
+        "TitleLocKey": "rr.gachacooldown.title",
+        "SubtitleLocKey": "rr.modal.subtitle",
+        "PremiumTitleLocKey": "rr.gachacooldown.title"
+      }
+    },
+    "isActive": true,
+    "tags": [
+      "nov26_rr",
+      "6.59",
+      "6.60"
+    ],
+    "priority": 0
+  }
+]

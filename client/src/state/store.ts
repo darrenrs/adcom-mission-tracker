@@ -21,6 +21,8 @@ import { TITLES, type TitleConfig } from '@/domain/titles';
 import type { LteInfo, GameBalance, TrackerMode } from '@/domain/types';
 import { entryAsLteInfo, reconcileEvents, scheduleEvents } from '@/domain/eventList';
 import type { LeaderboardEvent } from '@/domain/leaderboard';
+import { rankProgress } from '@/domain/missionView';
+import { applyRushEffects, selectedRushEffects, rushEffectSignature, type RevRushEvent, type AppliedRushEffect } from '@/domain/revrush';
 import type { Palette } from '@/domain/palette';
 import { parseStartupParams, resolveStartup, type Startup } from '@/domain/urlParams';
 import { type FormValues } from '@/engine/model';
@@ -65,6 +67,12 @@ export interface Session {
   /** The theme colours of the balance on screen (evergreen for Motherland), or null when the data has none. */
   palette: Palette | null;
   saved: ScopeSave;
+  rushes: RevRushEvent[];
+  rushPremium: Record<string,boolean>;
+  rushEffects: AppliedRushEffect[];
+  rushSignature: string;
+  rushFetchedAt: number;
+  rushAvailable: boolean;
 }
 
 export type LeaderboardStatus = 'checking' | 'connected' | 'unavailable' | 'none';
@@ -97,6 +105,8 @@ export interface TrackerState {
   setCompletedVisible(visible: boolean): void;
   setHowToUseVisible(visible: boolean): void;
   setPlayerId(playerId: string): void;
+  refreshRushes(): void;
+  setRushPremium(id: string, purchased: boolean): void;
   resetMode(): void;
   resetAll(): void;
 }
@@ -111,6 +121,7 @@ export interface TrackerDeps {
   showInUrl?(title: string, mode: string): void;
   /** The leaderboard API's events. Rejects when the server has no leaderboard set up. */
   loadLeaderboardEvents?(): Promise<LeaderboardEvent[]>;
+  loadRevRushEvents?(title: TitleKey): Promise<RevRushEvent[]>;
 }
 
 /** A PlayFab ID as the game shows it. */
@@ -143,7 +154,8 @@ function apiOnlyLtes(title: TitleConfig, data: GameData, events: readonly Leader
     .map(entryAsLteInfo);
 }
 
-function buildSession(deps: TrackerDeps, title: TitleConfig, data: GameData, events: readonly LeaderboardEvent[] | null = null): Session {
+interface RushFeed { events: RevRushEvent[]; fetchedAt: number; available: boolean }
+function buildSession(deps: TrackerDeps, title: TitleConfig, data: GameData, events: readonly LeaderboardEvent[] | null = null, rushFeed: RushFeed = {events:[],fetchedAt:0,available:false}): Session {
   const { storage } = deps;
   const savedGame = storage.game(title.key);
   const startup = resolveStartup({
@@ -163,15 +175,17 @@ function buildSession(deps: TrackerDeps, title: TitleConfig, data: GameData, eve
 
   const mode = startup.mode;
   const lteInfo = startup.lteInfo;
-  const balance = ((mode === 'evergreen' ? data.balances['evergreen'] : startup.lteBalance) ?? EMPTY_BALANCE) as GameBalance;
+  const baseBalance = ((mode === 'evergreen' ? data.balances['evergreen'] : startup.lteBalance) ?? EMPTY_BALANCE) as GameBalance;
   const localization = parseLocalization(data.localizationBase64);
 
-  const abGroups = normalizeAbGroups(savedGame.abGroups, balance);
+  const abGroups = normalizeAbGroups(savedGame.abGroups, baseBalance);
   storage.updateGame(title.key, game => { game.abGroups = abGroups; });
   const saved = storage.scope(title.key, scopeEnd({ mode, lteInfo }));
 
-  const board = createBoard(mode, balance, abGroups, startup.evergreenRank);
+  const board = createBoard(mode, baseBalance, abGroups, startup.evergreenRank);
   applySave(board, saved.completed.join(','));
+  const rushEffects = scopedRushEffects({mode,board,startup,lteInfo,rushes:rushFeed.events,rushPremium:savedGame.premiumRushes},deps.now());
+  const balance = applyRushEffects(baseBalance,rushEffects);
 
   const session: Session = {
     title,
@@ -199,12 +213,25 @@ function buildSession(deps: TrackerDeps, title: TitleConfig, data: GameData, eve
     palette: data.palettes?.[mode === 'evergreen' ? 'evergreen' : (lteInfo?.BalanceId ?? '')] ?? null,
     activeIndustry: saved.activeIndustry,
     form: saved.form,
-    saved
+    saved,
+    rushes: rushFeed.events, rushPremium: savedGame.premiumRushes, rushEffects, rushSignature: rushEffectSignature(rushEffects), rushFetchedAt: rushFeed.fetchedAt, rushAvailable: rushFeed.available
   };
 
   session.completionTimes = saved.completionTimes;
   session.etas = saved.etas;
   return session;
+}
+
+function scopedRushEffects(session: Pick<Session,'mode'|'board'|'startup'|'lteInfo'|'rushes'|'rushPremium'>,now:number):AppliedRushEffect[]{
+  if(session.mode==='lte'&&(session.startup.preview||!session.lteInfo||now<session.lteInfo.StartTimeMillis||now>=session.lteInfo.EndTimeMillis))return [];
+  return selectedRushEffects(session.rushes,session.mode,rankProgress(session.board).rank,session.rushPremium,now);
+}
+function refreshedRushSession(session:Session,now:number):Session{
+  const effects=scopedRushEffects(session,now);const signature=rushEffectSignature(effects);
+  if(signature===session.rushSignature)return session;
+  const raw=((session.mode==='evergreen'?session.data.balances['evergreen']:session.startup.lteBalance)??EMPTY_BALANCE) as GameBalance;
+  const balance=applyRushEffects(raw,effects);
+  return {...session,balance,text:{...session.text,balance},rushEffects:effects,rushSignature:signature};
 }
 
 function cloneBoard(board: MissionBoard): MissionBoard {
@@ -221,6 +248,8 @@ export function createTrackerStore(deps: TrackerDeps): StoreApi<TrackerState> {
   const { storage } = deps;
   const loaded = new Map<string, Promise<GameData>>();
   let lastStartup = '';
+  const rushFeeds = new Map<TitleKey,RushFeed>();
+  const loadingRushes = new Set<TitleKey>();
 
   const dataFor = (title: TitleConfig) => {
     let pending = loaded.get(title.titleId);
@@ -243,7 +272,7 @@ export function createTrackerStore(deps: TrackerDeps): StoreApi<TrackerState> {
     };
 
     const startSession = (title: TitleConfig, data: GameData): Session => {
-      const session = buildSession(deps, title, data, get().leaderboardEvents);
+      const session = buildSession(deps, title, data, get().leaderboardEvents, rushFeeds.get(title.key));
       deps.showInUrl?.(title.key, session.mode);
       lastStartup = startupSearch(deps.search());
       return session;
@@ -269,6 +298,17 @@ export function createTrackerStore(deps: TrackerDeps): StoreApi<TrackerState> {
       }
     };
 
+    const loadRushes = async (title: TitleConfig) => {
+      if(!deps.loadRevRushEvents || loadingRushes.has(title.key))return;
+      const cached=rushFeeds.get(title.key);if(cached&&deps.now()-cached.fetchedAt<600_000)return;
+      loadingRushes.add(title.key);
+      let events:RevRushEvent[]=[];let available=true;
+      try{events=await deps.loadRevRushEvents(title.key);}catch{available=false;}
+      const feed={events,available,fetchedAt:deps.now()};rushFeeds.set(title.key,feed);loadingRushes.delete(title.key);
+      const session=get().session;if(session?.title.key!==title.key)return;
+      set({session:refreshedRushSession({...session,rushes:events,rushFetchedAt:feed.fetchedAt,rushAvailable:available},deps.now())});
+    };
+
     const updateSettings = (change: Partial<Settings>) => set({ settings: { ...get().settings, ...change } });
 
     const open = async (title: TitleConfig) => {
@@ -285,6 +325,7 @@ export function createTrackerStore(deps: TrackerDeps): StoreApi<TrackerState> {
         if (!title.isAges && get().leaderboardEvents === null) {
           void loadEvents(title);
         }
+        void loadRushes(title);
       } catch (error) {
         loaded.delete(title.titleId);
         console.error(error);
@@ -457,6 +498,18 @@ export function createTrackerStore(deps: TrackerDeps): StoreApi<TrackerState> {
         updateSettings({ howToUseVisible });
       },
 
+      refreshRushes() {
+        const session=get().session;if(!session)return;
+        const next=refreshedRushSession(session,deps.now());if(next!==session)set({session:next});
+        if(!session.rushFetchedAt||deps.now()-session.rushFetchedAt>=600_000)void loadRushes(session.title);
+      },
+      setRushPremium(id,purchased) {
+        const session=get().session;if(!session||!session.rushes.some(rush=>rush.id===id))return;
+        const rushPremium={...session.rushPremium,[id]:purchased};
+        storage.updateGame(session.title.key,game=>{game.premiumRushes=rushPremium;});
+        set({session:refreshedRushSession({...session,rushPremium},deps.now())});
+      },
+
       resetMode() {
         const session = get().session;
         if (!session) {
@@ -464,7 +517,7 @@ export function createTrackerStore(deps: TrackerDeps): StoreApi<TrackerState> {
         }
         const { title } = session;
         storage.resetScope(title.key, scopeEnd(session));
-        set({ session: buildSession(deps, title, session.data) });
+        set({ session: startSession(title, session.data) });
       },
 
       resetAll() {
@@ -483,6 +536,7 @@ function browserDeps(): TrackerDeps {
     now: () => Date.now(),
     search: () => window.location.search,
     showInUrl,
+    loadRevRushEvents: async title => { const response=await fetch(`api/revrush/${title}`); if(!response.ok)throw new Error('RevRush unavailable'); const body=await response.json() as {events?:RevRushEvent[];unavailable?:boolean};if(body.unavailable)throw new Error('RevRush unavailable');return body.events??[]; },
     loadLeaderboardEvents: async () => {
       const response = await fetch('api/leaderboard/events');
       if (!response.ok) {

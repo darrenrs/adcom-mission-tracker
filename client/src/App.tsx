@@ -71,6 +71,9 @@ export function App() {
   const { theme, colours } = usePageTheme(themeSetting, session?.palette ?? null, session?.title.key ?? null);
   const boot = useTracker((state) => state.boot);
   const applied = useRef<string[]>([]);
+  const refreshRushes=useTracker(state=>state.refreshRushes);
+  useEffect(()=>{refreshRushes();const timer=setInterval(refreshRushes,1000);return()=>clearInterval(timer);},[refreshRushes]);
+  useEffect(()=>{if(session)refreshRushes();},[session?.board,session?.rushPremium,refreshRushes]);
 
   useLayoutEffect(() => {
     const root = document.documentElement;

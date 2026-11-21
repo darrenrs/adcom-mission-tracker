@@ -15,7 +15,8 @@ import {
   researcherValueLabel
 } from '@/domain/researchers';
 import type { Generator } from '@/domain/types';
-import { industryTiers, type Tier } from '@/engine/model';
+import { RevRushPanel } from '@/features/revrush/RevRushPanel';
+import { industryTiers, propagandaPower, type Tier } from '@/engine/model';
 import { applyCount, COMRADES_KEY, generatorKey, RESOURCE_KEY } from '@/features/calculator/fields';
 import { GeneratorInfo } from '@/features/calculator/GeneratorInfo';
 import { useResearcherActions } from '@/features/calculator/useResearcherActions';
@@ -330,9 +331,7 @@ function BoostRow() {
 
   return (
     <section aria-label="Boosts" className="flex items-stretch gap-2">
-      <p className="flex flex-1 items-center justify-center rounded-xl border border-dashed border-line px-3 text-center text-sm text-muted">
-        RevRushes coming soon
-      </p>
+      <RevRushPanel />
       {boost && (
         <button
           type="button"
@@ -344,7 +343,7 @@ function BoostRow() {
         >
           <img src={on ? boost.onIconUrl : boost.offIconUrl} alt="" className="aspect-square w-full rounded-t-xl object-cover" />
           <span className="block w-full bg-raised py-0.5 text-center text-xs group-aria-pressed:bg-success-soft">
-            {on ? `x${boost.power}` : 'Boost'}
+            {on ? `x${formatAmount(propagandaPower(ctx.balance,form),ctx.title.powers)}` : 'Boost'}
           </span>
         </button>
       )}

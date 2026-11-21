@@ -19,6 +19,16 @@ function leaderboardStub(): Plugin {
   };
 }
 
+/** Only Playwright enables this; the real Express route always uses its configured feed. */
+function revRushStub(): Plugin {
+  return { name: 'revrush-stub', configureServer(server) {
+    server.middlewares.use('/api/revrush', (_request,response) => {
+      response.setHeader('Content-Type','application/json');
+      response.end(JSON.stringify({events:[],unavailable:true}));
+    });
+  }};
+}
+
 /**
  * The PORT the local Docker app listens on, read from the .env file itself. A PORT in the shell is
  * ignored on purpose: tools that launch Vite often set it to Vite's own port, which would loop.
@@ -39,7 +49,7 @@ export default defineConfig(() => {
   return {
     root: 'client',
     base: './',
-    plugins: [react(), tailwindcss(), ...(stubLeaderboard ? [leaderboardStub()] : []), ...(process.env.ADMIN_STUB === '1' ? [adminStub()] : [])],
+    plugins: [react(), tailwindcss(), ...(stubLeaderboard ? [leaderboardStub()] : []), ...(process.env.ADMIN_STUB === '1' ? [adminStub()] : []), ...(process.env.REVRUSH_STUB === '1' ? [revRushStub()] : [])],
     resolve: {
       alias: { '@': path.resolve(import.meta.dirname, 'client/src') }
     },
