@@ -5,6 +5,8 @@ import { describeMission, describeReward, type RewardPart } from '@/domain/gameT
 import type { BoardMission, MissionBoard } from '@/domain/missions';
 import { missionIconUrl, missionRewardIcon, missionTone } from '@/domain/missionView';
 import { MissionCalculator } from '@/features/calculator/MissionCalculator';
+import { sourceHubKind } from '@/domain/missionSources';
+import { MissionSourcesPanel } from './MissionSourcesPanel';
 import type { AssetResolver } from '@/domain/assets';
 import { navigate } from '@/state/navigation';
 import type { TrackerMode } from '@/domain/types';
@@ -178,7 +180,8 @@ export function MissionPage({ missionId }: { missionId: string }) {
         )}
       </section>
 
-      <MissionCalculator mission={mission} />
+      {/* Collect Cards and Collect Science list their sources instead of a calculator (owner, 9 November). */}
+      {sourceHubKind(mission) ? <MissionSourcesPanel mission={mission} /> : <MissionCalculator mission={mission} />}
     </div>
   );
 }

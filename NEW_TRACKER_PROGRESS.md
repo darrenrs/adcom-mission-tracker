@@ -262,6 +262,20 @@ The work:
 - **Favicon:** the browser tab shows the current game's own icon (`<titleId>/icon.png`, from `AssetResolver.gameIcon`), and switches with the game.
 - **Ages history:** the Ages schedule file starts on 4 November 2023, which is why the list goes back 3 years. Older schedules exist in `DataFiles/AGES_OLD` (from September 2020), but the owner chose no action.
 
+**Collect Cards and Collect Science sources (21 November, built while the owner was away; owner review pending)**
+- These missions show "Where cards come from" or "Where Science comes from" in place of the calculator: each source with what it gives at the player's current rank, and no time or free capsule estimate (owner, 9 November). Upgrade Cards and Spend Science keep the "no calculator" note.
+- `domain/missionSources.ts`: `sourceHubKind` picks the missions (`ResearcherCardsEarnedSinceSubscription`; `ResourcesEarnedSinceSubscription` on science, scientist or darkscience). `hasCalculator` is unchanged, so the capsule's calculator badge and the legacy comparison are too.
+- Sources, all from `capsuleRows`, so the numbers match the Capsules tab, Motherland boosts included:
+  - The rank's missions still to come, apart from the one on screen, grouped by reward in mission order, with a total. Scripted capsules give their fixed contents (no boosts); science rewards count for science.
+  - The next rank-up: the next rank row's reward. Rank rows describe reaching that rank (rank 1 has none, rank 2 gives `sc_r01`).
+  - Free capsules by type, in capsule order, with their share of the cycle, the time between frees and the stack. Then Spec Ops (`operation`) and the Premium capsules.
+  - Science only: the `SoftCurrency` airdrops from the Airdrops tab's formula, the rank's `AirDropScience` (labelled unconfirmed: the old tracker never used it), and the event's Dark Science ad (`AdWatchScience`, views per reset). Airdrop rows start at the airdrops' start rank.
+  - Capsules or sources that give none of the kind are left out (Epic and Supreme hold no science).
+- Mission progress uses the typed progress Game View saves, with what is left.
+- **Left out, for the owner:** event milestone rewards (they are Motherland items, so they never count towards an event mission; they could count towards Motherland missions while an event runs), the first free capsule's script, Daily Directives, store capsules and card-to-science conversion.
+- **For the owner to check:** the Scripted tab says "Completing Rank N" for rank rewards, but the rank rows describe reaching a rank, so it may be one rank off. Rank-up capsules are worked out at the current rank's multipliers; the game may open them at the new rank's.
+- Tests: `missionSources.test.ts` (13) and `tests/e2e/sources.spec.ts` on Motherland M0041 and M0036 at rank 6.
+
 **Auto-buy**
 - Fixed: auto-buy rounded up to the end of a 1-second or 1% step, so it read slower than plain online. It also never bought the mission's own generators, and spent them on deeper tiers.
 - Kept on purpose (owner, 4 November): for some Own missions, buying the deepest generators spends the shared resource and comrades the mission's generators cost, so auto-buy is genuinely slower (5 of 121 sampled missions, 1% to 2.6x). Auto-buy reports its own strategy's time, not the faster of the two.
@@ -335,7 +349,7 @@ npm run build
 
 `npm run golden` recaptures mission traces from `master`. Run it only when balance data changes. If the data has changed, the mission tests fail and tell you to run it. This command goes away in Phase 6.
 
-On 9 November, after round 6, all 1,441 unit tests and all 280 browser tests passed (22 more skip by design at one width), and `npm run build` succeeded.
+On 21 November, after the Collect Cards and Science sources, all 1,456 unit tests and all 290 browser tests passed (22 more skip by design at one width; `density.spec.ts:16` failed once and passed on a rerun, as it is known to), and `npm run build` succeeded.
 
 ## Where things are
 
