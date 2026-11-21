@@ -5,11 +5,11 @@
 **Beta:** https://azimuth.idlegametools.com/adcom-mission-tracker/, run from a separate VPS folder (see Beta deployment). The live tracker on `master` is untouched.
 **Last updated:** 8 November 2026.
 
-Start here when picking the work up. The plan history is in `~/.claude/plans/rosy-plotting-flute.md`; the newest section is at the top. `deploy.yml` only deploys `master`.
+Start here when picking the work up, then read `PUBLIC_BETA_HANDOFF.md` for the work before the public beta. The plan history is in `~/.claude/plans/rosy-plotting-flute.md`; the newest section is at the top. `deploy.yml` only deploys `master`.
 
 ## Next step
 
-1. Trade missions, the Reference tab and round 6 are built. Next: the Collect Cards and Science hub (in the plan's "More mission calculators and the Reference tab" section).
+1. **Public beta scope (owner, 21 November):** Phase 6, an admin page redesign (data updating only), RevRush integration, a segmented offline calculator, documentation and help, and documented timing logic with practical Import Counts. `PUBLIC_BETA_HANDOFF.md` has each one's current state, plan, owner questions and done criteria. The Collect Cards and Science sources and round 7 are built.
 2. The beta runs `df45d2a` (redeployed 9 November, leaderboard checked by the owner). Ask before pushing again.
 3. Answered 9 November: Collect Cards and Science become a hub of sources; Upgrade Cards and Spend Science get no calculator; packs and keyboard shortcuts are dropped.
 4. More owner feedback is expected. Plan each batch before coding.
