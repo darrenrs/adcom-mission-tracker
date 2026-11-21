@@ -29,14 +29,15 @@ The owner named what must be done before a **public beta**: the workstreams belo
 | | Workstream | Needs from the owner first | Depends on |
 |---|---|---|---|
 | A | Phase 6: test independence | Nothing | — |
-| B | Admin page redesign | Password now, or Discord/Google sign-in with an admin allowlist; the fate of `/api/import` | — |
+| B | Admin page redesign | The Discord application's id and secret in `.env`; the fate of `/api/import` | — |
 | C | RevRush integration | Which premium effects to model (fixtures are allowed, without URLs or tokens) | — |
-| D | Time to a target, and the segmented planner | Sign-off on the three tiers and where each lives | F, and C for RevRush windows |
+| D | Custom Objective, and the Planner | What the Planner targets; the minimum gap between log-ins | F, H, and C for RevRush windows |
 | E | Documentation and help | Nothing: the owner writes all help text, so build the page with placeholders | Any time |
-| F | Timing logic and saved inputs | Confirm the reading of "time left from when you submitted" | — |
+| F | Timing logic and saved inputs | Whether ETAs update automatically, and for which missions | H |
 | G | Calculation scenarios | The in-game values, later | Feeds D and A |
+| H | Save system rebuild | Sign-off on the layout below | Before F and D save anything new |
 
-**Suggested order:** A and B can run in parallel from the start (separate sessions, separate files). Then F, then C, then D. G (the scenario list) can be drafted any time; E's page and placeholders can come at any point, and the owner fills them in.
+**Suggested order:** A and B can run in parallel from the start (separate sessions, separate files). Then H, then F, then C, then D. G (the scenario list) can be drafted any time; E's page and placeholders can come at any point, and the owner fills them in.
 
 ---
 
@@ -73,13 +74,13 @@ The owner named what must be done before a **public beta**: the workstreams belo
 **Build:**
 - A separate Vite entry (`admin.html`), so admin code isn't in the public bundle. Reuse the tracker's Tailwind tokens and fonts, and drop the Bootstrap CDN and `missions_base.css`.
 - Server-side gating behind one middleware (`requireAdmin`), with a session in an httpOnly, signed, short-lived cookie. Both admin routes refuse requests without it. The page shows only sign-in until then.
-- How sign-in works is the owner's choice (ask first):
-  - **Recommended: Discord (or Google) sign-in now, with an allowlist of admin account ids in `.env`.** It is the account model the owner wants, kept small: no user database, no profiles, only "is this account an admin". Later accounts add a user table and move the allowlist into it, without changing `requireAdmin`. The owner has to create the OAuth application and add its id and secret to `.env`.
-  - The alternative: one admin password in `.env` now, replaced when accounts arrive. Less to set up, but it is thrown away later.
+- **Discord sign-in (owner, 21 November)**, with an allowlist of admin Discord user ids in `.env`. It is the account model the owner wants for later, kept small: no user database and no profiles, only "is this account an admin". When accounts arrive, a user table replaces the allowlist without changing `requireAdmin`.
+  - The owner creates the Discord application and adds its client id and secret to `.env`, with a redirect URL for the local app, the beta and production. New entries (names to settle in the plan): the client id, the secret, the admin id list, and a session-signing secret. None of them is ever committed or logged.
+  - Use the OAuth authorization-code flow with a `state` check; ask only for the `identify` scope.
 - Rate-limit sign-in attempts and the update route.
 - Same features as today, done well: each title's version and last update; the update form; a clear running, timed-out ("still running in the background") and failed state; refreshing the status afterwards.
 
-**Ask the owner:** which sign-in to use (above); whether `/api/import` is still needed (if not, remove it; if so, protect it).
+**Ask the owner:** whether `/api/import` is still needed (if not, remove it; if so, protect it).
 
 **Done:** without a session, the page shows only sign-in and both admin routes answer 401. With one, an update goes through. Browser tests with the sign-in and the asset server's update call stubbed. The README's `.env` table lists every new variable.
 
@@ -126,7 +127,7 @@ The owner named what must be done before a **public beta**: the workstreams belo
 
 ---
 
-## D. Time to a target, and the segmented planner
+## D. Custom Objective, and the Planner
 
 **Goal:** add the two calculations players have asked for beyond today's mission ETA (time to reach any amount, and planning several log-ins), without confusing the players who only want the ETA.
 
@@ -135,10 +136,10 @@ The owner named what must be done before a **public beta**: the workstreams belo
 | Tier | What it answers | Who | Where (proposal, for the owner to approve) |
 |---|---|---|---|
 | Basic | When will this mission finish? | Everyone | The mission page calculator, as today. Nothing new appears there by default. |
-| Intermediate | How long until I have N of a resource or a generator? | Some players | Its own clearly labelled mode: "Time to a target", one target field and the same inputs as the calculator. Not mixed into the mission ETA form. |
-| Advanced | What if I log in at set times and buy in between? What is the best split? | About 10% | A separate "Planner", away from the mission page (for example a Production sub-tab or its own view), with its own short introduction. Never shown on a mission page unless opened. |
+| Intermediate | How long until I have N of a resource? | Some players | **Production → Custom Objective** (owner, 21 November): a blank calculator not tied to a mission, where the player picks the objective. Any resource, comrades included; **not** dark science or gold. |
+| Advanced | What if I log in at set times and buy in between? What is the best split? | About 10% | **In the calculator's Options, labelled "For power users"** (owner, 21 November), collapsed by default. |
 
-The tiers share the engine and the entered counts and researcher levels, so nothing has to be typed twice, but each has its own screen and words.
+The tiers share the engine and the entered counts and researcher levels, so nothing has to be typed twice, but each has its own screen and words. The basic calculator must look and behave exactly as before unless the player opens Custom Objective or the power-user section.
 
 ### What Stiwen's calculator does
 
@@ -168,16 +169,17 @@ From its public source (`github.com/stiwen87/OfflineCalcSource`, March 2024) and
 - The engine's goals (`engine/goals.ts`) already include earned, resource, comrades and tier amounts, so "time to a target" is mostly a new way to set a goal, not new maths.
 
 ### Build
-1. **Intermediate, "Time to a target":** pick a resource or generator and an amount, then online or offline. The answer is a time, with the same range and wording as the mission ETA. Its own mode or screen, per the table above. Unit tests for each goal kind; a browser test that the mission calculator looks the same as before.
+1. **Intermediate, Custom Objective (Production):** a blank calculator with an objective picker: a resource (any industry's, comrades included, never dark science or gold) and an amount. Same inputs, options and result wording as the mission calculator, and the same saved counts. Ask the owner whether generator counts are objectives too. Unit tests for each objective kind; a browser test that the mission calculator looks the same as before.
 2. **Advanced, the Planner:**
    - A segment is a mode (online or offline), a stop rule (a duration, or until an amount is reached) and an action at its end: buy up to a set count of a chosen generator, buy max of the deepest, or nothing. Purchases pay the real costs.
    - An engine function that runs the segments in order and returns each segment's end state, plus the time to the chosen target or mission.
    - Best split: given a total time, a number of log-ins and a minimum gap between them, find the log-in times that finish soonest. Show the plan it found, not just a number.
-   - Segment rows inline (no modal), each showing its result. Saved under the storage prefix.
+   - It sits in the calculator's Options as a collapsed "For power users" section. Opening it shows the step rows below the options, inline (no modal), each with its result. Calculate still gives the plain ETA when the section is closed. Saved in the new save format (H).
+   - Ask the owner whether it also appears in Custom Objective (it is the same calculator, so it could).
    - RevRush windows (C) change multipliers in the middle of a segment: split segments at window edges, or record it as a known limit.
 3. Explain each tier in one short line where it opens, and give the owner a Help placeholder for each (E).
 
-**Ask the owner:** where the intermediate and advanced tiers live; whether the Planner targets missions, any amount, or both; what minimum time between log-ins to assume.
+**Ask the owner:** whether the Planner targets missions, any amount, or both; what minimum time between log-ins to assume; whether generator counts are Custom Objective targets.
 
 ---
 
@@ -203,7 +205,11 @@ From its public source (`github.com/stiwen87/OfflineCalcSource`, March 2024) and
 
 **Goal:** every timestamp the tracker keeps is documented and behaves predictably, and the calculator simply remembers what was typed.
 
-**Owner's decision (21 November):** a separate Import Counts button is silly. The calculator should remember the last values typed, with no button, and should keep track of how much time is left from when the player submitted.
+**Owner's decisions (21 November):**
+- A separate Import Counts button is silly. The calculator remembers the last values typed, with no button, and keeps track of how much time is left from when the player submitted.
+- Changed inputs take effect only through a new calculation; there is no projecting old values forward.
+- Calculator options (Online/Offline, Auto-buy, Limited by comrades) are saved.
+- Open, and called a tough question by the owner: since the calculator is now fast, should changing inputs recalculate automatically? That raises which missions are "active" for ETAs (see the proposal below).
 
 **Today:**
 - **Counts already persist as typed:** each resource group in `form.Counts` and the comrades keep their values and a `TimeStamp` of the last edit (`applyCount`, `countsTimeStamp` in `client/src/features/calculator/fields.ts`), and the calculator and Game View read them back.
@@ -220,7 +226,12 @@ From its public source (`github.com/stiwen87/OfflineCalcSource`, March 2024) and
 3. Write `docs/timing.md` (or a progress-file section): every stored time, what sets it, what reads it, its key, and its time zone handling. Agree the rules with the owner before changing them:
    - What happens to a saved ETA when the inputs change, when it passes, when the mission is completed, and when it falls after the event ends.
    - Whether bulk completions record a time, and which one.
-4. Ask whether the calculator options should be saved too (an open question already on file).
+4. Save the calculator options (in the new format, H).
+5. **Automatic recalculation (proposal, for the owner to decide):**
+   - Measure first: the offline range uses random sampling, so time a worst case (a deep event chain, offline, a long ETA) before promising "instant".
+   - On the mission page, recalculate shortly after typing stops (debounced, in the Web Worker), and keep the Calculate button as an explicit trigger.
+   - Which missions get ETAs: only Current missions with a calculator. Own and Unlock missions depend on totals, so their ETA is meaningful whenever it is computed. Collect and Trade missions count from when they appeared, so an Upcoming one has no meaningful ETA until it becomes Current. Completed missions drop theirs.
+   - When shared inputs change (counts, researchers, trades, options), recompute the saved ETAs of the Current missions in the background, each with its own saved progress, so the mission list never shows a stale ETA. The alternative is to mark them out of date until reopened.
 
 ---
 
@@ -245,9 +256,38 @@ Once values arrive, each filled entry becomes a unit test with its own inputs an
 
 ---
 
+## H. Save system rebuild (local only)
+
+**Goal:** replace today's scattered keys with a few versioned, validated objects, ready for accounts and cloud saves later. Cloud saving is not part of this.
+
+**Owner's decision (21 November):** a full rebuild of the localStorage objects, not "50 objects per page with inconsistent formats". No cloud save yet.
+
+**Today** (`client/src/storage/storage.ts`, `client/src/state/store.ts`):
+- Everything is under the `adcom-mission-tracker:` prefix, but there are many small keys:
+  - Per game and per scope (Motherland, or each event, keyed by its end time): `Completed` (comma list), `CompletionTimes`, `FormValues`, `MissionProgress` (JSON), `ActiveIndustry` (plain string), and `MissionEtas`. In Motherland that is `MissionEtas-<rank>`, a new key for every rank.
+  - Per game: `abTestGroups` (a `||` list), `main-CompletedVisible`, `CurrentMode`, `main-CurrentRank`.
+  - Global: `StyleConfig`, `HowToUseVisible`, `PlayerId`, `activeTitle`.
+- Every event played adds five or six keys that are never cleaned up.
+- Old unprefixed keys are copied on first load and left in place for rollback (`migrateLegacyKeys`). Reset All removes all tracker keys and nothing else.
+- The Future Plan's concern: one big key risks losing everything if it is corrupted.
+
+**Proposal (for the owner to approve before building):**
+- A handful of keys, each a JSON document with a `schemaVersion` and an `updatedAt`:
+  - `adcom-mission-tracker:v2:settings`: theme, help card, PlayerId, last game, list visibility.
+  - `adcom-mission-tracker:v2:<game>`: that game's Motherland state (rank, completions and times, counts, researcher levels, trades, mission progress, ETAs, calculator options, plans) and its events, keyed by event, each with the same shape.
+- **Safety against corruption:** validate every document on read, with a schema. After a successful write, keep the previous good copy under `…:backup`. A document that fails validation falls back to its backup, and the player is told. Settings gets "Export save" and "Import save" (a JSON file), which also helps support and future account migration.
+- **Old events:** keep only what is needed (completions, times, progress) for events that have ended, and prune events older than a limit the owner chooses.
+- **Migration:** one pass from today's keys (and the legacy ones they came from) into v2 on first load. Keep the old keys for one release for rollback, then remove them. Test it with real saves: the owner's, and fixtures built from every key kind above.
+- **Later accounts:** one document per game maps to one server record per player and game, with `updatedAt` for conflict handling. Nothing server-side now.
+- All reads and writes go through one module; nothing else touches localStorage. Storage that throws (private windows, a full quota) keeps working for the session, as today.
+
+**Ask the owner:** one document per game or one per game and scope (more keys, but corruption stays contained); how long to keep ended events; whether Export and Import belong in this workstream.
+
+---
+
 ## Out of scope for the public beta
 
-User accounts and analytics (later; B shouldn't block them), and the rest of Phase 5 (Store section, airdrops in the result, event card icons, full-page avatars, Spend by capsules and airdrops). Avatars on the Reference tab, production and comrade graphs, and the save redesign. Removing the legacy `public/` files waits until everything has moved over.
+User accounts, cloud saves and analytics (later; B and H shouldn't block them), and the rest of Phase 5 (Store section, airdrops in the result, event card icons, full-page avatars, Spend by capsules and airdrops). Avatars on the Reference tab, and production and comrade graphs. Removing the legacy `public/` files waits until everything has moved over.
 
 ## Open questions already on file
 
