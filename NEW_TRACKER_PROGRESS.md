@@ -7,6 +7,15 @@
 
 Start here when picking the work up, then read `PUBLIC_BETA_HANDOFF.md` for the work before the public beta. The plan history is in `PLAN_HISTORY.md` in the repo; the newest section is at the top. `deploy.yml` only deploys `master`.
 
+## Public beta H — versioned local saves (21 November 2026)
+
+- Three primary JSON documents (`adcom-mission-tracker:v2:settings`, `…:adcom`, `…:ages`) replace scattered keys. Each game contains Motherland and all event scopes with consistent shapes, plus rank, mode, A/B groups and future premium selections. Documents have schemaVersion/updatedAt and deep validation; unsafe object keys, non-finite numbers and excessive nesting are rejected. Calculator preferences, cycle ends, saved results and plans have explicit places for F/D.
+- The one-time migration is isolated in `storage/migration.ts`. It covers prefixed and unprefixed keys, every documented scope field and all Motherland ETA ranks. Prefixed values win; custom researcher levels become zero; explicit propaganda off survives. It writes every document, reads back and validates exact content, then deletes every old tracker key. Tests prove failure on the second write or read-back deletes none, rolls back newly written primaries and retries next load. Failure-session writes remain old-format inside the migration module only. The unrelated leaderboard `playerId` is copied once and left intact for that other tool.
+- Previous good copies are kept after verified writes and used to recover corrupt primaries, with visible notices. Private/quota failures preserve in-memory play. Game JSON is measured in UTF-8 and trimmed oldest-ended-event first above 1,048,576 bytes; Motherland and running/future events are protected. Backups are omitted when either game copy exceeds 524,288 bytes, avoiding a conservative UTF-16 footprint around 6 MiB for two maximum-size games plus backups; primary-only maximum is about 4 MiB plus settings/key overhead. `docs/saves.md` explains the design and limits.
+- Settings offers Export save and validated Import save with both games previewed, inline Replace saves/Cancel, transactional replacement and read-back. No new modal. Phone/desktop layouts were visually inspected. The store now uses typed settings/game/scope operations; all browser storage access is inside the storage modules. The deprecated unauthenticated `/api/import` route is removed from source. No deployed service was changed.
+- Tests: all 897 units and 318 browser tests pass (22 width-specific skips); typecheck/build pass. Migration fixtures cover every key family, precedence, cleanup ordering, half-write/read failure, retries, backup recovery, malformed imports, import rollback, non-ASCII sizing, trimming and storage denial. Browser fixtures were updated to describe complete legacy saves and seed the old leaderboard ID before first migration.
+- Judgement calls: full backups stop at 512 KiB to leave quota headroom; shared other-tool keys remain untouched; missing completed-list visibility follows the prior store rule (collapsed when completions already exist). Real-owner-save validation remains below.
+
 ## Public beta B — private data administration (21 November 2026)
 
 - A separate Vite/React `admin.html` entry replaces the copied Bootstrap page and legacy CSS. It shares tracker fonts/tokens, shows only sign-in before authentication, then each game's version/last update, update form, refresh and sign-out. Running, failed and background-timeout states are inline. Asset passwords are cleared after a request and never saved.
@@ -17,6 +26,8 @@ Start here when picking the work up, then read `PUBLIC_BETA_HANDOFF.md` for the 
 - The README lists all five new admin variables. `/api/import` is intentionally removed in H, the next workstream. No Docker container has been rebuilt or restarted.
 
 ## Blocked, waiting on the owner
+
+- **H, real-save validation only:** provide an exported copy of the owner's existing tracker localStorage/save data. No real owner save was included in this checkout. The migration and failure handling are verified with exhaustive synthetic fixtures and the existing browser saved-game cases. No migration was run on idlegametools.com.
 
 - **B, live sign-in only:** provide `DISCORD_CLIENT_ID`, `DISCORD_CLIENT_SECRET`, `DISCORD_REDIRECT_URI`, `ADMIN_DISCORD_IDS` and `ADMIN_SESSION_SECRET` in the private environment. Register the exact OAuth callback URI for each local/beta/production deployment. The signing secret needs at least 32 random characters. All are missing locally. The implementation and stubbed checks are complete; no credentials need to be sent in chat.
 
@@ -388,7 +399,7 @@ npm run build
 
 Mission traces use committed Missions/Ranks fixtures. There is no capture command or dependency on a historical branch. Live balance rule checks require `ADCOM_ASSETS_DATA` when the sibling data folder is unavailable.
 
-On 21 November, after public beta B, all 886 unit tests and all 312 browser tests passed (22 more skip by design at one width); typecheck and production build passed. A separately proved the history-free copy (869 units / 304 browser tests).
+On 21 November, after public beta H, all 897 unit tests and all 318 browser tests passed (22 more skip by design at one width); typecheck and production build passed. A separately proved the history-free copy (869 units / 304 browser tests).
 
 ## Where things are
 
@@ -396,7 +407,7 @@ On 21 November, after public beta B, all 886 unit tests and all 312 browser test
 |---|---|
 | `client/src/domain/` | Game rules with no React: missions, schedule, text, assets |
 | `client/src/engine/` | Production formula, goals, ranges, Web Worker |
-| `client/src/storage/` | Prefixed keys, migration, reset |
+| `client/src/storage/` | Validated v2 documents, isolated old-key migration, backups, import/export and reset |
 | `client/src/state/` | Zustand store and URL navigation |
 | `client/src/features/` | Screens: game, missions, mission, calculator, production, leaderboard, schedule, settings, shell |
 | `server/leaderboard/` | The leaderboard proxy: rate-limited client, parsing, cached routes |

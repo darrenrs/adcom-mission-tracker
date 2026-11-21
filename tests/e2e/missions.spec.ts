@@ -154,7 +154,7 @@ test('moves a mission to Completed and back, and keeps it across a reload', asyn
   expect(await missionButtons(page, 'Complete').allInnerTexts()).toEqual(order);
 });
 
-test('continues a legacy save and copies it under the prefix', async ({ page }) => {
+test('continues a legacy save in v2 and removes old keys', async ({ page }) => {
   await page.goto('?view=missions&mode=evergreen');
   await page.evaluate(() => {
     localStorage.clear();
@@ -167,8 +167,9 @@ test('continues a legacy save and copies it under the prefix', async ({ page }) 
 
   await expect(page.getByText('Rank 5', { exact: false }).first()).toBeVisible();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
-  const stored = await page.evaluate((prefix) => localStorage.getItem(`${prefix}main-CurrentRank`), PREFIX);
-  expect(stored).toBe('5');
+  const stored = await page.evaluate((prefix) => JSON.parse(localStorage.getItem(`${prefix}v2:adcom`) || '{}').rank, PREFIX);
+  expect(stored).toBe(5);
+  expect(await page.evaluate(() => Object.keys(localStorage).filter(k => k.startsWith('adcom-mission-tracker:') && !k.startsWith('adcom-mission-tracker:v2:')))).toEqual([]);
 });
 
 test('Reset All keeps data from other tools', async ({ page }) => {

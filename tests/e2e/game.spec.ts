@@ -295,8 +295,7 @@ test('saves gold across a reload', async ({ page }) => {
   await page.reload();
   await expect(stocks(page).getByRole('textbox', { name: 'Gold' })).toHaveValue('1,234');
   const saved = await page.evaluate(() => {
-    const key = Object.keys(localStorage).find((name) => name.endsWith('main-FormValues')) ?? '';
-    return JSON.parse(localStorage.getItem(key) ?? '{}').Counts?.gold?.gold;
+    return JSON.parse(localStorage.getItem('adcom-mission-tracker:v2:adcom') ?? '{}').motherland?.form?.Counts?.gold?.gold;
   });
   expect(saved).toBe(1234);
 });
@@ -429,11 +428,12 @@ test('keeps completions, rank and researcher levels from a save made before this
   // Rebuild the save under the old unprefixed keys, as the live site wrote them.
   await page.evaluate(() => {
     const prefix = 'adcom-mission-tracker:';
-    const form = localStorage.getItem(`${prefix}main-FormValues`) as string;
+    const form = JSON.stringify(JSON.parse(localStorage.getItem(`${prefix}v2:adcom`) || '{}').motherland.form);
     localStorage.clear();
     localStorage.setItem('CurrentMode', 'main');
     localStorage.setItem('main-CurrentRank', '2');
     localStorage.setItem('main-Completed', 'M0004');
+    localStorage.setItem('main-CompletedVisible', 'true');
     localStorage.setItem('main-FormValues', form);
   });
 

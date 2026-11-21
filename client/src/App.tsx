@@ -64,6 +64,7 @@ function Page() {
 
 export function App() {
   const status = useTracker((state) => state.status);
+  const storageNotices = useTracker((state) => state.storageNotices);
   const error = useTracker((state) => state.error);
   const session = useTracker((state) => state.session);
   const themeSetting = useTracker((state) => state.settings.theme);
@@ -107,6 +108,7 @@ export function App() {
   if (session && status !== 'error') {
     return (
       <AppShell>
+        {storageNotices.map(message => <p key={message} role="alert" className="mb-3 rounded-lg border border-warning bg-warning-soft p-3 text-sm text-warning">{message}</p>)}
         <Page />
       </AppShell>
     );

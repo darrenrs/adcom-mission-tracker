@@ -1,3 +1,4 @@
+import { SaveControls } from './SaveControls';
 import * as Dialog from '@radix-ui/react-dialog';
 import { X } from 'lucide-react';
 import { useEffect, useId, useState, type ReactNode } from 'react';
@@ -108,6 +109,8 @@ function SettingsBody({ onClose }: { onClose: () => void }) {
       <Group title="Theme">
         <Segmented legend="Theme" value={settings.theme} options={THEMES} onChange={setTheme} />
       </Group>
+
+      <Group title="Save files"><SaveControls /></Group>
 
       <Group title="Reset data">
         <p className="text-sm text-muted">Please exercise caution here. Once you delete data, it cannot be restored.</p>

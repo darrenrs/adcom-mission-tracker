@@ -120,57 +120,6 @@ app.get('/js/runtime-config.js', async (req, res) => {
   res.status(200).send(`window.__RUNTIME_CONFIG__ = ${JSON.stringify(runtimeConfig)};`);
 });
 
-app.post('/api/import', async (req, res) => {
-  const { payload } = req.body || {};
-
-  if (!payload) {
-    return res.status(400).send('Missing payload');
-  }
-
-  const safePayload = JSON.stringify(payload);
-
-  res.setHeader('Content-Type', 'text/html; charset=utf-8');
-  res.send(`<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="utf-8">
-  <title>AdVenture Communist/Ages Mission Tracker</title>
-</head>
-<body>
-  <h1>The Mission Tracker has moved!</h1>
-  <p>Importing your data ...</p>
-  <script>
-    (function () {
-      const encoded = ${safePayload};
-
-      function fromBase64(b64) {
-        const binary = atob(b64);
-        const utf8 = Array.prototype.map.call(binary, function (ch) {
-          return '%' + ch.charCodeAt(0).toString(16).padStart(2, '0');
-        }).join('');
-        return decodeURIComponent(utf8);
-      }
-
-      try {
-        const json = fromBase64(encoded);
-        const data = JSON.parse(json);
-
-        if (data && typeof data === 'object') {
-          Object.keys(data).forEach(function (key) {
-            localStorage.setItem(key, data[key]);
-          });
-        }
-      } catch (err) {
-        console.error('Import failed:', err);
-      }
-
-      window.location.href = '/adcom-mission-tracker/';
-    })();
-  </script>
-</body>
-</html>`);
-});
-
 app.get('/api/data/:title', async (req, res) => {
   const titleId = req.params.title;
   if (!isTitleAllowed(titleId)) {

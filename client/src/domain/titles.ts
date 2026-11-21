@@ -20,8 +20,6 @@ export interface TitleConfig {
   /** Version of the last balance change, by balance id. */
   balanceUpdateVersion: Record<string, string>;
   socialHelpUrls: { faq: string; discord: string; reddit: string; discord_old?: string };
-  /** Prefix of saved keys, so both games can share one origin. */
-  gameSaveKeyPrefix: string;
   /** Show the datamining warning for Motherland ranks from here on. */
   datamineWarningMinRank?: number;
   /** Show the datamining warning for this event theme. */
@@ -110,7 +108,6 @@ export const TITLES: Record<TitleKey, TitleConfig> = {
       discord_old: 'https://discord.gg/hxPRpZME54',
       reddit: 'https://reddit.com/r/AdventureCommunist/'
     },
-    gameSaveKeyPrefix: '',
     datamineWarningMinRank: 188,
     datamineWarningThemeId: undefined
   },
@@ -179,7 +176,6 @@ export const TITLES: Record<TitleKey, TitleConfig> = {
       discord: 'https://discord.gg/XCnZKvBdVf',
       reddit: 'https://reddit.com/r/AdventureAges/'
     },
-    gameSaveKeyPrefix: 'Ages-',
     datamineWarningMinRank: undefined,
     datamineWarningThemeId: undefined
   }

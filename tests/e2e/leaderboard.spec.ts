@@ -157,11 +157,8 @@ test('Show results asks again for the same ID and shows when the results were fe
 
 test('copies the old leaderboard site\'s saved ID', async ({ page }) => {
   const { live } = await setUp(page, () => ({ status: 200, json: result('x') }));
-  await page.goto('?title=adcom&mode=lte');
-  await page.evaluate(() => {
-    localStorage.removeItem('adcom-mission-tracker:PlayerId');
-    localStorage.setItem('playerId', 'FEED42');
-  });
+  // The shared ID is copied during the one-time migration, before any v2 settings exist.
+  await page.addInitScript(() => localStorage.setItem('playerId', 'FEED42'));
   void live;
   await page.goto('?title=adcom&mode=lte&view=leaderboard');
   await expect(page.getByLabel('PlayFab ID')).toHaveValue('FEED42');

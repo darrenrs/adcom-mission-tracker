@@ -62,7 +62,7 @@ describe('tracker store', () => {
     store.getState().clickMission('m1');
     expect(ids(store.getState().session?.board.completed)).toEqual(['m1']);
     expect(ids(store.getState().session?.board.current)).toEqual(['m2', 'm3', 'm4']);
-    expect(backend.map.get(`${STORAGE_PREFIX}main-Completed`)).toBe('m1');
+    expect(JSON.parse(backend.map.get(`${STORAGE_PREFIX}v2:adcom`)!).motherland.completed).toEqual(['m1']);
     expect(backend.map.has('main-Completed')).toBe(false);
 
     store.getState().clickMission('m1');
@@ -120,14 +120,13 @@ describe('tracker store', () => {
 
   it('copies the old leaderboard site\'s player ID once, and then keeps its own', async () => {
     const backend = memoryBackend({});
-    const deps = (legacy: string | null): TrackerDeps => ({
+    const deps = (legacy: string | null): TrackerDeps => { if (legacy) backend.map.set('playerId', legacy); return ({
       storage: createTrackerStorage(backend),
       loadData: async () => data,
       runtime: { titleIds: { adcom: '6bf5', ages: 'dc4bb' }, assetBaseByTitleId: {} },
       now: () => 1000,
-      search: () => '',
-      legacyPlayerId: () => legacy
-    });
+      search: () => ''
+    }); };
     expect(createTrackerStore(deps('abc123')).getState().settings.playerId).toBe('ABC123');
 
     const store = createTrackerStore(deps('ffff'));
@@ -153,10 +152,10 @@ describe('tracker store', () => {
     expect(store.getState().settings.theme).toBe('system');
 
     store.getState().setTheme('dark');
-    expect(backend.map.get(`${STORAGE_PREFIX}StyleConfig`)).toBe('dark');
+    expect(JSON.parse(backend.map.get(`${STORAGE_PREFIX}v2:settings`)!).theme).toBe('dark');
 
     store.getState().setTheme('system');
-    expect(backend.map.has(`${STORAGE_PREFIX}StyleConfig`)).toBe(false);
+    expect(JSON.parse(backend.map.get(`${STORAGE_PREFIX}v2:settings`)!).theme).toBe('system');
   });
 
   it('reports a failed load', async () => {

@@ -60,8 +60,8 @@ describe('resolveStartup', () => {
   it('lets the URL win and saves what it chose in the old format', () => {
     const startup = resolve('?mode=evergreen', { savedMode: 'event' });
     expect(startup.mode).toBe('evergreen');
-    expect(startup.writes).toEqual([{ key: 'CurrentMode', value: 'main' }]);
-    expect(resolve('?mode=lte').writes).toEqual([{ key: 'CurrentMode', value: 'event' }]);
+    expect(startup.writes).toEqual([{ key: 'currentMode', value: 'main' }]);
+    expect(resolve('?mode=lte').writes).toEqual([{ key: 'currentMode', value: 'event' }]);
   });
 
   it('treats a rank as Motherland unless the mode says otherwise', () => {

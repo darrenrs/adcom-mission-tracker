@@ -1,0 +1,14 @@
+{
+  "activeTitle":"adcom", "StyleConfig":"light", "adcom-mission-tracker:StyleConfig":"dark",
+  "HowToUseVisible":"false", "PlayerId":"ABC123", "CurrentMode":"event", "abTestGroups":"Test|A||Other|B",
+  "main-Completed":"M1,M2", "main-CompletedVisible":"false", "main-CurrentRank":"12",
+  "main-CompletionTimes":"{\"M1\":1000}", "main-MissionProgress":"{\"M3\":-100}", "main-ActiveIndustry":"farming",
+  "main-FormValues":"{\"ResearcherLevels\":{\"PropagandaBoost\":0,\"R1\":-1},\"Counts\":{\"potato\":{\"potato\":100,\"TimeStamp\":1000}},\"Trades\":{\"TotalComrades\":2,\"Resource\":{}}}",
+  "main-MissionEtas-1":"{\"M3\":5000}", "main-MissionEtas-12":"{\"M4\":9000}",
+  "event-1700000000000-Completed":"E1", "event-1700000000000-CompletionTimes":"{\"E1\":2000}",
+  "event-1700000000000-FormValues":"{\"ResearcherLevels\":{\"R2\":2}}", "event-1700000000000-MissionProgress":"{\"E2\":3}",
+  "event-1700000000000-ActiveIndustry":"land", "event-1700000000000-MissionEtas":"{\"E2\":7000}",
+  "Ages-CurrentMode":"main", "Ages-abTestGroups":"Age|B", "Ages-main-Completed":"A1", "Ages-main-CurrentRank":"3",
+  "Ages-event-1700000000000-Completed":"A2", "adcom-mission-tracker:Ages-main-MissionProgress":"{\"A3\":8}",
+  "IconConfig":"none", "ListStyleActiveConfig":"true", "playerId":"KEEP", "gng-save":"OTHER"
+}

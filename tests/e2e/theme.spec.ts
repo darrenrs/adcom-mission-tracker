@@ -28,7 +28,7 @@ test('In-Game is the fourth theme, tints the page from the event, and goes away 
   await expect.poll(() => inlineVar(page, '--canvas')).toMatch(/^#[0-9a-f]{6}$/);
   expect(await inlineVar(page, '--canvas')).not.toBe('#131211');
   expect(await inlineVar(page, '--accent')).toMatch(/^#[0-9a-f]{6}$/);
-  expect(await page.evaluate((key) => localStorage.getItem(key), `${PREFIX}StyleConfig`)).toBe('ingame');
+  expect(await page.evaluate((key) => JSON.parse(localStorage.getItem(key) || '{}').theme, `${PREFIX}v2:settings`)).toBe('ingame');
 
   await page.reload();
   await expect.poll(() => inlineVar(page, '--canvas')).not.toBe('');
@@ -40,7 +40,7 @@ test('In-Game is the fourth theme, tints the page from the event, and goes away 
 
 test('a light panel gets the light base, and an event without an accent keeps the tracker accent', async ({ page }) => {
   await page.goto(CRUSADE);
-  await page.evaluate((key) => localStorage.setItem(key, 'ingame'), `${PREFIX}StyleConfig`);
+  await page.evaluate((key) => localStorage.setItem(key, JSON.stringify({...JSON.parse(localStorage.getItem(key) || '{}'),theme:'ingame'})), `${PREFIX}v2:settings`);
 
   await page.goto('?title=adcom&mode=lte&balance=fusfarm-bal-30');
   await expect.poll(() => inlineVar(page, '--canvas')).not.toBe('');
@@ -71,7 +71,7 @@ test('without palettes, In-Game behaves like System and cards keep their own col
     await route.fulfill({ response, json: body });
   });
   await page.goto(CRUSADE);
-  await page.evaluate((key) => localStorage.setItem(key, 'ingame'), `${PREFIX}StyleConfig`);
+  await page.evaluate((key) => localStorage.setItem(key, JSON.stringify({...JSON.parse(localStorage.getItem(key) || '{}'),theme:'ingame'})), `${PREFIX}v2:settings`);
   await page.goto(`${CRUSADE}&view=production&tab=researchers`);
   await expect(page.getByTestId('researcher-portrait').first()).toBeVisible();
   expect(await root(page).getAttribute('style')).toBeFalsy();

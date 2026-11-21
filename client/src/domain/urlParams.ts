@@ -20,9 +20,9 @@ export interface StartupParams {
   balance: string | null;
 }
 
-/** A saved value to update. The key has no game prefix: add the title's `gameSaveKeyPrefix`. */
+/** A game-document field to update after applying startup parameters. */
 export interface StorageWrite {
-  key: 'CurrentMode' | 'main-CurrentRank';
+  key: 'currentMode' | 'rank';
   value: string;
 }
 
@@ -33,9 +33,9 @@ export interface StartupTitle {
 
 export interface ResolveStartupInput {
   params: StartupParams;
-  /** `CurrentMode` as saved before this visit. */
+  /** `currentMode` as saved before this visit. */
   savedMode: string | null;
-  /** `main-CurrentRank` as saved before this visit. */
+  /** `rank` as saved before this visit. */
   savedRank: string | null;
   schedule: LteScheduleData;
   balances: Readonly<Record<string, Balance>>;
@@ -109,10 +109,10 @@ export function resolveStartup(input: ResolveStartupInput): Startup {
 
   const writes: StorageWrite[] = [];
   if (params.mode !== null || impliedMode !== null) {
-    writes.push({ key: 'CurrentMode', value: mode === 'lte' ? 'event' : 'main' });
+    writes.push({ key: 'currentMode', value: mode === 'lte' ? 'event' : 'main' });
   }
   if (useRank) {
-    writes.push({ key: 'main-CurrentRank', value: String(params.rank) });
+    writes.push({ key: 'rank', value: String(params.rank) });
   }
 
   let lteInfo = scheduled ?? getCurrentLteInfo(schedule, now, isAges) ?? null;

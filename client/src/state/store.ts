@@ -23,8 +23,9 @@ import { entryAsLteInfo, reconcileEvents, scheduleEvents } from '@/domain/eventL
 import type { LeaderboardEvent } from '@/domain/leaderboard';
 import type { Palette } from '@/domain/palette';
 import { parseStartupParams, resolveStartup, type Startup } from '@/domain/urlParams';
-import { emptyFormValues, type FormValues } from '@/engine/model';
-import { createTrackerStorage, type TrackerStorage } from '@/storage/storage';
+import { type FormValues } from '@/engine/model';
+import type { SaveBundle, ScopeSave } from '@/storage/documents';
+import { browserTrackerStorage, type TrackerStorage } from '@/storage/storage';
 import { showInUrl, startupSearch } from './navigation';
 
 export type TitleKey = 'adcom' | 'ages';
@@ -58,10 +59,11 @@ export interface Session {
   missionProgress: Record<string, number>;
   /** The industry open on Game View. */
   activeIndustry: string | null;
-  /** The calculator's saved inputs for this mode, in the legacy `FormValues` shape. */
+  /** The calculator's saved inputs for this scope. */
   form: FormValues;
   /** The theme colours of the balance on screen (evergreen for Motherland), or null when the data has none. */
   palette: Palette | null;
+  saved: ScopeSave;
 }
 
 export type LeaderboardStatus = 'checking' | 'connected' | 'unavailable' | 'none';
@@ -69,6 +71,11 @@ export type LeaderboardStatus = 'checking' | 'connected' | 'unavailable' | 'none
 export interface TrackerState {
   status: 'loading' | 'ready' | 'error';
   error: string | null;
+  storageNotices: string[];
+  exportSave(): string;
+  inspectImport(raw: string): SaveBundle;
+  importSave(raw: string): void;
+  updateSaved(change: (scope: ScopeSave) => void): void;
   session: Session | null;
   settings: Settings;
   /** Events from the leaderboard API: null until loaded, and always null for Ages, which has no leaderboard. */
@@ -103,8 +110,6 @@ export interface TrackerDeps {
   showInUrl?(title: string, mode: string): void;
   /** The leaderboard API's events. Rejects when the server has no leaderboard set up. */
   loadLeaderboardEvents?(): Promise<LeaderboardEvent[]>;
-  /** The ID the old leaderboard site saved, copied once so players need not type it again. */
-  legacyPlayerId?(): string | null;
 }
 
 /** A PlayFab ID as the game shows it. */
@@ -114,59 +119,17 @@ const EMPTY_BALANCE: GameBalance = { Missions: [] };
 
 /** The URL decides the game, then the saved choice. */
 function readTitle(storage: TrackerStorage, search: string): TitleConfig {
-  const wanted = parseStartupParams(search).title ?? storage.get('activeTitle');
+  const wanted = parseStartupParams(search).title ?? storage.settings().activeTitle;
   return wanted === 'ages' ? TITLES.ages : TITLES.adcom;
 }
 
-/** Storage key for data that belongs to Motherland or one event of one game. */
-function modeKey(title: TitleConfig, mode: TrackerMode, lteInfo: LteInfo | null, key: string): string {
-  const scope = mode === 'lte' ? `event-${lteInfo?.EndTimeMillis ?? 0}` : 'main';
-  return `${title.gameSaveKeyPrefix}${scope}-${key}`;
+/** Null means Motherland; event end time identifies a persisted event. */
+function scopeEnd(session: Pick<Session, 'mode' | 'lteInfo'>): string | null {
+  return session.mode === 'lte' ? String(session.lteInfo?.EndTimeMillis ?? 0) : null;
 }
-
-function etaKey(session: Pick<Session, 'mode' | 'board'>): string {
-  return session.mode === 'evergreen' ? `MissionEtas-${session.board.evergreenRank}` : 'MissionEtas';
-}
-
-function readJson<T>(raw: string | null, fallback: T): T {
-  if (!raw) {
-    return fallback;
-  }
-  try {
-    return JSON.parse(raw) as T;
-  } catch {
-    return fallback;
-  }
-}
-
-function readForm(raw: string | null): FormValues {
-  const form = readJson<Partial<FormValues>>(raw, {});
-  // Saves without researcher levels are an old format that legacy also discarded.
-  if (!form.ResearcherLevels) {
-    return emptyFormValues();
-  }
-  const { ResearcherOverrides: _custom, ...kept } = form as Partial<FormValues> & { ResearcherOverrides?: unknown };
-  // Custom researcher values no longer exist. They were saved as level -1.
-  const levels = Object.fromEntries(Object.entries(form.ResearcherLevels).map(([id, level]) => [id, Math.max(level, 0)]));
-  return { ...emptyFormValues(), ...kept, ResearcherLevels: { PropagandaBoost: 1, ...levels } };
-}
-
 function readSettings(storage: TrackerStorage, title: TitleConfig): Settings {
-  const theme = storage.get('StyleConfig');
-  const visibleKey = `${title.gameSaveKeyPrefix}main-CompletedVisible`;
-  let completedVisible = storage.get(visibleKey);
-  if (completedVisible === null) {
-    // New saves start open, as in legacy.
-    completedVisible = String(storage.get(`${title.gameSaveKeyPrefix}main-Completed`) === null);
-    storage.set(visibleKey, completedVisible);
-  }
-
-  return {
-    theme: theme === 'light' || theme === 'dark' || theme === 'ingame' ? theme : 'system',
-    completedVisible: completedVisible === 'true',
-    howToUseVisible: storage.get('HowToUseVisible') !== 'false',
-    playerId: storage.get('PlayerId') ?? ''
-  };
+  const settings = storage.settings();
+  return { theme: settings.theme, completedVisible: settings.completedVisible[title.key], howToUseVisible: settings.howToUseVisible, playerId: settings.playerId };
 }
 
 /** Events only the leaderboard API knows about, so a link to one opens it. */
@@ -181,11 +144,11 @@ function apiOnlyLtes(title: TitleConfig, data: GameData, events: readonly Leader
 
 function buildSession(deps: TrackerDeps, title: TitleConfig, data: GameData, events: readonly LeaderboardEvent[] | null = null): Session {
   const { storage } = deps;
-  const prefix = title.gameSaveKeyPrefix;
+  const savedGame = storage.game(title.key);
   const startup = resolveStartup({
     params: parseStartupParams(deps.search()),
-    savedMode: storage.get(`${prefix}CurrentMode`),
-    savedRank: storage.get(`${prefix}main-CurrentRank`),
+    savedMode: savedGame.currentMode,
+    savedRank: String(savedGame.rank),
     schedule: data.schedule,
     balances: data.balances,
     now: deps.now(),
@@ -194,7 +157,7 @@ function buildSession(deps: TrackerDeps, title: TitleConfig, data: GameData, eve
   });
 
   for (const write of startup.writes) {
-    storage.set(`${prefix}${write.key}`, write.value);
+    storage.updateGame(title.key, game => { if (write.key === 'currentMode') game.currentMode = write.value === 'event' ? 'event' : 'main'; if (write.key === 'rank') game.rank = Number(write.value); });
   }
 
   const mode = startup.mode;
@@ -202,12 +165,12 @@ function buildSession(deps: TrackerDeps, title: TitleConfig, data: GameData, eve
   const balance = ((mode === 'evergreen' ? data.balances['evergreen'] : startup.lteBalance) ?? EMPTY_BALANCE) as GameBalance;
   const localization = parseLocalization(data.localizationBase64);
 
-  const savedGroups = storage.get(`${prefix}abTestGroups`);
-  const abGroups = normalizeAbGroups(savedGroups ? savedGroups.split('||') : [], balance);
-  storage.set(`${prefix}abTestGroups`, abGroups.join('||'));
+  const abGroups = normalizeAbGroups(savedGame.abGroups, balance);
+  storage.updateGame(title.key, game => { game.abGroups = abGroups; });
+  const saved = storage.scope(title.key, scopeEnd({ mode, lteInfo }));
 
   const board = createBoard(mode, balance, abGroups, startup.evergreenRank);
-  applySave(board, storage.get(modeKey(title, mode, lteInfo, 'Completed')));
+  applySave(board, saved.completed.join(','));
 
   const session: Session = {
     title,
@@ -231,14 +194,15 @@ function buildSession(deps: TrackerDeps, title: TitleConfig, data: GameData, eve
     board,
     completionTimes: {},
     etas: {},
-    missionProgress: readJson(storage.get(modeKey(title, mode, lteInfo, 'MissionProgress')), {}),
+    missionProgress: saved.missionProgress,
     palette: data.palettes?.[mode === 'evergreen' ? 'evergreen' : (lteInfo?.BalanceId ?? '')] ?? null,
-    activeIndustry: storage.get(modeKey(title, mode, lteInfo, 'ActiveIndustry')),
-    form: readForm(storage.get(modeKey(title, mode, lteInfo, 'FormValues')))
+    activeIndustry: saved.activeIndustry,
+    form: saved.form,
+    saved
   };
 
-  session.completionTimes = readJson(storage.get(modeKey(title, mode, lteInfo, 'CompletionTimes')), {});
-  session.etas = readJson(storage.get(modeKey(title, mode, lteInfo, etaKey(session))), {});
+  session.completionTimes = saved.completionTimes;
+  session.etas = saved.etas;
   return session;
 }
 
@@ -254,12 +218,6 @@ function cloneBoard(board: MissionBoard): MissionBoard {
 
 export function createTrackerStore(deps: TrackerDeps): StoreApi<TrackerState> {
   const { storage } = deps;
-  if (storage.get('PlayerId') === null) {
-    const legacy = deps.legacyPlayerId?.()?.trim().toUpperCase();
-    if (legacy && PLAYER_ID.test(legacy)) {
-      storage.set('PlayerId', legacy);
-    }
-  }
   const loaded = new Map<string, Promise<GameData>>();
   let lastStartup = '';
 
@@ -273,14 +231,13 @@ export function createTrackerStore(deps: TrackerDeps): StoreApi<TrackerState> {
   };
 
   return createStore<TrackerState>((set, get) => {
+    storage.subscribe(() => set({ storageNotices: storage.notices() }));
     // A `balance` session is a preview: its progress is temporary, as the banner says.
     const persist = (session: Session) => {
       if (session.startup.preview) {
         return;
       }
-      const { title, mode, lteInfo, board, completionTimes } = session;
-      storage.set(modeKey(title, mode, lteInfo, 'Completed'), serializeCompleted(board));
-      storage.set(modeKey(title, mode, lteInfo, 'CompletionTimes'), JSON.stringify(completionTimes));
+      storage.updateScope(session.title.key, scopeEnd(session), saved => { saved.completed = serializeCompleted(session.board).split(',').filter(Boolean); saved.completionTimes = session.completionTimes; saved.etas = session.etas; });
     };
 
     const startSession = (title: TitleConfig, data: GameData): Session => {
@@ -315,8 +272,7 @@ export function createTrackerStore(deps: TrackerDeps): StoreApi<TrackerState> {
     const open = async (title: TitleConfig) => {
       set({ status: 'loading', error: null });
       try {
-        storage.migrateLegacyKeys();
-        storage.set('activeTitle', title.key);
+        storage.updateSettings(settings => { settings.activeTitle = title.key; });
         const data = await dataFor(title);
         if (title.isAges) {
           set({ leaderboardEvents: null, leaderboardStatus: 'none' });
@@ -337,6 +293,11 @@ export function createTrackerStore(deps: TrackerDeps): StoreApi<TrackerState> {
     return {
       status: 'loading',
       error: null,
+      storageNotices: storage.notices(),
+      exportSave: () => storage.exportSave(),
+      inspectImport: raw => storage.inspectImport(raw),
+      importSave(raw) { storage.importSave(raw); void open(readTitle(storage, deps.search())); },
+      updateSaved(change) { const session = get().session; if (!session) return; const saved = structuredClone({ ...session.saved, form: session.form, completed: serializeCompleted(session.board).split(',').filter(Boolean), completionTimes: session.completionTimes, missionProgress: session.missionProgress, activeIndustry: session.activeIndustry, etas: session.etas }); change(saved); if (!session.startup.preview) storage.updateScope(session.title.key, scopeEnd(session), scope => Object.assign(scope, saved)); set({ session: { ...session, saved } }); },
       session: null,
       leaderboardEvents: null,
       leaderboardStatus: 'checking',
@@ -403,7 +364,7 @@ export function createTrackerStore(deps: TrackerDeps): StoreApi<TrackerState> {
         const form = structuredClone(session.form);
         change(form);
         if (!session.startup.preview) {
-          storage.set(modeKey(session.title, session.mode, session.lteInfo, 'FormValues'), JSON.stringify(form));
+          storage.updateScope(session.title.key, scopeEnd(session), saved => { saved.form = form; });
         }
         set({ session: { ...session, form } });
       },
@@ -415,7 +376,7 @@ export function createTrackerStore(deps: TrackerDeps): StoreApi<TrackerState> {
         }
         const missionProgress = { ...session.missionProgress, [missionId]: value };
         if (!session.startup.preview) {
-          storage.set(modeKey(session.title, session.mode, session.lteInfo, 'MissionProgress'), JSON.stringify(missionProgress));
+          storage.updateScope(session.title.key, scopeEnd(session), saved => { saved.missionProgress = missionProgress; });
         }
         set({ session: { ...session, missionProgress } });
       },
@@ -426,7 +387,7 @@ export function createTrackerStore(deps: TrackerDeps): StoreApi<TrackerState> {
           return;
         }
         if (!session.startup.preview) {
-          storage.set(modeKey(session.title, session.mode, session.lteInfo, 'ActiveIndustry'), activeIndustry);
+          storage.updateScope(session.title.key, scopeEnd(session), saved => { saved.activeIndustry = activeIndustry; });
         }
         set({ session: { ...session, activeIndustry } });
       },
@@ -440,7 +401,7 @@ export function createTrackerStore(deps: TrackerDeps): StoreApi<TrackerState> {
         }
         const etas = { ...session.etas, [missionId]: finish };
         if (!session.startup.preview) {
-          storage.set(modeKey(session.title, session.mode, session.lteInfo, etaKey(session)), JSON.stringify(etas));
+          storage.updateScope(session.title.key, scopeEnd(session), saved => { saved.etas = etas; });
         }
         set({ session: { ...session, etas } });
       },
@@ -453,7 +414,7 @@ export function createTrackerStore(deps: TrackerDeps): StoreApi<TrackerState> {
         }
         const board = cloneBoard(session.board);
         applyAbGroups(board, session.balance, abGroups);
-        storage.set(`${session.title.gameSaveKeyPrefix}abTestGroups`, abGroups.join('||'));
+        storage.updateGame(session.title.key, game => { game.abGroups = abGroups; });
         set({ session: { ...session, board, abGroups } });
       },
 
@@ -470,27 +431,23 @@ export function createTrackerStore(deps: TrackerDeps): StoreApi<TrackerState> {
       },
 
       setTheme(theme) {
-        if (theme === 'system') {
-          storage.remove('StyleConfig');
-        } else {
-          storage.set('StyleConfig', theme);
-        }
+        storage.updateSettings(settings => { settings.theme = theme; });
         updateSettings({ theme });
       },
 
       setCompletedVisible(completedVisible) {
         const title = get().session?.title ?? readTitle(storage, deps.search());
-        storage.set(`${title.gameSaveKeyPrefix}main-CompletedVisible`, String(completedVisible));
+        storage.updateSettings(settings => { settings.completedVisible[title.key] = completedVisible; });
         updateSettings({ completedVisible });
       },
 
       setPlayerId(playerId) {
-        storage.set('PlayerId', playerId);
+        storage.updateSettings(settings => { settings.playerId = playerId; });
         updateSettings({ playerId });
       },
 
       setHowToUseVisible(howToUseVisible) {
-        storage.set('HowToUseVisible', String(howToUseVisible));
+        storage.updateSettings(settings => { settings.howToUseVisible = howToUseVisible; });
         updateSettings({ howToUseVisible });
       },
 
@@ -499,10 +456,8 @@ export function createTrackerStore(deps: TrackerDeps): StoreApi<TrackerState> {
         if (!session) {
           return;
         }
-        const { title, mode, lteInfo } = session;
-        for (const key of ['Completed', 'FormValues', 'CompletionTimes', 'MissionProgress', 'ActiveIndustry', etaKey(session)]) {
-          storage.remove(modeKey(title, mode, lteInfo, key));
-        }
+        const { title } = session;
+        storage.resetScope(title.key, scopeEnd(session));
         set({ session: buildSession(deps, title, session.data) });
       },
 
@@ -516,19 +471,12 @@ export function createTrackerStore(deps: TrackerDeps): StoreApi<TrackerState> {
 
 function browserDeps(): TrackerDeps {
   return {
-    storage: createTrackerStorage(window.localStorage),
+    storage: browserTrackerStorage(),
     loadData: (titleId) => loadGameData(titleId),
     runtime: readRuntimeConfig(window),
     now: () => Date.now(),
     search: () => window.location.search,
     showInUrl,
-    legacyPlayerId: () => {
-      try {
-        return window.localStorage.getItem('playerId');
-      } catch {
-        return null;
-      }
-    },
     loadLeaderboardEvents: async () => {
       const response = await fetch('api/leaderboard/events');
       if (!response.ok) {
