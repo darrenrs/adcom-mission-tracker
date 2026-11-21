@@ -30,8 +30,8 @@ The owner named what must be done before a **public beta**: the workstreams belo
 |---|---|---|---|
 | A | Phase 6: test independence | Nothing | — |
 | B | Admin page redesign | Password now, or Discord/Google sign-in with an admin allowlist; the fate of `/api/import` | — |
-| C | RevRush integration | Whether a trimmed API response may be committed as a fixture; which premium effects to model | — |
-| D | Segmented offline calculator | Nothing to start (Stiwen's calculator is at https://stiwen87.github.io/) | F, and C for RevRush windows |
+| C | RevRush integration | Which premium effects to model (fixtures are allowed, without URLs or tokens) | — |
+| D | Time to a target, and the segmented planner | Sign-off on the three tiers and where each lives | F, and C for RevRush windows |
 | E | Documentation and help | Nothing: the owner writes all help text, so build the page with placeholders | Any time |
 | F | Timing logic and saved inputs | Confirm the reading of "time left from when you submitted" | — |
 | G | Calculation scenarios | The in-game values, later | Feeds D and A |
@@ -120,33 +120,64 @@ The owner named what must be done before a **public beta**: the workstreams belo
 - The calculator says which RevRush effects it applied, and what happens if the RevRush ends before the mission (links to D).
 - Related, from Phase 5: a custom propaganda value.
 
-**Ask the owner:** whether a trimmed API response may be committed as a test fixture under `tests/fixtures/revrush/` (it is Hyper Hippo data in a public repo; palettes already set a precedent); which premium effects to model beyond the switch.
+**Fixture (owner, 21 November):** a trimmed API response may be committed under `tests/fixtures/revrush/`, as long as no real URLs or tokens are in it or anywhere else in the repo. Strip anything URL-like from the response before committing, and add a test that fails if a fixture contains `http` or the token variable's value.
+
+**Ask the owner:** which premium effects to model beyond the "bought it" switch.
 
 ---
 
-## D. Segmented offline calculator
+## D. Time to a target, and the segmented planner
 
-**Goal:** plan a run as several segments ("offline 8h, then buy, then offline until…") and get the state after each one and the mission's ETA. The Future Plan calls it "Stiwen's calculator but much more user friendly".
+**Goal:** add the two calculations players have asked for beyond today's mission ETA (time to reach any amount, and planning several log-ins), without confusing the players who only want the ETA.
 
-**Stiwen's calculator** (https://stiwen87.github.io/, a Blazor WebAssembly app, so its code can't be read from the page; looked at 21 November):
-- One hard-coded page per event family (Motherland, Ninja/Crusade, Zombie, Potato Factory and so on), not read from the balance.
-- Inputs: card levels per industry's commons, production rares, global production level, crit chance and crit bonus levels; each industry's resource and generator counts.
-- Global settings: "time in hours" (one number, or several separated by semicolons, which makes segments), Online (instead of offline), "consider previous generator cost", an action list, a buy limit for the bottom generator, and "time to split".
-- Per industry: Calc, "Autobuy bottom?" (buy the bottom generator after each step), "Result as input" (copy the results back into the start, to chain runs by hand), and "split" ("find optimal offline split").
+**Owner's direction (21 November):** be extremely careful. Stiwen-style scenarios matter to about 10% of tracker users, and players have said even the simpler calculator confused them. Keep three tiers clearly separate:
 
-**Where the tracker can do better:** every balance comes from the data, so new events work with no new page; the researcher levels, counts and trades are already entered; the result is the mission's ETA, not only end counts; segments are rows instead of a semicolon string; chaining is automatic.
+| Tier | What it answers | Who | Where (proposal, for the owner to approve) |
+|---|---|---|---|
+| Basic | When will this mission finish? | Everyone | The mission page calculator, as today. Nothing new appears there by default. |
+| Intermediate | How long until I have N of a resource or a generator? | Some players | Its own clearly labelled mode: "Time to a target", one target field and the same inputs as the calculator. Not mixed into the mission ETA form. |
+| Advanced | What if I log in at set times and buy in between? What is the best split? | About 10% | A separate "Planner", away from the mission page (for example a Production sub-tab or its own view), with its own short introduction. Never shown on a mission page unless opened. |
 
-**Today:**
+The tiers share the engine and the entered counts and researcher levels, so nothing has to be typed twice, but each has its own screen and words.
+
+### What Stiwen's calculator does
+
+From its public source (`github.com/stiwen87/OfflineCalcSource`, March 2024) and tests on the live site (https://stiwen87.github.io/, 21 November 2026). The live site is newer than the source, so the parts marked "observed" were worked out by testing, not read.
+
+- **Pages:** one hand-written page per event family. Generator costs, base outputs and card powers are typed into each page's code, not read from game data.
+- **Card levels:** typed as digit strings. "1st industry commons: 666655" means the industry's six common researchers are at levels 6, 6, 6, 6, 5, 5; "prod rares: 430" works the same way for rares. A `0` means the card isn't owned, and that generator then produces nothing. The number of digits also decides how deep the industry goes (see the action list). Global production, crit chance and crit bonus are drop-downs where an event has them.
+- **Output per generator:** base output × common power × multiplier^level × rare power × global production × expected crit gain.
+- **Offline maths (read):** each segment runs top-down. The deepest owned generator is held constant. Each generator above it gains (the generator below's *end* count) × hours × 3600 × its output, and the resource gains the same from the first generator. Because each tier uses the next tier's end count, a one-shot offline gives roughly k! times what a real online run gives for a chain of k tiers. Observed: three tiers for 1 hour gave 26.69 CC offline and 4.45 CC with Online checked, about 6× (= 3!). This matches the game's offline rule; the tracker's engine already computes offline deepest tier first (`offline` in `client/src/engine/simulate.ts`).
+- **Time in hours:** one number, or several separated by semicolons. Each number is a separate offline segment run on the previous one's result. Observed: without buying, splitting is worse (one 1h offline gave 26.69 CC, two 30m gave 13.35 CC), because the one-shot rule rewards long offlines.
+- **Online?** (observed): runs the same times as online growth instead of the offline rule.
+- **Autobuy bottom?** At the end of each segment, spend the resource on the deepest generator the card string covers (it is at the bottom of the input list, hence "bottom"). Read: the number bought is resource ÷ that generator's resource cost, capped by the buy limit. **The resource is not subtracted** after buying, and no comrades or lower generators are spent. Observed: with three tiers and buying, one 1h offline gave 26.69 CC, two 30m gave 11.13 FF, and four 15m gave 30.25 KK, so more log-ins compound without limit.
+- **Action list:** an internal string the page fills in itself on Calc, one letter per tier from the resource up: `r` resource, `n` normal tier, `l` the tier fed by the constant deepest one, `b` buy the deepest, `s` skip. For example `rnlb` means "resource, tier 1, tier 2, buy tier 3". It is shown as a text field but is rebuilt on every Calc.
+- **Buy limit for bottom generator:** the most of the deepest generator bought per segment; `-1` means no limit. Read: Calc sets it to `-1` when Autobuy is ticked and `0` when not, so a typed value is overwritten.
+- **prevGenCost** ("Consider prev gen cost", observed): no visible effect in any case tried. Presumably it counts the lower generator a purchase costs, but that is unconfirmed.
+- **Time to split and split** (observed): rewrites "time in hours" as many equal segments covering the "time to split" hours: 249 segments for 8h and 24h, 100 for 1h. With buying compounding without limit, more segments always look better, so it seems to stop at a cap. After a 249-segment split the results go past the page's largest suffix (AAA) and are shown without one, so they can't be read.
+- **Result as input:** copies the results back into the starting counts, to chain runs by hand.
+
+**Lessons for the tracker:**
+- Use the game data for every event, the researcher levels already entered, and the real costs (resource, comrades and lower generators), and subtract what is spent. Without that, splits compound without limit and the "best split" is meaningless.
+- Never ask for card levels as digit strings, or show an action list.
+- "Best split" only makes sense with real costs and a realistic minimum time between log-ins, so it belongs in the advanced Planner and needs the owner's in-game check (G).
+
+### Today
 - The engine (`client/src/engine/`) has online and offline modes. `simulate.ts` holds `offline`, `offlineEta` and `offlineRange` (whole cycles, carried progress, rolled crits). `project.ts` has `projectForward`. Calculations run in a Web Worker (`worker.ts`, `client.ts`).
 - Engine rules (progress file): nothing is bought during an offline period; warps use the online calculation; tied payouts run deepest first.
-- Calculator options are Online/Offline, Auto-buy and Limited by comrades, plus Time left fields for running cycles (`client/src/features/calculator/`).
+- The engine's goals (`engine/goals.ts`) already include earned, resource, comrades and tier amounts, so "time to a target" is mostly a new way to set a goal, not new maths.
 
-**Build:**
-- A segment is a mode (online or offline), a stop rule (a duration, or until a resource or generator reaches an amount) and an action at its end: buy generators up to a limit (Stiwen's "buy limit"), buy max of the bottom generator, or nothing.
-- An engine function that runs the segments in order from the entered counts and returns each segment's end state and the mission's ETA, built on the existing simulation. Unit tests for each stop rule and action, and the scenarios in G.
-- **Best split** (Stiwen's "split"): given a total time and one log-in, find when to log in and buy so the mission finishes soonest (or output is greatest at the end). A one-dimensional search over the split time; later, more than one log-in.
-- A "Plan" section on the calculator: an inline list of segment rows that can be added and removed (no modal), with each segment's result in its row. Saved per mission under the prefix.
-- RevRush windows (C) change multipliers in the middle of a segment: split segments at window edges, or record it as a known limit.
+### Build
+1. **Intermediate, "Time to a target":** pick a resource or generator and an amount, then online or offline. The answer is a time, with the same range and wording as the mission ETA. Its own mode or screen, per the table above. Unit tests for each goal kind; a browser test that the mission calculator looks the same as before.
+2. **Advanced, the Planner:**
+   - A segment is a mode (online or offline), a stop rule (a duration, or until an amount is reached) and an action at its end: buy up to a set count of a chosen generator, buy max of the deepest, or nothing. Purchases pay the real costs.
+   - An engine function that runs the segments in order and returns each segment's end state, plus the time to the chosen target or mission.
+   - Best split: given a total time, a number of log-ins and a minimum gap between them, find the log-in times that finish soonest. Show the plan it found, not just a number.
+   - Segment rows inline (no modal), each showing its result. Saved under the storage prefix.
+   - RevRush windows (C) change multipliers in the middle of a segment: split segments at window edges, or record it as a known limit.
+3. Explain each tier in one short line where it opens, and give the owner a Help placeholder for each (E).
+
+**Ask the owner:** where the intermediate and advanced tiers live; whether the Planner targets missions, any amount, or both; what minimum time between log-ins to assume.
 
 ---
 
@@ -207,7 +238,8 @@ The owner named what must be done before a **public beta**: the workstreams belo
 - Motherland and an event, each.
 - Crits, where the result should land inside the calculator's range.
 - A RevRush propaganda ×3 or ×4 window (C).
-- A segmented run: offline, buy, offline (D), and a best-split case.
+- Time to a resource amount and to a generator count (D, intermediate).
+- A segmented run: offline, buy, offline (D, advanced), and a best-split case.
 
 Once values arrive, each filled entry becomes a unit test with its own inputs and expected result (this also serves Phase 6). Nothing should be bought during a measured run unless the scenario says so, and each screenshot should show the time.
 
