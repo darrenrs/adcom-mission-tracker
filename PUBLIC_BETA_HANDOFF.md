@@ -31,11 +31,11 @@ The owner named what must be done before a **public beta**: the workstreams belo
 | A | Phase 6: test independence | Nothing | — |
 | B | Admin page redesign | The Discord application's id and secret in `.env`; the fate of `/api/import` | — |
 | C | RevRush integration | Which premium effects to model (fixtures are allowed, without URLs or tokens) | — |
-| D | Custom Objective, and the Planner | What the Planner targets; the minimum gap between log-ins | F, H, and C for RevRush windows |
+| D | Custom Objective, and the Planner | Nothing to start | F, H, and C for RevRush windows |
 | E | Documentation and help | Nothing: the owner writes all help text, so build the page with placeholders | Any time |
-| F | Timing logic and saved inputs | Whether ETAs update automatically, and for which missions | H |
+| F | Timing logic and saved inputs | Nothing to start (the simplest automatic recalculation is agreed) | H |
 | G | Calculation scenarios | The in-game values, later | Feeds D and A |
-| H | Save system rebuild | Sign-off on the layout below | Before F and D save anything new |
+| H | Save system rebuild | Whether Export and Import belong here | Before F and D save anything new |
 
 **Suggested order:** A and B can run in parallel from the start (separate sessions, separate files). Then H, then F, then C, then D. G (the scenario list) can be drafted any time; E's page and placeholders can come at any point, and the owner fills them in.
 
@@ -136,8 +136,8 @@ The owner named what must be done before a **public beta**: the workstreams belo
 | Tier | What it answers | Who | Where (proposal, for the owner to approve) |
 |---|---|---|---|
 | Basic | When will this mission finish? | Everyone | The mission page calculator, as today. Nothing new appears there by default. |
-| Intermediate | How long until I have N of a resource? | Some players | **Production → Custom Objective** (owner, 21 November): a blank calculator not tied to a mission, where the player picks the objective. Any resource, comrades included; **not** dark science or gold. |
-| Advanced | What if I log in at set times and buy in between? What is the best split? | About 10% | **In the calculator's Options, labelled "For power users"** (owner, 21 November), collapsed by default. |
+| Intermediate | How long until I have N of a resource or a generator? | Some players | **Production → Custom Objective** (owner, 21 November): a blank calculator not tied to a mission, where the player picks the objective. Any resource, comrades included, or any generator count; **not** dark science or gold. It behaves as a mission temporarily, so everything the mission calculator does works there too. |
+| Advanced | What if I log in at set times and buy in between? What is the best split? | About 10% | **In the Options of every calculator** (mission calculators and Custom Objective), labelled "For power users", collapsed by default (owner, 21 November). |
 
 The tiers share the engine and the entered counts and researcher levels, so nothing has to be typed twice, but each has its own screen and words. The basic calculator must look and behave exactly as before unless the player opens Custom Objective or the power-user section.
 
@@ -169,17 +169,18 @@ From its public source (`github.com/stiwen87/OfflineCalcSource`, March 2024) and
 - The engine's goals (`engine/goals.ts`) already include earned, resource, comrades and tier amounts, so "time to a target" is mostly a new way to set a goal, not new maths.
 
 ### Build
-1. **Intermediate, Custom Objective (Production):** a blank calculator with an objective picker: a resource (any industry's, comrades included, never dark science or gold) and an amount. Same inputs, options and result wording as the mission calculator, and the same saved counts. Ask the owner whether generator counts are objectives too. Unit tests for each objective kind; a browser test that the mission calculator looks the same as before.
+1. **Intermediate, Custom Objective (Production):** a blank calculator with an objective picker: a resource (any industry's, comrades included, never dark science or gold) or a generator count, and an amount. Build it as a temporary mission (an Own or Collect condition made up from the picker), so it goes through the same calculator, options, Planner and result wording, with the same saved counts. Unit tests for each objective kind; a browser test that the mission calculator looks the same as before.
 2. **Advanced, the Planner:**
    - A segment is a mode (online or offline), a stop rule (a duration, or until an amount is reached) and an action at its end: buy up to a set count of a chosen generator, buy max of the deepest, or nothing. Purchases pay the real costs.
    - An engine function that runs the segments in order and returns each segment's end state, plus the time to the chosen target or mission.
-   - Best split: given a total time, a number of log-ins and a minimum gap between them, find the log-in times that finish soonest. Show the plan it found, not just a number.
+   - Best split: given a total time and a number of log-ins, find the log-in times that finish soonest. Show the plan it found, not just a number.
+   - **The minimum gap between log-ins is 30 minutes** (owner, 21 November): the game gives a comrade bonus when the player has been away at least that long. Check whether the bonus is in the balance data (`WelcomeBackAdWatchData` is a candidate) and model it on offline segments of 30 minutes or more if it is; otherwise record it as a known limit.
    - It sits in the calculator's Options as a collapsed "For power users" section. Opening it shows the step rows below the options, inline (no modal), each with its result. Calculate still gives the plain ETA when the section is closed. Saved in the new save format (H).
-   - Ask the owner whether it also appears in Custom Objective (it is the same calculator, so it could).
+   - It appears in every calculator, Custom Objective included; it works the same there because Custom Objective is a temporary mission.
    - RevRush windows (C) change multipliers in the middle of a segment: split segments at window edges, or record it as a known limit.
 3. Explain each tier in one short line where it opens, and give the owner a Help placeholder for each (E).
 
-**Ask the owner:** whether the Planner targets missions, any amount, or both; what minimum time between log-ins to assume; whether generator counts are Custom Objective targets.
+**Settled (owner, 21 November):** the Planner is in every calculator; best split uses a 30-minute minimum gap; generator counts are Custom Objective targets.
 
 ---
 
@@ -209,7 +210,7 @@ From its public source (`github.com/stiwen87/OfflineCalcSource`, March 2024) and
 - A separate Import Counts button is silly. The calculator remembers the last values typed, with no button, and keeps track of how much time is left from when the player submitted.
 - Changed inputs take effect only through a new calculation; there is no projecting old values forward.
 - Calculator options (Online/Offline, Auto-buy, Limited by comrades) are saved.
-- Open, and called a tough question by the owner: since the calculator is now fast, should changing inputs recalculate automatically? That raises which missions are "active" for ETAs (see the proposal below).
+- Automatic recalculation: the simplest version (step 5 below).
 
 **Today:**
 - **Counts already persist as typed:** each resource group in `form.Counts` and the comrades keep their values and a `TimeStamp` of the last edit (`applyCount`, `countsTimeStamp` in `client/src/features/calculator/fields.ts`), and the calculator and Game View read them back.
@@ -227,11 +228,12 @@ From its public source (`github.com/stiwen87/OfflineCalcSource`, March 2024) and
    - What happens to a saved ETA when the inputs change, when it passes, when the mission is completed, and when it falls after the event ends.
    - Whether bulk completions record a time, and which one.
 4. Save the calculator options (in the new format, H).
-5. **Automatic recalculation (proposal, for the owner to decide):**
-   - Measure first: the offline range uses random sampling, so time a worst case (a deep event chain, offline, a long ETA) before promising "instant".
-   - On the mission page, recalculate shortly after typing stops (debounced, in the Web Worker), and keep the Calculate button as an explicit trigger.
-   - Which missions get ETAs: only Current missions with a calculator. Own and Unlock missions depend on totals, so their ETA is meaningful whenever it is computed. Collect and Trade missions count from when they appeared, so an Upcoming one has no meaningful ETA until it becomes Current. Completed missions drop theirs.
-   - When shared inputs change (counts, researchers, trades, options), recompute the saved ETAs of the Current missions in the background, each with its own saved progress, so the mission list never shows a stale ETA. The alternative is to mark them out of date until reopened.
+5. **Automatic recalculation: the simplest version (agreed 21 November).** The owner asked for whatever is simplest, so it doesn't spiral:
+   - Only the calculator on screen recalculates by itself, shortly after typing stops (debounced, in the Web Worker). The Calculate button stays.
+   - A mission's saved ETA changes only when its own calculator runs. Nothing recalculates other missions in the background.
+   - The mission list shows each saved ETA as it is, counting down to its finish time. No "out of date" marks, no background work.
+   - Completing a mission drops its ETA, as today.
+   - Measure the worst case first (a deep event chain, offline, a long ETA). If it isn't fast enough to run while typing, fall back to the Calculate button alone and say so in the progress file.
 
 ---
 
@@ -274,14 +276,15 @@ Once values arrive, each filled entry becomes a unit test with its own inputs an
 **Proposal (for the owner to approve before building):**
 - A handful of keys, each a JSON document with a `schemaVersion` and an `updatedAt`:
   - `adcom-mission-tracker:v2:settings`: theme, help card, PlayerId, last game, list visibility.
-  - `adcom-mission-tracker:v2:<game>`: that game's Motherland state (rank, completions and times, counts, researcher levels, trades, mission progress, ETAs, calculator options, plans) and its events, keyed by event, each with the same shape.
+  - `adcom-mission-tracker:v2:<game>`: **one document per game holding Motherland and every event together** (owner, 21 November). Motherland's state (rank, completions and times, counts, researcher levels, trades, mission progress, ETAs, calculator options, plans) and each event's, keyed by event, each with the same shape.
 - **Safety against corruption:** validate every document on read, with a schema. After a successful write, keep the previous good copy under `…:backup`. A document that fails validation falls back to its backup, and the player is told. Settings gets "Export save" and "Import save" (a JSON file), which also helps support and future account migration.
-- **Old events:** keep only what is needed (completions, times, progress) for events that have ended, and prune events older than a limit the owner chooses.
+- **Ended events are kept indefinitely** (owner, 21 November). When a game's document grows past **1,048,576 bytes** (1 MiB, measured as UTF-8 JSON), drop the oldest ended event, and repeat until it fits. Never drop Motherland or a running event. Tell the player when an event is dropped.
+- **Size check:** with a backup copy, two games can reach about 4 MiB, close to a browser's typical 5 MB per site. Measure it, and if the backup risks the quota, keep a smaller backup or none for the largest documents; record the choice.
 - **Migration:** one pass from today's keys (and the legacy ones they came from) into v2 on first load. Keep the old keys for one release for rollback, then remove them. Test it with real saves: the owner's, and fixtures built from every key kind above.
 - **Later accounts:** one document per game maps to one server record per player and game, with `updatedAt` for conflict handling. Nothing server-side now.
 - All reads and writes go through one module; nothing else touches localStorage. Storage that throws (private windows, a full quota) keeps working for the session, as today.
 
-**Ask the owner:** one document per game or one per game and scope (more keys, but corruption stays contained); how long to keep ended events; whether Export and Import belong in this workstream.
+**Ask the owner:** whether Export and Import belong in this workstream.
 
 ---
 
