@@ -264,7 +264,7 @@ The work:
 
 **Collect Cards and Collect Science sources (21 November, built while the owner was away; owner review pending)**
 - These missions show "Where cards come from" or "Where Science comes from" in place of the calculator: each source with what it gives at the player's current rank, and no time or free capsule estimate (owner, 9 November). Upgrade Cards and Spend Science keep the "no calculator" note.
-- `domain/missionSources.ts`: `sourceHubKind` picks the missions (`ResearcherCardsEarnedSinceSubscription`; `ResourcesEarnedSinceSubscription` on science, scientist or darkscience). `hasCalculator` is unchanged, so the capsule's calculator badge and the legacy comparison are too.
+- `domain/missionSources.ts`: `sourceHubKind` picks the missions (`ResearcherCardsEarnedSinceSubscription`; `ResourcesEarnedSinceSubscription` on science, scientist or darkscience). `hasCalculator` is unchanged, so the legacy comparison is too. Their capsules carry the calculator badge as well (owner, 21 November), labelled "Reward and sources" for screen readers.
 - Sources, all from `capsuleRows`, so the numbers match the Capsules tab, Motherland boosts included:
   - The rank's missions still to come, apart from the one on screen, grouped by reward in mission order, with a total. Scripted capsules give their fixed contents (no boosts); science rewards count for science.
   - The next rank-up: the next rank row's reward. Rank rows describe reaching that rank (rank 1 has none, rank 2 gives `sc_r01`).
@@ -349,7 +349,7 @@ npm run build
 
 `npm run golden` recaptures mission traces from `master`. Run it only when balance data changes. If the data has changed, the mission tests fail and tell you to run it. This command goes away in Phase 6.
 
-On 21 November, after the Collect Cards and Science sources, all 1,456 unit tests and all 290 browser tests passed (22 more skip by design at one width; `density.spec.ts:16` failed once and passed on a rerun, as it is known to), and `npm run build` succeeded.
+On 21 November, after the Collect Cards and Science sources, all 1,456 unit tests and all 292 browser tests passed (22 more skip by design at one width; `density.spec.ts:16` failed once and passed on a rerun, as it is known to), and `npm run build` succeeded.
 
 ## Where things are
 

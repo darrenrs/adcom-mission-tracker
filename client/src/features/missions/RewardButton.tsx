@@ -1,6 +1,7 @@
 import { Gift } from 'lucide-react';
 import { hasCalculator, type missionRewardIcon } from '@/domain/missionView';
 import type { BoardMission } from '@/domain/missions';
+import { sourceHubKind } from '@/domain/missionSources';
 import { navigate } from '@/state/navigation';
 import { CalculatorBadge } from './CalculatorBadge';
 
@@ -12,16 +13,21 @@ interface Props {
   className: string;
 }
 
-/** The capsule beside a mission. It opens the mission page, with the calculator when the mission has one. */
+/**
+ * The capsule beside a mission. It opens the mission page, with the calculator when the mission has one, or the list
+ * of card or science sources for Collect Cards and Collect Science. Both get the calculator badge.
+ */
 export function RewardButton({ mission, name, reward, className }: Props) {
   const calculator = hasCalculator(mission);
+  const sources = !calculator && sourceHubKind(mission) !== null;
+  const extra = calculator ? 'calculator' : sources ? 'sources' : null;
 
   return (
     <button
       type="button"
       onClick={() => navigate({ mission: mission.Id })}
-      aria-label={`${calculator ? 'Reward and calculator' : 'Reward'} for ${name}${reward.scripted ? ' (scripted reward)' : ''}`}
-      title={calculator ? 'Open calculator and reward' : 'Open reward'}
+      aria-label={`${extra ? `Reward and ${extra}` : 'Reward'} for ${name}${reward.scripted ? ' (scripted reward)' : ''}`}
+      title={extra ? `Open ${extra} and reward` : 'Open reward'}
       className={className}
     >
       <span className="relative">
@@ -38,7 +44,7 @@ export function RewardButton({ mission, name, reward, className }: Props) {
         ) : (
           <Gift aria-hidden size={24} />
         )}
-        {calculator && <CalculatorBadge />}
+        {extra && <CalculatorBadge />}
       </span>
     </button>
   );

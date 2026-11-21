@@ -85,3 +85,17 @@ test('the source hub never scrolls sideways', async ({ page }) => {
   await expect(page.getByRole('region', { name: 'Where Science comes from' })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
 });
+
+test('Collect Cards and Collect Science capsules carry the calculator badge and open the sources', async ({ page }) => {
+  await page.goto('?title=adcom&mode=evergreen&view=missions&rank=6');
+  const cards = page.getByRole('button', { name: 'Reward and sources for Collect Cards (20)' });
+  const science = page.getByRole('button', { name: 'Reward and sources for Collect Science (125)' });
+  await expect(cards.locator('.lucide-calculator')).toHaveCount(1);
+  await expect(science.locator('.lucide-calculator')).toHaveCount(1);
+  // Upgrade Cards still has neither.
+  await page.goto('?title=adcom&mode=evergreen&view=missions&rank=2');
+  await expect(page.getByRole('button', { name: /^Reward for Upgrade Cards/ }).locator('.lucide-calculator')).toHaveCount(0);
+  await page.goto('?title=adcom&mode=evergreen&view=missions&rank=6');
+  await science.click();
+  await expect(page.getByRole('region', { name: 'Where Science comes from' })).toBeVisible();
+});
