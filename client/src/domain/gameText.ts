@@ -1,6 +1,6 @@
 // Names and descriptions of game objects, ported from the legacy tracker without its HTML.
 // Everything reads from an explicit context, so switching balance or title needs no cache reset.
-// tests/legacy/gameText.test.ts compares the visible text with the legacy functions.
+// Self-contained regression expectations live in tests/regression/.
 
 import { bigNum, upperCaseFirstLetter } from './format';
 import { formatAmount } from './inputSteps';

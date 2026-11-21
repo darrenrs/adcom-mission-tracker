@@ -1,5 +1,5 @@
 // Comrade trades: how many comrades each industry's trades give, from the next trade's cost and the trade
-// researchers. Ported from getTradesTab and the functions around it; tests/legacy/trades.test.ts compares them.
+// Self-contained regression expectations live in tests/regression/.
 
 import { shortBigNum } from './format';
 import { getResourceByIndustry, getValueForResearcherLevel, type GameTextContext } from './gameText';

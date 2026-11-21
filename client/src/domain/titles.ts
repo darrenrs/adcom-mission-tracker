@@ -10,7 +10,7 @@ export interface TitleConfig {
   powers: readonly string[];
   /**
    * Short event names (top-left button and mode menu) for themes whose id reads poorly. Started from
-   * legacy's config files; the owner renamed some on 8 November 2026 (see tests/legacy/harness.ts).
+   * legacy's config files; the owner renamed some on 8 November 2026 (see domain/eventNames.test.ts).
    */
   themeIdTitleOverrides: Record<string, string>;
   /** Themes that share another theme's image folder. */

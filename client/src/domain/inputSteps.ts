@@ -1,4 +1,4 @@
-// What Up and Down do to a number field. tests/legacy/inputSteps.test.ts checks plain presses against legacy.
+// Self-contained regression expectations live in tests/regression/.
 
 import { bigNum, fromBigNum } from './format';
 

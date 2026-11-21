@@ -4,7 +4,7 @@
 import { describe, expect, it } from 'vitest';
 import { advanceLteToRank, createBoard, normalizeAbGroups } from '@/domain/missions';
 import { rankProgress } from '@/domain/missionView';
-import { assetsAvailable, loadBalances, TITLE_KEYS } from '../legacy/harness';
+import { assetsAvailable, loadBalances, TITLE_KEYS } from '../support/liveAssets';
 
 describe.skipIf(!assetsAvailable).each(TITLE_KEYS)('jumping to a rank (%s)', (titleKey) => {
   const balances = Object.entries(loadBalances(titleKey)).filter(([id]) => id !== 'evergreen');

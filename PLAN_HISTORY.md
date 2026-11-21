@@ -1,5 +1,14 @@
 <!-- The plan history for the new tracker. Newest section first: add each new plan as a new top section, below this note. Moved here from ~/.claude/plans/rosy-plotting-flute.md on 21 November 2026 so every agent can read and write it inside the repo. -->
 
+# Public beta A: independent tests (21 November 2026)
+
+1. Run the complete current suite once against legacy; record counts, diagnostics and all accepted differences. Server tests bind localhost, so run them with approved network access as well as Playwright.
+2. Replace the ten comparison files and the projection comparison with small, self-contained regression cases. Retain existing analytic engine and domain tests, and add explicit expectations covering formatting, localization, assets, research, trades, reference values, schedule boundaries and mission views. Do not embed or execute legacy code.
+3. Freeze the Missions and Ranks used by the stored mission traces; replay them without external asset availability or capture/hash-update instructions. Preserve the intentional jump divergence and verify its replacement rule over live balances.
+4. Move live-data loading into a test-only helper with no history dependency. Add live balance invariants for mission identity, ordering, partitions, save/reload and rank progression. Missing live assets must be reported rather than silently weakening the frozen regression suite.
+5. Remove the legacy harness, capture script and package command; update developer comments and the progress log.
+6. Run typecheck, units, build and both browser widths. Copy the working tree to a temporary history-free repository with only this branch, install dependencies, and repeat every check with explicit assets data and PW_PORT=5211. Do not change or restart Docker. Commit A separately.
+
 # Round 7: Game View, mission page rewards, trades, Reference scripted (21 November)
 
 ## Owner's requests and how each is built

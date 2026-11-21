@@ -1,6 +1,6 @@
 // What the mission screens show, as data and without HTML. Ported from renderMissionButton,
 // getRewardIcon, describeScheduleRankReward and the rank popover of the legacy tracker.
-// tests/legacy/missionView.test.ts compares tone, icons and rank labels with the legacy functions.
+// Self-contained regression expectations live in tests/regression/.
 
 import type { AssetResolver } from './assets';
 import { bigNum } from './format';

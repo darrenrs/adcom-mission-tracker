@@ -7,6 +7,14 @@
 
 Start here when picking the work up, then read `PUBLIC_BETA_HANDOFF.md` for the work before the public beta. The plan history is in `PLAN_HISTORY.md` in the repo; the newest section is at the top. `deploy.yml` only deploys `master`.
 
+## Public beta A — test independence (21 November 2026)
+
+- Working branch: `public-beta`, from `new-tracker` at `23a2f8e`; no push or movement of the owner's branches.
+- Final legacy comparison: all 1,456 tests passed. No unexplained differences. Preserved intentional changes: exact decimal amount parsing; shared whole-number formatting; approved event names; trade calculators; rank capsule counts; researcher corner icons; generator rates shown as readable numbers; safe localization/Object-like keys and malformed UTF-8; configurable local image mount paths; invalid/empty schedule handling; jump-to-rank completing only the required missions; analytic online projection versus legacy's undershooting one-second steps; offline Own goals paying generator costs that legacy ignored; propaganda on for new saves. Existing owner-confirmed capsule rounding and Supreme odds remain covered by their domain tests.
+- Removed ten legacy comparison files, their VM/git-show harness, the additional projection comparison against legacy, capture script and `golden` package command. Millions of generated comparisons are replaced by 78 explicit regression cases plus live-balance mission rules, retaining analytic engine tests, owner-confirmed domain cases and all 436 frozen mission traces. Total unit tests: 1,456 → 869. Frozen Missions/Ranks are committed in `tests/fixtures/mission-balances.json`; asset updates cannot change their expectations. Live checks use `tests/support/liveAssets.ts` and require both titles' assets.
+- Verified typecheck, units, production build and full Playwright. A temporary repository in `/private/tmp` with no commits, no `master`, no legacy root `public/`, a real `npm ci`, explicit assets path and its own Vite server passed 869 units and 304 browser tests (22 width-specific skips). Server reuse was explicitly disabled for that proof. The original checkout's known density popover flake passed when rerun alone at both widths; the isolated full suite passed without a rerun.
+- Judgement call: retained captured trace hashes and frozen inputs as historical regression evidence, with no recapture step. Retained analytic projection checks because the Planner can reuse the projection helper.
+
 ## Next step
 
 1. **Public beta scope (owner, 21 November):** Phase 6, an admin page redesign (data updating only, Discord sign-in), RevRush integration, Production → Custom Objective and a power-user Planner in the calculator's Options (three tiers kept apart), documentation and help (owner writes the text), documented timing logic with remembered inputs (no Import Counts button), a list of calculation scenarios, and a rebuilt local save system (owner, 21 November). `PUBLIC_BETA_HANDOFF.md` has each one's current state, plan, owner questions and done criteria. The Collect Cards and Science sources and round 7 are built.
@@ -42,7 +50,7 @@ Start here when picking the work up, then read `PUBLIC_BETA_HANDOFF.md` for the 
 | 3c. Leaderboard brief | Leaderboard tab, Schedule and All Events pickers, Game View, Production, Trades and calculator polish | Built. Owner review pending |
 | 4. Parity | Reference tab, balance information, remove legacy `public/` files (the Docker build is done) | Not started. Owner review afterwards |
 | 5. PDF features | See the list under Phase 5 | Not started. Each group reviewed separately |
-| 6. Test independence | Remove every test's dependency on legacy code | Not started. Must finish before any merge to `master` |
+| 6. Test independence | Independent regression fixtures and live balance rules | Done on `public-beta` (21 November) |
 
 ### Phase 4 scope
 
@@ -365,9 +373,9 @@ npm run test:e2e
 npm run build
 ```
 
-`npm run golden` recaptures mission traces from `master`. Run it only when balance data changes. If the data has changed, the mission tests fail and tell you to run it. This command goes away in Phase 6.
+Mission traces use committed Missions/Ranks fixtures. There is no capture command or dependency on a historical branch. Live balance rule checks require `ADCOM_ASSETS_DATA` when the sibling data folder is unavailable.
 
-On 21 November, after round 7, all 1,456 unit tests and all 304 browser tests passed (22 more skip by design at one width), and `npm run build` succeeded.
+On 21 November, after public beta A, all 869 unit tests and all 304 browser tests passed (22 more skip by design at one width); typecheck and production build passed, including in a history-free copy.
 
 ## Where things are
 
@@ -380,7 +388,7 @@ On 21 November, after round 7, all 1,456 unit tests and all 304 browser tests pa
 | `client/src/features/` | Screens: game, missions, mission, calculator, production, leaderboard, schedule, settings, shell |
 | `server/leaderboard/` | The leaderboard proxy: rate-limited client, parsing, cached routes |
 | `tests/golden/` | Mission traces captured from legacy code |
-| `tests/legacy/` | Comparisons against the real legacy functions on `master`. Temporary, removed in Phase 6 |
+| `tests/regression/` and `tests/support/` | Independent expectations and live balance rule checks |
 | `tests/e2e/` | Playwright tests at phone and desktop widths |
 
 **Reference material outside this repo:**

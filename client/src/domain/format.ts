@@ -1,4 +1,4 @@
-// Number and time text, ported from the legacy tracker. tests/legacy/format.test.ts runs both
+// Self-contained regression expectations live in tests/regression/.
 // versions side by side, so keep the output identical, quirks included.
 
 type Locale = string | undefined;

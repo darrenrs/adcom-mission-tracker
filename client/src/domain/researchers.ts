@@ -1,6 +1,6 @@
 // Researchers and generators as the calculator and Production page show them, as data and without HTML.
 // Ported from sortResearchers, getResearchersByIndustry, getResearcherCard, describeGenerator and friends;
-// tests/legacy/researchers.test.ts compares them with the legacy functions.
+// Self-contained regression expectations live in tests/regression/.
 
 import type { AssetResolver } from './assets';
 import { bigNum, getEta, shortBigNum } from './format';

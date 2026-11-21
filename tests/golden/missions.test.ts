@@ -40,10 +40,6 @@ interface Fixture {
   traces: Trace[];
 }
 
-const ROOT = path.resolve(import.meta.dirname, '../..');
-const ASSETS = process.env.ADCOM_ASSETS_DATA ?? path.resolve(ROOT, '../adcom-assets/data');
-const TITLE_IDS: Record<string, string> = { adcom: '6bf5', ages: 'dc4bb' };
-
 const fixture = JSON.parse(fs.readFileSync(path.join(import.meta.dirname, 'mission-traces.json'), 'utf8')) as Fixture;
 // The traces were captured from legacy code, which calls the modes main and event.
 for (const trace of fixture.traces) {
@@ -51,13 +47,11 @@ for (const trace of fixture.traces) {
 }
 const hash = (value: unknown) => createHash('sha1').update(JSON.stringify(value)).digest('hex').slice(0, 12);
 
+const frozenBalances = JSON.parse(fs.readFileSync(path.join(import.meta.dirname, '../fixtures/mission-balances.json'), 'utf8')) as Record<string, Balance>;
 function loadBalance(title: string, balanceId: string): Balance {
-  const titleDir = path.join(ASSETS, TITLE_IDS[title] as string);
-  const manifest = JSON.parse(fs.readFileSync(path.join(titleDir, 'balance_manifest.json'), 'utf8')) as {
-    balances: { balanceId: string; assetBalanceId: string }[];
-  };
-  const entry = manifest.balances.find((b) => b.balanceId === balanceId);
-  return JSON.parse(fs.readFileSync(path.join(titleDir, entry?.assetBalanceId as string, 'balance.json'), 'utf8')) as Balance;
+  const balance = frozenBalances[`${title}:${balanceId}`];
+  if (!balance) throw new Error(`Missing frozen balance ${title}:${balanceId}`);
+  return balance;
 }
 
 function snapshot(board: MissionBoard, save: string | null): Snapshot {
@@ -113,22 +107,20 @@ function replay(trace: Trace, balance: Balance): void {
   }
 }
 
-const hasAssets = fs.existsSync(ASSETS);
-
-describe.skipIf(!hasAssets)('mission order matches the legacy tracker', () => {
+describe('frozen mission transition regressions', () => {
   for (const trace of fixture.traces) {
     it(`${trace.title} ${trace.mode} ${trace.balanceId} rank ${trace.rank} seed ${trace.seed}`, () => {
       const balance = loadBalance(trace.title, trace.balanceId);
       const current = hash([balance.Missions, balance.Ranks]);
       if (current !== fixture.balances[`${trace.title}:${trace.balanceId}`]) {
-        throw new Error(`Balance data changed since capture. Run "npm run golden" on the matching master.`);
+        throw new Error(`Frozen mission fixture changed: ${trace.title}:${trace.balanceId}. Review the inputs and expected trace together.`);
       }
       replay(trace, balance);
     });
   }
 });
 
-describe.skipIf(!hasAssets)('completing everything before a future mission', () => {
+describe('completing everything before a future mission', () => {
   const lteTraces = fixture.traces.filter((trace) => trace.mode === 'lte' && trace.seed === 1);
   const evergreenRanks = fixture.traces.filter((trace) => trace.title === 'adcom' && trace.mode === 'evergreen' && trace.rank % 25 === 0);
 

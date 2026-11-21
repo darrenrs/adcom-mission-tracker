@@ -1,6 +1,6 @@
 // Where each game image lives. The legacy page wrote `img/<title>/...` paths into its HTML and rewrote them
 // in the browser afterwards (resolveAssetPathByLegacyPath and the DOM observer). Here one resolver does that
-// up front. tests/legacy/assets.test.ts compares it with the real legacy function on every path the page uses.
+// Self-contained regression expectations live in tests/regression/.
 
 import type { Experiment, TrackerMode } from './types';
 

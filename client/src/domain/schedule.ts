@@ -1,4 +1,4 @@
-// Event schedule maths, ported from public/mission-tracker.js. tests/legacy/schedule.test.ts runs both
+// Self-contained regression expectations live in tests/regression/.
 // versions over the real schedules and compares every result.
 
 import { upperCaseFirstLetter } from './format';
