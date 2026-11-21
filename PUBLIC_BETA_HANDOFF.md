@@ -29,13 +29,13 @@ The owner named what must be done before a **public beta**: the workstreams belo
 | | Workstream | Needs from the owner first | Depends on |
 |---|---|---|---|
 | A | Phase 6: test independence | Nothing | — |
-| B | Admin page redesign | The Discord application's id and secret in `.env`; the fate of `/api/import` | — |
+| B | Admin page redesign | The Discord application's id and secret in `.env` | — |
 | C | RevRush integration | Which premium effects to model (fixtures are allowed, without URLs or tokens) | — |
 | D | Custom Objective, and the Planner | Nothing to start | F, H, and C for RevRush windows |
 | E | Documentation and help | Nothing: the owner writes all help text, so build the page with placeholders | Any time |
 | F | Timing logic and saved inputs | Nothing to start (the simplest automatic recalculation is agreed) | H |
 | G | Calculation scenarios | The in-game values, later | Feeds D and A |
-| H | Save system rebuild | Whether Export and Import belong here | Before F and D save anything new |
+| H | Save system rebuild | Nothing to start | Before F and D save anything new |
 
 **Suggested order:** A and B can run in parallel from the start (separate sessions, separate files). Then H, then F, then C, then D. G (the scenario list) can be drafted any time; E's page and placeholders can come at any point, and the owner fills them in.
 
@@ -80,7 +80,7 @@ The owner named what must be done before a **public beta**: the workstreams belo
 - Rate-limit sign-in attempts and the update route.
 - Same features as today, done well: each title's version and last update; the update form; a clear running, timed-out ("still running in the background") and failed state; refreshing the status afterwards.
 
-**Ask the owner:** whether `/api/import` is still needed (if not, remove it; if so, protect it).
+**`/api/import` is deprecated (owner, 21 November):** the tracker has been on idlegametools.com for a year, so the old-site move it served is over. Remove the route along with the save migration in H (it writes old-format keys, which H leaves no trace of), and note it in the progress file. That also closes its open security issue.
 
 **Done:** without a session, the page shows only sign-in and both admin routes answer 401. With one, an update goes through. Browser tests with the sign-in and the asset server's update call stubbed. The README's `.env` table lists every new variable.
 
@@ -277,14 +277,19 @@ Once values arrive, each filled entry becomes a unit test with its own inputs an
 - A handful of keys, each a JSON document with a `schemaVersion` and an `updatedAt`:
   - `adcom-mission-tracker:v2:settings`: theme, help card, PlayerId, last game, list visibility.
   - `adcom-mission-tracker:v2:<game>`: **one document per game holding Motherland and every event together** (owner, 21 November). Motherland's state (rank, completions and times, counts, researcher levels, trades, mission progress, ETAs, calculator options, plans) and each event's, keyed by event, each with the same shape.
-- **Safety against corruption:** validate every document on read, with a schema. After a successful write, keep the previous good copy under `…:backup`. A document that fails validation falls back to its backup, and the player is told. Settings gets "Export save" and "Import save" (a JSON file), which also helps support and future account migration.
+- **Safety against corruption:** validate every document on read, with a schema. After a successful write, keep the previous good copy under `…:backup`. A document that fails validation falls back to its backup, and the player is told.
+- **Export and Import are offered** (owner, 21 November): Settings gets "Export save" (downloads a JSON file of every document) and "Import save" (validates the file, shows what it holds, and replaces the current saves only after the player confirms). It also helps support and future account migration.
 - **Ended events are kept indefinitely** (owner, 21 November). When a game's document grows past **1,048,576 bytes** (1 MiB, measured as UTF-8 JSON), drop the oldest ended event, and repeat until it fits. Never drop Motherland or a running event. Tell the player when an event is dropped.
 - **Size check:** with a backup copy, two games can reach about 4 MiB, close to a browser's typical 5 MB per site. Measure it, and if the backup risks the quota, keep a smaller backup or none for the largest documents; record the choice.
-- **Migration:** one pass from today's keys (and the legacy ones they came from) into v2 on first load. Keep the old keys for one release for rollback, then remove them. Test it with real saves: the owner's, and fixtures built from every key kind above.
+- **Migration (owner, 21 November): carry the data over and leave zero old keys.** On first load, an internal one-time process reads today's keys and the legacy unprefixed ones they came from, builds the v2 documents, writes them, reads them back and validates them, and only then deletes **every** old key. No rollback copies. Only the data survives.
+  - If anything fails before the read-back passes, delete nothing, keep using the old keys this session, and try again on the next load. Never leave a half-migrated state.
+  - Afterwards, remove the old-key code: `migrateLegacyKeys`, the legacy key patterns in `storage.ts`, and the old-key handling in Reset All, keeping only what the migration itself needs.
+  - **Timing on the live domain:** the legacy tracker on `master` uses the unprefixed keys on idlegametools.com. Deleting them there is right once the new tracker replaces it, but not while players can still open the old one on the same site. The beta runs on its own domain, so it can migrate freely. Ask the owner before the migration first runs on idlegametools.com.
+  - Test it with real saves (the owner's) and fixtures built from every key kind above, including a failure part-way through.
 - **Later accounts:** one document per game maps to one server record per player and game, with `updatedAt` for conflict handling. Nothing server-side now.
 - All reads and writes go through one module; nothing else touches localStorage. Storage that throws (private windows, a full quota) keeps working for the session, as today.
 
-**Ask the owner:** whether Export and Import belong in this workstream.
+**Settled (owner, 21 November):** one document per game, Motherland and events together; ended events kept until the 1 MiB trim; Export and Import offered; the migration leaves zero old keys.
 
 ---
 
