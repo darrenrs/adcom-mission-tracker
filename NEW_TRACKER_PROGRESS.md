@@ -5,7 +5,7 @@
 **Beta:** https://azimuth.idlegametools.com/adcom-mission-tracker/, run from a separate VPS folder (see Beta deployment). The live tracker on `master` is untouched.
 **Last updated:** 8 November 2026.
 
-Start here when picking the work up, then read `PUBLIC_BETA_HANDOFF.md` for the work before the public beta. The plan history is in `~/.claude/plans/rosy-plotting-flute.md`; the newest section is at the top. `deploy.yml` only deploys `master`.
+Start here when picking the work up, then read `PUBLIC_BETA_HANDOFF.md` for the work before the public beta. The plan history is in `PLAN_HISTORY.md` in the repo; the newest section is at the top. `deploy.yml` only deploys `master`.
 
 ## Next step
 
@@ -384,7 +384,7 @@ On 21 November, after round 7, all 1,456 unit tests and all 304 browser tests pa
 | `tests/e2e/` | Playwright tests at phone and desktop widths |
 
 **Reference material outside this repo:**
-- Approved plan: `~/.claude/plans/rosy-plotting-flute.md`
+- Plan history: `PLAN_HISTORY.md` in this repo (moved from `~/.claude/plans/rosy-plotting-flute.md` on 21 November)
 - Production Mechanics Spec: https://claude.ai/code/artifact/09d4e364-bd15-4157-9023-d22ba02e4897
 - Future Plan PDF: `~/Downloads/Mission Tracker Future Plan.pdf`
 - 2022 survey: `~/Downloads/Mission Tracker Survey (Responses).xlsx`

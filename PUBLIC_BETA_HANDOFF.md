@@ -8,9 +8,9 @@ The owner named what must be done before a **public beta**: the workstreams belo
 
 ## Before you start
 
-1. Read `NEW_TRACKER_PROGRESS.md` first: status, ground rules, every decision from the owner's reviews, and where things are. The plan history is in `~/.claude/plans/rosy-plotting-flute.md`, newest section at the top.
+1. Read `NEW_TRACKER_PROGRESS.md` first: status, ground rules, every decision from the owner's reviews, and where things are. The plan history is in `PLAN_HISTORY.md` in the repo root, newest section at the top.
 2. **Ground rules** (from the owner; the progress file has the full list):
-   - Plan before code. Write each workstream's detailed plan as a new top section of the plan file and get the owner's answers to its questions before building.
+   - Plan before code. Write each workstream's detailed plan as a new top section of `PLAN_HISTORY.md` and get the owner's answers to its questions before building.
    - Ask before pushing, and before fast-forwarding `new-tracker`. Never touch `master`.
    - Don't reopen React and Vite. No new modals; details go in small anchored popovers.
    - Every storage key starts with `adcom-mission-tracker:`.
