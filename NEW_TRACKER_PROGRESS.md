@@ -9,7 +9,7 @@ Start here when picking the work up, then read `PUBLIC_BETA_HANDOFF.md` for the 
 
 ## Next step
 
-1. **Public beta scope (owner, 21 November):** Phase 6, an admin page redesign (data updating only), RevRush integration, a segmented offline calculator, documentation and help, and documented timing logic with practical Import Counts. `PUBLIC_BETA_HANDOFF.md` has each one's current state, plan, owner questions and done criteria. The Collect Cards and Science sources and round 7 are built.
+1. **Public beta scope (owner, 21 November):** Phase 6, an admin page redesign (data updating only), RevRush integration, a segmented offline calculator, documentation and help (owner writes the text), documented timing logic with remembered inputs (no Import Counts button), and a list of calculation scenarios. `PUBLIC_BETA_HANDOFF.md` has each one's current state, plan, owner questions and done criteria. The Collect Cards and Science sources and round 7 are built.
 2. The beta runs `df45d2a` (redeployed 9 November, leaderboard checked by the owner). Ask before pushing again.
 3. Answered 9 November: Collect Cards and Science become a hub of sources; Upgrade Cards and Spend Science get no calculator; packs and keyboard shortcuts are dropped.
 4. More owner feedback is expected. Plan each batch before coding.
