@@ -1,3 +1,4 @@
+import { adminStub } from './scripts/admin-stub.ts';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import tailwindcss from '@tailwindcss/vite';
@@ -38,12 +39,13 @@ export default defineConfig(() => {
   return {
     root: 'client',
     base: './',
-    plugins: [react(), tailwindcss(), ...(stubLeaderboard ? [leaderboardStub()] : [])],
+    plugins: [react(), tailwindcss(), ...(stubLeaderboard ? [leaderboardStub()] : []), ...(process.env.ADMIN_STUB === '1' ? [adminStub()] : [])],
     resolve: {
       alias: { '@': path.resolve(import.meta.dirname, 'client/src') }
     },
     build: {
       outDir: '../dist',
+      rolldownOptions: { input: { main: path.resolve(import.meta.dirname, 'client/index.html'), admin: path.resolve(import.meta.dirname, 'client/admin.html') } },
       emptyOutDir: true
     },
     server: {

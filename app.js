@@ -1,6 +1,7 @@
 import express from 'express';
 import 'dotenv/config';
 import { registerLeaderboardRoutes } from './server/leaderboard/routes.js';
+import { registerAdminRoutes } from './server/admin/routes.js';
 import { fetchPalettes } from './server/palettes.js';
 
 const app = express();
@@ -10,7 +11,7 @@ app.use(express.urlencoded({
   limit: '5mb'
 }));
 app.use(express.json());
-// The React app, built by `npm run build`. The admin page is copied in from client/public.
+// The React app, built by `npm run build`. The admin page has its own entry and bundle.
 app.use(
   express.static('dist', {
     extensions: ['html']
@@ -67,14 +68,6 @@ const assetPublicBaseForTitle = (titleId) => {
   return fallback || '';
 };
 
-const assetUpdateUrl = () => {
-  if (!ASSET_SERVER) {
-    return null;
-  }
-
-  return `${stripTrailingSlashes(ASSET_SERVER)}/update`;
-};
-
 const mapBalanceIdForAsset = (balanceId) => {
   if (!balanceId) {
     return balanceId;
@@ -107,47 +100,6 @@ const fetchText = async (url) => {
   }
 
   return response.text();
-};
-
-const getAssetServerStatusByTitle = async () => {
-  const emptyStatus = {};
-  for (const titleId of getAllowedTitleIds()) {
-    emptyStatus[titleId] = {
-      dataVersion: 'Unknown',
-      jobCompleteAt: 'Unknown'
-    };
-  }
-
-  if (!ASSET_SERVER) {
-    return emptyStatus;
-  }
-
-  try {
-    const statusUrl = stripTrailingSlashes(ASSET_SERVER);
-    const response = await fetch(statusUrl);
-    if (!response.ok) {
-      return emptyStatus;
-    }
-
-    const statusJson = await response.json();
-    if (!statusJson || !statusJson.titles) {
-      return emptyStatus;
-    }
-
-    for (const titleId of Object.keys(emptyStatus)) {
-      const titleStatus = statusJson.titles[titleId];
-      if (titleStatus) {
-        emptyStatus[titleId] = {
-          dataVersion: titleStatus.dataVersion || 'Unknown',
-          jobCompleteAt: titleStatus.jobCompleteAt || 'Unknown'
-        };
-      }
-    }
-  } catch (error) {
-    console.error(`Failed to load asset status. ${error}`);
-  }
-
-  return emptyStatus;
 };
 
 app.get('/js/runtime-config.js', async (req, res) => {
@@ -296,59 +248,7 @@ app.get('/api/data/:title', async (req, res) => {
   }
 });
 
-app.get('/api/admin/status', async (req, res) => {
-  if (!PLAYFAB_TITLE_ID_ADCOM || !PLAYFAB_TITLE_ID_AGES) {
-    return res.sendStatus(500);
-  }
-
-  const statusByTitle = await getAssetServerStatusByTitle();
-  res.status(200).json(statusByTitle);
-});
-
-app.post('/api/admin/data-file', async (req, res) => {
-  if (!PLAYFAB_TITLE_ID_ADCOM || !PLAYFAB_TITLE_ID_AGES) {
-    return res.sendStatus(500);
-  }
-
-  const body = req.body || {};
-  if (!body.title || !isTitleAllowed(body.title) || !body.version || !body.password) {
-    return res.status(400).json({ message: 'Invalid parameters' });
-  }
-
-  const updateUrl = assetUpdateUrl();
-  if (!updateUrl) {
-    return res.status(500).json({ message: 'Asset update URL is not configured.' });
-  }
-
-  try {
-    const proxyResponse = await fetch(updateUrl, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json'
-      },
-      body: JSON.stringify({
-        titleId: body.title,
-        dataVersion: body.version,
-        password: body.password,
-        allowDowngrade: Boolean(body.allowDowngrade)
-      })
-    });
-
-    const responseText = await proxyResponse.text();
-    if (!responseText) {
-      return res.sendStatus(proxyResponse.status);
-    }
-
-    try {
-      return res.status(proxyResponse.status).json(JSON.parse(responseText));
-    } catch (error) {
-      return res.status(proxyResponse.status).send(responseText);
-    }
-  } catch (error) {
-    console.error(`Failed to proxy update request to asset server. ${error}`);
-    return res.status(502).json({ message: 'Internal server error. Please see logs for details.' });
-  }
-});
+registerAdminRoutes(app);
 
 app.get('/api/build', async (req, res) => {
   const buildId = process.env.COMMIT_HASH || 'BUILD UNKNOWN';

@@ -1,0 +1,68 @@
+// @ts-nocheck -- plain ESM server handlers are tested over real HTTP with fake upstreams.
+import express from 'express';
+import { afterEach, expect, it, vi } from 'vitest';
+import { registerAdminRoutes } from '../../server/admin/routes.js';
+const env={DISCORD_CLIENT_ID:'test-id',DISCORD_CLIENT_SECRET:'test-secret',DISCORD_REDIRECT_URI:'http://localhost/api/admin/auth/callback',ADMIN_DISCORD_IDS:'123456789',ADMIN_SESSION_SECRET:'s'.repeat(48),PLAYFAB_TITLE_ID_ADCOM:'6bf5',PLAYFAB_TITLE_ID_AGES:'dc4bb',ASSET_SERVER:'https://assets.invalid'};
+const servers=[];
+afterEach(()=>{while(servers.length)servers.pop().close();});
+const response=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:{'Content-Type':'application/json'}});
+async function setup({overrides={},user='123456789',clock=()=>1000,upstream}={}){
+ const fetchImpl=vi.fn(upstream|| (async url=>url.includes('/token')?response({access_token:'access-test'}):url.includes('/@me')?response({id:user}):url.endsWith('/update')?response({ok:true}):response({titles:{'6bf5':{dataVersion:'6.59',jobCompleteAt:'2026-11-21T12:00:00Z'}}})));
+ const app=express();app.use(express.json());registerAdminRoutes(app,{env:{...env,...overrides},fetchImpl,now:clock});
+ const server=await new Promise(resolve=>{const s=app.listen(0,'127.0.0.1',()=>resolve(s));});servers.push(server);
+ const get=(path,options={})=>fetch(`http://127.0.0.1:${server.address().port}/api/admin${path}`,{redirect:'manual',...options});
+ const begin=async()=>{const r=await get('/auth/start');return {cookie:r.headers.getSetCookie()[0].split(';')[0],state:new URL(r.headers.get('location')).searchParams.get('state'),r};};
+ const login=async()=>{const b=await begin();const r=await get(`/auth/callback?code=code&state=${b.state}`,{headers:{Cookie:b.cookie}});const cookie=r.headers.getSetCookie().find(c=>c.startsWith('adcom_admin=')).split(';')[0];const s=await get('/session',{headers:{Cookie:cookie}});return {cookie,csrf:(await s.json()).csrf,r};};
+ return {get,begin,login,fetchImpl};
+}
+it('protects both routes and exposes no controls when signed out',async()=>{
+ const {get,fetchImpl}=await setup();expect(await (await get('/session')).json()).toEqual({authenticated:false,configured:true});expect((await get('/status')).status).toBe(401);expect((await get('/data-file',{method:'POST',body:'{}',headers:{'Content-Type':'application/json'}})).status).toBe(401);expect(fetchImpl).not.toHaveBeenCalled();
+});
+it('fails closed without complete credentials or a strong signing secret',async()=>{
+ for(const overrides of [{DISCORD_CLIENT_SECRET:''},{ADMIN_SESSION_SECRET:'short'},{ADMIN_DISCORD_IDS:''}]){const {get}=await setup({overrides});expect((await get('/auth/start')).status).toBe(503);expect((await get('/status')).status).toBe(401);}
+});
+it('requests identify only and sets a signed httpOnly, short-lived state cookie',async()=>{
+ const {begin}=await setup();const {r}=await begin();const u=new URL(r.headers.get('location'));expect(u.searchParams.get('scope')).toBe('identify');expect(u.searchParams.get('response_type')).toBe('code');expect(r.headers.get('set-cookie')).toMatch(/HttpOnly; SameSite=Lax; Max-Age=600/);
+});
+it('rejects state mismatch, missing cookie and reused state without contacting Discord',async()=>{
+ const {begin,get,fetchImpl}=await setup();const b=await begin();expect((await get(`/auth/callback?code=c&state=wrong`,{headers:{Cookie:b.cookie}})).status).toBe(400);expect((await get(`/auth/callback?code=c&state=${b.state}`)).status).toBe(400);expect((await get(`/auth/callback?code=c&state=${b.state}`,{headers:{Cookie:b.cookie}})).status).toBe(400);expect(fetchImpl).not.toHaveBeenCalled();
+});
+it('checks the Discord allowlist',async()=>{
+ const {begin,get}=await setup({user:'999999999'});const b=await begin();expect((await get(`/auth/callback?code=c&state=${b.state}`,{headers:{Cookie:b.cookie}})).status).toBe(403);
+});
+it('creates a one-hour session, checks CSRF, and forwards the update payload',async()=>{
+ const {get,login,fetchImpl}=await setup();const {cookie,csrf,r}=await login();expect(r.headers.get('set-cookie')).toContain('Max-Age=3600');expect(r.status).toBe(302);
+ expect((await get('/status',{headers:{Cookie:cookie}})).status).toBe(200);
+ const body=JSON.stringify({title:'6bf5',version:'6.59',password:'asset-test',allowDowngrade:false});
+ expect((await get('/data-file',{method:'POST',headers:{Cookie:cookie,'Content-Type':'application/json'},body})).status).toBe(403);
+ expect((await get('/data-file',{method:'POST',headers:{Cookie:cookie,'Content-Type':'application/json','X-Admin-CSRF':csrf},body})).status).toBe(200);
+ const call=fetchImpl.mock.calls.find(([url])=>url.endsWith('/update'));expect(JSON.parse(call[1].body)).toEqual({titleId:'6bf5',dataVersion:'6.59',password:'asset-test',allowDowngrade:false});
+ expect(fetchImpl.mock.calls[0][1].body.get('grant_type')).toBe('authorization_code');
+});
+it('rejects tampered and expired session cookies',async()=>{
+ let now=1000;const {get,login}=await setup({clock:()=>now});const {cookie}=await login();expect((await get('/status',{headers:{Cookie:cookie+'X'}})).status).toBe(401);now+=3600001;expect((await get('/status',{headers:{Cookie:cookie}})).status).toBe(401);
+});
+it('uses Secure cookies on HTTPS and preserves a deployment mount path',async()=>{
+ const {login}=await setup({overrides:{DISCORD_REDIRECT_URI:'https://tracker.invalid/tracker/api/admin/auth/callback'}});const {r}=await login();expect(r.headers.get('set-cookie')).toContain('; Secure');expect(r.headers.get('set-cookie')).toContain('Path=/tracker/');expect(r.headers.get('location')).toBe('/tracker/admin.html');
+});
+it('rate limits sign-in',async()=>{
+ const {get}=await setup();for(let n=0;n<10;n++)expect((await get('/auth/start')).status).toBe(302);expect((await get('/auth/start')).status).toBe(429);
+});
+it.each([504,500,401])('handles update HTTP %s without leaking upstream text',async status=>{
+ const {get,login}=await setup({upstream:async url=>url.includes('/token')?response({access_token:'access-test'}):url.includes('/@me')?response({id:'123456789'}):response({message:'secret upstream details'},status)});const {cookie,csrf}=await login();const r=await get('/data-file',{method:'POST',headers:{Cookie:cookie,'X-Admin-CSRF':csrf,'Content-Type':'application/json'},body:JSON.stringify({title:'6bf5',version:'6.59',password:'x',allowDowngrade:true})});expect(r.status).toBe(status === 401 ? 400 : status);expect(await r.text()).not.toContain('secret upstream');
+});
+it('bounds updates and supports sign-out',async()=>{
+ const {get,login}=await setup();const {cookie,csrf}=await login();const options={method:'POST',headers:{Cookie:cookie,'X-Admin-CSRF':csrf,'Content-Type':'application/json'},body:JSON.stringify({title:'6bf5',version:'6.59',password:'x',allowDowngrade:false})};for(let n=0;n<5;n++)expect((await get('/data-file',options)).status).toBe(200);expect((await get('/data-file',options)).status).toBe(429);expect((await get('/logout',options)).headers.get('set-cookie')).toContain('Max-Age=0');
+});
+it('does not accept unknown title IDs, malformed versions or non-boolean downgrade',async()=>{
+ const {get,login}=await setup();const {cookie,csrf}=await login();for(const change of [{title:'unknown'},{version:'bad'},{allowDowngrade:'false'}])expect((await get('/data-file',{method:'POST',headers:{Cookie:cookie,'X-Admin-CSRF':csrf,'Content-Type':'application/json'},body:JSON.stringify({title:'6bf5',version:'6.59',password:'x',allowDowngrade:false,...change})})).status).toBe(400);
+});
+it('returns a safe timeout when the update request exceeds its deadline',async()=>{
+ const {get,login}=await setup({upstream:async url=>url.includes('/token')?response({access_token:'test'}):url.includes('/@me')?response({id:'123456789'}):Promise.reject(Object.assign(new Error('private endpoint'),{name:'TimeoutError'}))});const {cookie,csrf}=await login();const r=await get('/data-file',{method:'POST',headers:{Cookie:cookie,'X-Admin-CSRF':csrf,'Content-Type':'application/json'},body:JSON.stringify({title:'6bf5',version:'6.59',password:'x',allowDowngrade:false})});expect(r.status).toBe(504);expect(await r.text()).not.toContain('private endpoint');
+});
+it('rejects an expired OAuth state and a wrong issuer',async()=>{
+ let now=1000;const {begin,get,fetchImpl}=await setup({clock:()=>now});let b=await begin();now+=600001;expect((await get(`/auth/callback?code=c&state=${b.state}`,{headers:{Cookie:b.cookie}})).status).toBe(400);b=await begin();expect((await get(`/auth/callback?code=c&state=${b.state}&iss=unexpected`,{headers:{Cookie:b.cookie}})).status).toBe(400);expect(fetchImpl).not.toHaveBeenCalled();
+});
+it('does not leak Discord failure details',async()=>{
+ const {begin,get}=await setup({upstream:async()=>{throw new Error('private token');}});const b=await begin();const r=await get(`/auth/callback?code=c&state=${b.state}`,{headers:{Cookie:b.cookie}});expect(r.status).toBe(502);expect(await r.text()).not.toContain('private token');
+});

@@ -7,6 +7,19 @@
 
 Start here when picking the work up, then read `PUBLIC_BETA_HANDOFF.md` for the work before the public beta. The plan history is in `PLAN_HISTORY.md` in the repo; the newest section is at the top. `deploy.yml` only deploys `master`.
 
+## Public beta B — private data administration (21 November 2026)
+
+- A separate Vite/React `admin.html` entry replaces the copied Bootstrap page and legacy CSS. It shares tracker fonts/tokens, shows only sign-in before authentication, then each game's version/last update, update form, refresh and sign-out. Running, failed and background-timeout states are inline. Asset passwords are cleared after a request and never saved.
+- `server/admin/routes.js` implements Discord authorization-code sign-in (`identify` only), a signed httpOnly one-use state cookie, signed one-hour admin sessions, allowlist enforcement on every protected request, session-bound CSRF for writes, bounded upstream requests and separate sign-in/update rate limits. Cookies are Secure for HTTPS and retain deployment mount paths. Upstream errors/credentials are not returned or logged. There is no production stub-login switch.
+- `ADMIN_STUB=1` is Vite-only in Playwright. Seventeen direct handler tests cover authorization, OAuth state replay/mismatch/expiry, allowlist, signed-cookie tampering/expiry, CSRF, rate limits, update forwarding/failures/timeouts and safe errors. Four browser scenarios run at both widths; phone/desktop screenshots were visually inspected.
+- Typecheck, production build, 886 units and the full 312 browser tests passed (22 width-specific skips), verified from a copy containing exactly the staged commit. Fixed two preexisting geometry-test races by waiting for dynamically loaded banner image dimensions/font metrics before taking measurements; assertions remain unchanged. One separate leaderboard loading timeout passed on rerun, and the final full run passed.
+- Judgement calls: session lifetime is one hour; OAuth state lifetime ten minutes; sign-in is limited to ten requests per fifteen minutes and updates to five per minute. Rate limits use the socket peer, preventing forged forwarded-IP headers from bypassing them. Version strings are identifiers; the asset server's password remains an update input in addition to Discord authorization.
+- The README lists all five new admin variables. `/api/import` is intentionally removed in H, the next workstream. No Docker container has been rebuilt or restarted.
+
+## Blocked, waiting on the owner
+
+- **B, live sign-in only:** provide `DISCORD_CLIENT_ID`, `DISCORD_CLIENT_SECRET`, `DISCORD_REDIRECT_URI`, `ADMIN_DISCORD_IDS` and `ADMIN_SESSION_SECRET` in the private environment. Register the exact OAuth callback URI for each local/beta/production deployment. The signing secret needs at least 32 random characters. All are missing locally. The implementation and stubbed checks are complete; no credentials need to be sent in chat.
+
 ## Public beta A — test independence (21 November 2026)
 
 - Working branch: `public-beta`, from `new-tracker` at `23a2f8e`; no push or movement of the owner's branches.
@@ -375,7 +388,7 @@ npm run build
 
 Mission traces use committed Missions/Ranks fixtures. There is no capture command or dependency on a historical branch. Live balance rule checks require `ADCOM_ASSETS_DATA` when the sibling data folder is unavailable.
 
-On 21 November, after public beta A, all 869 unit tests and all 304 browser tests passed (22 more skip by design at one width); typecheck and production build passed, including in a history-free copy.
+On 21 November, after public beta B, all 886 unit tests and all 312 browser tests passed (22 more skip by design at one width); typecheck and production build passed. A separately proved the history-free copy (869 units / 304 browser tests).
 
 ## Where things are
 

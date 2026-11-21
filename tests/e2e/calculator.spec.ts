@@ -177,6 +177,8 @@ test('comrades per second is read-only text that follows Trades', async ({ page 
   await expect(calc.getByRole('textbox', { name: /per second/ })).toHaveCount(0);
   const shown = calc.getByTestId('comrades-per-second');
   await expect(shown).toHaveText('1');
+  await page.evaluate(() => document.fonts.ready);
+  await page.getByTestId('page-banner').locator('img').evaluateAll(images => Promise.all(images.map(image => (image as HTMLImageElement).decode().catch(() => undefined))));
   const number = (await shown.boundingBox())!;
   const words = (await calc.getByText('Comrade per second', { exact: true }).boundingBox())!;
   expect(number.x).toBeLessThan(words.x);

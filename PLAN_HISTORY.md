@@ -1,5 +1,14 @@
 <!-- The plan history for the new tracker. Newest section first: add each new plan as a new top section, below this note. Moved here from ~/.claude/plans/rosy-plotting-flute.md on 21 November 2026 so every agent can read and write it inside the repo. -->
 
+# Public beta B: private data administration (21 November 2026)
+
+1. Replace the copied Bootstrap page with a separate React/Vite admin entry, shared fonts/tokens, an unauthenticated sign-in screen, and an authenticated status/update page. Keep admin code outside the public application's import graph. No modal.
+2. Add server/admin with one requireAdmin middleware for status and updates. Use Discord authorization-code OAuth (identify only), a one-use state nonce bound to a signed httpOnly cookie, a signed one-hour session, an allowlist checked on every request, and CSRF protection for writes. No tokens persist in the browser or logs.
+3. Configuration names: DISCORD_CLIENT_ID, DISCORD_CLIENT_SECRET, DISCORD_REDIRECT_URI, ADMIN_DISCORD_IDS (comma-separated Discord user IDs), ADMIN_SESSION_SECRET (at least 32 characters). The callback is /api/admin/auth/callback beneath the site's mount path; the exact registered URI is configured per deployment. All five are missing locally; that blocks live sign-in only.
+4. Rate-limit OAuth and updates separately. Use bounded upstream requests and generic errors. Preserve title/version/password/allow-downgrade updating; show working, background-timeout and failure states, and refresh status afterwards. The asset password remains an input for the asset server, separate from Discord authorization.
+5. Add ADMIN_STUB only in the Vite test configuration. Exercise the real Express handlers with an injected OAuth/upstream provider: unauthorized routes, state mismatch/replay, non-admin, cookie tampering/expiry, CSRF, rate limits, update success/failure/timeout and safe errors. Browser tests cover signed-out and signed-in screens, updates, logout, and responsive widths. Document new environment entries now; E will rewrite the complete README.
+6. Remove /api/import with H as requested. Run all four checks and inspect phone/desktop admin screenshots. Commit B separately; do not rebuild Docker or enable a fake OAuth provider on the real Express server.
+
 # Public beta A: independent tests (21 November 2026)
 
 1. Run the complete current suite once against legacy; record counts, diagnostics and all accepted differences. Server tests bind localhost, so run them with approved network access as well as Playwright.

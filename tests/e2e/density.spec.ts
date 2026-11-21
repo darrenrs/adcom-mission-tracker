@@ -15,6 +15,10 @@ test.describe('desktop density', () => {
 
 test('the rank controls open in a popover without moving the page', async ({ page }) => {
   await page.goto('?title=adcom&mode=evergreen&rank=5');
+  // Measure the loaded page, after font metrics settle, rather than the initial loading screen.
+  await expect(page.getByRole('button', { name: /^Rank 5, / })).toBeVisible();
+  await page.evaluate(() => document.fonts.ready);
+  await page.getByTestId('page-banner').locator('img').evaluateAll(images => Promise.all(images.map(image => (image as HTMLImageElement).decode().catch(() => undefined))));
   const main = page.locator('main');
   const before = (await main.boundingBox())?.y;
 

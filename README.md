@@ -110,3 +110,18 @@ All files in this repository may be modified or redistributed with credit given 
 This material is not official and is not endorsed by Hyper Hippo. For more information, see Hyper Hippo’s Fan Content Policy: (https://hyperhippo.com/fan-content-policy/)
 
 Last updated: 8 May 2026.
+
+## Discord administration (public beta)
+
+The separate `admin.html` entry only displays data controls after a server-validated Discord session. Register the authorization-code callback at `/api/admin/auth/callback` beneath the site's mount path, with one exact URI for each local/beta/production deployment. Only `identify` is requested; no user database is created. Sessions last one hour and updates require a session-bound CSRF header. The asset service still requires its password for each update.
+
+| Environment variable | Meaning |
+|---|---|
+| `DISCORD_CLIENT_ID` | Discord application's client ID |
+| `DISCORD_CLIENT_SECRET` | Discord application's client secret; server only |
+| `DISCORD_REDIRECT_URI` | Exact registered OAuth callback URI for this deployment |
+| `ADMIN_DISCORD_IDS` | Comma-separated allowlist of Discord user IDs |
+| `ADMIN_SESSION_SECRET` | Random session-signing secret, at least 32 characters; server only |
+| `ADMIN_STUB` | Vite browser tests only; enables a fake sign-in and asset update service. Never set in ordinary development. The Express server has no stub-login mode. |
+
+Without complete configuration, sign-in fails closed. No credentials belong in committed files. Direct server tests inject OAuth and assets responses; browser tests run the Vite stub without contacting Discord or updating real assets.
