@@ -110,7 +110,7 @@ test('Enter in a calculator field calculates', async ({ page }) => {
 
   await page.goto(OWN_FARMERS);
   await calc.getByRole('tab', { name: /Researchers/ }).click();
-  await expect(calc.getByRole('status')).toBeEmpty();
+  await expect(calc.getByRole('status')).toContainText('Finishes at');
   await calc.getByRole('textbox', { name: /^Level of / }).first().press('Enter');
   await expect(calc.getByRole('status')).not.toBeEmpty();
 });
@@ -141,7 +141,7 @@ test('the Generators tab groups fields under Generators, Resources and Comrades'
   await expect(headings).toHaveText(['Generators', 'Resources', 'Comrades']);
 });
 
-test('Import Counts is hidden for now', async ({ page }) => {
+test('Import Counts has been removed', async ({ page }) => {
   await page.goto(OWN_FARMERS);
   const calc = calculator(page);
   await calc.getByLabel('# of Farmers').fill('10');

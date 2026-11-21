@@ -1,5 +1,4 @@
-// Import Counts: moves counts saved some time ago forward to now. Legacy did this one second at a time,
-// which undershoots; the production formula gives the same average in one step.
+// Analytic projection for planned runs with no purchases; not an automatic update of typed inputs.
 
 import type { Tier } from './model';
 import { online } from './simulate';

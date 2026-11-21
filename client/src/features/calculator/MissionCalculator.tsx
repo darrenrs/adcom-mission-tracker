@@ -1,21 +1,22 @@
 import * as Tabs from '@radix-ui/react-tabs';
-import { Calculator, Download } from 'lucide-react';
+import { Calculator } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { getEta, getTimeStampLocaleString, upperCaseFirstLetter } from '@/domain/format';
 import { getResourceByIndustry, resourceName } from '@/domain/gameText';
-import { amountValue } from '@/domain/inputSteps';
+import { amountValue, formatAmount } from '@/domain/inputSteps';
 import { hasCalculator } from '@/domain/missionView';
 import { getResearchersByIndustry, industryGenerators, sortResearchers } from '@/domain/researchers';
 import type { Mission } from '@/domain/types';
 import { buildCalculation, calculatorIndustryId, type CalculationOptions, type MissionCounts } from '@/engine/calculate';
 import { requestCalculation } from '@/engine/client';
 import { industryTiers } from '@/engine/model';
-import { projectComrades, projectForward } from '@/engine/project';
+import type { SavedResult } from '@/storage/documents';
+import { CALCULATION_DEBOUNCE_MS, calculatorFingerprint, cycleEndInstant, cycleRemainingText } from './timing';
 import type { EtaRange } from '@/engine/simulate';
 import { useSession, useTracker } from '@/state/store';
 import { HelpTip } from '@/ui/HelpTip';
 import { CalculatorOptions, type OptionsState } from './CalculatorOptions';
-import { COMRADES_KEY, countsTimeStamp, CPS_KEY, generatorKey, importedText, PROGRESS_KEY, RESOURCE_KEY, isInvalidAmount } from './fields';
+import { COMRADES_KEY, CPS_KEY, generatorKey, PROGRESS_KEY, RESOURCE_KEY, isInvalidAmount } from './fields';
 import { GeneratorsPanel } from './GeneratorsPanel';
 import { ResearcherGrid } from './ResearcherGrid';
 import { cycleProgress } from './timeLeft';
@@ -38,11 +39,6 @@ type Outcome =
 
 const primaryButton =
   'inline-flex min-h-control items-center justify-center gap-2 rounded-lg bg-accent px-5 text-sm font-medium text-white enabled:hover:opacity-90 disabled:opacity-50 dark:text-black';
-const secondaryButton =
-  'inline-flex min-h-control items-center justify-center gap-2 rounded-lg border border-line bg-surface px-4 text-sm font-medium enabled:hover:bg-raised disabled:opacity-50';
-
-const SHOW_IMPORT = false;
-
 const NO_CALCULATOR = 'There is no calculator for this kind of mission.';
 
 export function MissionCalculator({ mission }: { mission: Mission }) {
@@ -84,14 +80,19 @@ interface BodyProps {
 function CalculatorBody({ mission, industryId, resourceId }: BodyProps) {
   const session = useSession();
   const saveEta = useTracker((state) => state.saveEta);
+  const updateSaved = useTracker((state) => state.updateSaved);
   const { text: ctx, assets, form } = session;
   const { powers } = ctx.title;
 
   const generators = useMemo(() => industryGenerators(ctx, industryId), [ctx, industryId]);
   const counts = useCountFields({ resourceId, generatorIds: generators.map((generator) => generator.Id), missionId: mission.Id });
   const tradeFields = useTradeFields();
-  const [options, setOptions] = useState<OptionsState>({ mode: 'online', autobuy: false, comradesOnly: false });
-  const [timeLeft, setTimeLeft] = useState<Record<string, string>>({});
+  const [options, setOptions] = useState<OptionsState>(session.saved.calculator);
+  const [now, setNow] = useState(Date.now);
+  const [timeLeft, setTimeLeft] = useState<Record<string, string>>(() => Object.fromEntries(Object.entries(session.saved.cycleEnds).map(([id,end]) => [id,cycleRemainingText(end,Date.now(),powers)])));
+  const editingCycles = useRef(new Set<string>());
+  const lastRequested = useRef('');
+  useEffect(() => { const timer = setInterval(() => setNow(Date.now()),1000); return () => clearInterval(timer); }, []);
   const [tab, setTab] = useState('generators');
   const [outcome, setOutcome] = useState<Outcome | null>(null);
   const latestRun = useRef(0);
@@ -109,17 +110,30 @@ function CalculatorBody({ mission, industryId, resourceId }: BodyProps) {
   const owned = (index: number) => amountValue(counts.texts[generatorKey((tiers[index] as { id: string }).id)] ?? '', powers) > 0;
   const candidates = timeLeftCandidates(tiers, owned);
 
-  // Anything the result was worked out from has changed, so a calculation still running is out of date.
+  const fingerprint = calculatorFingerprint({ mission: mission.Condition, missionProgress: session.missionProgress[mission.Id] ?? 0, counts: Object.fromEntries(Object.entries(counts.texts).map(([key,value]) => [key, Number.isNaN(amountValue(value,powers)) ? value : amountValue(value,powers)])), options, levels: form.ResearcherLevels, trades: form.Trades, config: form.Config, cycleEnds: Object.fromEntries(tiers.map(tier=>[tier.id,session.saved.cycleEnds[tier.id]??null])), invalidCycles: Object.fromEntries(Object.entries(timeLeft).filter(([id,text])=>cycleProgress(text,tiers.find(t=>t.id===id)?.cycleSeconds??Infinity).error!==null)) });
+  const priorFingerprint = useRef(fingerprint);
+  useEffect(() => { latestRun.current++; setOutcome(null); }, [fingerprint]);
+  useEffect(() => () => { latestRun.current++; }, []);
   useEffect(() => {
-    latestRun.current++;
-    setOutcome(null);
-  }, [counts.texts, options, timeLeft, form, session.missionProgress]);
-  useEffect(
-    () => () => {
-      latestRun.current++;
-    },
-    []
-  );
+    setTimeLeft(previous => {
+      const next={...previous};
+      for(const [id,end] of Object.entries(session.saved.cycleEnds)) if(!editingCycles.current.has(id) && cycleProgress(previous[id]??'',tiers.find(tier=>tier.id===id)?.cycleSeconds??Infinity).error===null) next[id]=cycleRemainingText(end,now,powers);
+      return JSON.stringify(next)===JSON.stringify(previous)?previous:next;
+    });
+  }, [now,session.saved.cycleEnds,powers,tiers]);
+  useEffect(() => {
+    if(priorFingerprint.current===fingerprint)return;
+    priorFingerprint.current=fingerprint;
+    const timer=setTimeout(()=>{if(lastRequested.current!==fingerprint)calculate(counts.latest.current,true);},CALCULATION_DEBOUNCE_MS);
+    return ()=>clearTimeout(timer);
+  }, [fingerprint]);
+  function changeOptions(next:OptionsState){setOptions(next);updateSaved(saved=>{saved.calculator=next;});}
+  function changeCycle(id:string,text:string){
+    setTimeLeft(previous=>({...previous,[id]:text}));
+    const tier=tiers.find(t=>t.id===id);if(!tier)return;
+    const end=cycleEndInstant(text,Date.now(),tier.cycleSeconds);
+    if(end!==undefined)updateSaved(saved=>{if(end===null)delete saved.cycleEnds[id];else saved.cycleEnds[id]=end;});
+  }
 
   const disabledKeys = useMemo(() => {
     if (!comradesOnly) {
@@ -129,11 +143,13 @@ function CalculatorBody({ mission, industryId, resourceId }: BodyProps) {
     return new Set([...generators.map((generator) => generatorKey(generator.Id)).filter((key) => key !== keep), RESOURCE_KEY, PROGRESS_KEY]);
   }, [comradesOnly, generators, mission.Condition.ConditionId]);
 
-  function calculate(texts: Readonly<Record<string, string>> = counts.latest.current) {
+  function calculate(texts: Readonly<Record<string, string>> = counts.latest.current, automatic=false) {
     const read = (key: string) => amountValue(texts[key] ?? '', powers);
     const keys = [...generators.map((generator) => generatorKey(generator.Id)), RESOURCE_KEY, COMRADES_KEY, CPS_KEY, ...(isCollect ? [PROGRESS_KEY] : [])];
     const progress = tiers.map((tier, index) => {
-      const text = candidates.includes(index) ? (timeLeft[tier.id] ?? '') : '';
+      const draft = candidates.includes(index) ? (timeLeft[tier.id] ?? '') : '';
+      const end = candidates.includes(index) ? session.saved.cycleEnds[tier.id] : undefined;
+      const text = cycleProgress(draft,tier.cycleSeconds).error || end===undefined ? draft : cycleRemainingText(end,Date.now(),powers);
       return cycleProgress(text, tier.cycleSeconds);
     });
     const issues =
@@ -141,7 +157,7 @@ function CalculatorBody({ mission, industryId, resourceId }: BodyProps) {
       progress.filter((entry) => entry.error !== null).length +
       Object.values(form.Trades.Resource).filter((trade) => trade?.IsInvalid).length;
     if (issues > 0) {
-      setOutcome({ kind: 'fix', issues });
+      if(!automatic)setOutcome({ kind: 'fix', issues });
       return;
     }
     // A trade mission works towards the resource its remaining trades cost; past the last trade level it cannot finish.
@@ -171,6 +187,8 @@ function CalculatorBody({ mission, industryId, resourceId }: BodyProps) {
     }
 
     const run = ++latestRun.current;
+    const submittedAt=Date.now();
+    lastRequested.current=fingerprint;
     setOutcome({ kind: 'running' });
     requestCalculation(input).then(
       ({ seconds, range }) => {
@@ -178,10 +196,11 @@ function CalculatorBody({ mission, industryId, resourceId }: BodyProps) {
           return;
         }
         if (!Number.isFinite(seconds)) {
+          saveEta(mission.Id,Infinity);
           setOutcome({ kind: 'stuck' });
           return;
         }
-        saveEta(mission.Id, seconds);
+        saveEta(mission.Id, seconds, { calculatedAt: submittedAt, fingerprint, low: range && Number.isFinite(range.low) ? range.low : null, high: range && Number.isFinite(range.high) ? range.high : null });
         setOutcome({ kind: 'done', seconds, range });
       },
       (error: unknown) => {
@@ -190,35 +209,6 @@ function CalculatorBody({ mission, industryId, resourceId }: BodyProps) {
         }
       }
     );
-  }
-
-  const stamp = countsTimeStamp(form, resourceId);
-
-  /** Moves the saved counts forward to now and puts them in the fields. Returns the new field texts. */
-  function importCounts(): Record<string, string> | null {
-    if (!stamp) {
-      return null;
-    }
-    const saved = form.Counts[resourceId] ?? {};
-    const now = Date.now();
-    const start = [saved[resourceId] ?? 0, ...tiers.map((tier) => saved[tier.id] ?? 0)];
-    const projected = projectForward(tiers, start, (now - stamp) / 1000);
-    const comrades = form.Counts['comrade'];
-    const comradeSeconds = (now - (comrades?.['TimeStamp'] ?? stamp)) / 1000;
-
-    const next: Record<string, string> = {
-      [RESOURCE_KEY]: importedText(projected[0] as number, powers),
-      [COMRADES_KEY]: importedText(projectComrades(comrades?.['comrade'] ?? 0, form.Trades.TotalComrades, comradeSeconds), powers)
-    };
-    tiers.forEach((tier, index) => {
-      next[generatorKey(tier.id)] = importedText(projected[index + 1] as number, powers);
-    });
-    if (isCollect) {
-      next[PROGRESS_KEY] = importedText((saved['resourceProgress'] ?? 0) + (projected[0] as number) - start[0]!, powers);
-    }
-    counts.setMany(next);
-    setTab('generators');
-    return next;
   }
 
   useFieldKeyboard(root, {
@@ -268,7 +258,9 @@ function CalculatorBody({ mission, industryId, resourceId }: BodyProps) {
             tiers={tiers}
             candidates={candidates}
             texts={timeLeft}
-            onChange={(id, text) => setTimeLeft((previous) => ({ ...previous, [id]: text }))}
+            onChange={changeCycle}
+            onFocus={id=>editingCycles.current.add(id)}
+            onBlur={id=>{editingCycles.current.delete(id);const end=session.saved.cycleEnds[id];if(end!==undefined&&cycleProgress(timeLeft[id]??'',tiers.find(tier=>tier.id===id)?.cycleSeconds??Infinity).error===null)setTimeLeft(previous=>({...previous,[id]:cycleRemainingText(end,Date.now(),powers)}));}}
           />
         </Tabs.Content>
         <Tabs.Content value="researchers" className="pt-2">
@@ -281,7 +273,7 @@ function CalculatorBody({ mission, industryId, resourceId }: BodyProps) {
 
       <CalculatorOptions
         value={options}
-        onChange={setOptions}
+        onChange={changeOptions}
         comradeName={comrade}
         showComradesOnly={isOwn}
       />
@@ -290,24 +282,11 @@ function CalculatorBody({ mission, industryId, resourceId }: BodyProps) {
         <button type="submit" disabled={running} className={primaryButton}>
           {running ? 'Calculating…' : 'Calculate'}
         </button>
-        {/* Import Counts is hidden for now. importCounts and its note stay so it can come back. */}
-        {SHOW_IMPORT && (
-          <button type="button" onClick={() => void importCounts()} disabled={!stamp} aria-describedby="import-note" className={secondaryButton}>
-            <Download aria-hidden size={16} />
-            Import Counts
-          </button>
-        )}
       </div>
-      {SHOW_IMPORT && (
-        <p id="import-note" className="text-xs text-muted">
-          {stamp
-            ? `Import Counts moves the numbers you saved on ${getTimeStampLocaleString(stamp)} forward to now.`
-            : 'Import Counts is available once you have entered some counts.'}
-        </p>
-      )}
 
       <div role="status" aria-live="polite" className="min-h-5 text-sm">
-        {outcome && <OutcomeText outcome={outcome} powers={powers} researchers={researchersWord.toLowerCase()} comrades={comrade.toLowerCase()} />}
+        {session.saved.results[mission.Id] && <SavedOutcome result={session.saved.results[mission.Id]!} powers={powers} now={now} changed={session.saved.results[mission.Id]!.fingerprint!==fingerprint} eventEnd={session.mode==='lte'?session.lteInfo?.EndTimeMillis:undefined}/> }
+        {outcome && !(outcome.kind==='done'&&session.saved.results[mission.Id]) && <OutcomeText outcome={outcome} powers={powers} researchers={researchersWord.toLowerCase()} comrades={comrade.toLowerCase()} />}
       </div>
     </form>
   );
@@ -320,7 +299,7 @@ function OutcomeText({ outcome, powers, researchers, comrades }: { outcome: Outc
     case 'fix':
       return (
         <p className="text-danger">
-          Please fix {outcome.issues} issue{outcome.issues > 1 ? 's' : ''}, and calculate again.
+          Please fix {formatAmount(outcome.issues,powers)} issue{outcome.issues > 1 ? 's' : ''}, and calculate again.
         </p>
       );
     case 'stuck':
@@ -347,4 +326,8 @@ function OutcomeText({ outcome, powers, researchers, comrades }: { outcome: Outc
         </div>
       );
   }
+}
+
+function SavedOutcome({result,powers,now,changed,eventEnd}:{result:SavedResult;powers:readonly string[];now:number;changed:boolean;eventEnd?:number}){
+ return <div className="space-y-0.5"><p className="text-base font-semibold">ETA: {result.finish<=now?'Complete?':getEta((result.finish-now)/1000,powers)}</p><p>Finishes at {getTimeStampLocaleString(result.finish)}{result.finish>now?`, in ${getEta((result.finish-now)/1000,powers)}`:''}</p><p className="text-xs text-muted">Calculated {getTimeStampLocaleString(result.calculatedAt)}</p>{result.low!==null&&result.high!==null&&getEta(result.low,powers)!==getEta(result.high,powers)&&<p className="text-muted">Likely between {getEta(Math.max(0,result.low-(now-result.calculatedAt)/1000),powers)} and {getEta(Math.max(0,result.high-(now-result.calculatedAt)/1000),powers)}</p>}{changed&&<p className="text-xs text-muted">Inputs have changed since this calculation.</p>}{eventEnd!==undefined&&result.finish>eventEnd&&<p className="text-xs text-warning">This finish is after the event ends.</p>}</div>;
 }

@@ -17,11 +17,6 @@ export function amountText(value: number | undefined, powers: readonly string[])
   return value === undefined || !Number.isFinite(value) || value === 0 ? '' : formatAmount(value, powers);
 }
 
-/** Import writes amounts in the one number format and leaves a field empty for zero. */
-export function importedText(value: number, powers: readonly string[]): string {
-  return value > 0 ? formatAmount(value, powers) : '';
-}
-
 /** The text each count field starts with: what was saved last time. */
 export function savedTexts(form: FormValues, resourceId: string, generatorIds: readonly string[], powers: readonly string[]): Record<string, string> {
   const saved = form.Counts[resourceId];
@@ -61,11 +56,6 @@ export function applyCount(form: FormValues, resourceId: string, key: string, va
     group[key.slice('gen:'.length)] = value;
   }
   group['TimeStamp'] = now;
-}
-
-/** When the counts of this industry were last typed in or imported, or null if never. */
-export function countsTimeStamp(form: FormValues, resourceId: string): number | null {
-  return form.Counts[resourceId]?.['TimeStamp'] || null;
 }
 
 /**

@@ -24,8 +24,9 @@ import type { LeaderboardEvent } from '@/domain/leaderboard';
 import type { Palette } from '@/domain/palette';
 import { parseStartupParams, resolveStartup, type Startup } from '@/domain/urlParams';
 import { type FormValues } from '@/engine/model';
-import type { SaveBundle, ScopeSave } from '@/storage/documents';
+import type { SaveBundle, ScopeSave, SavedResult } from '@/storage/documents';
 import { browserTrackerStorage, type TrackerStorage } from '@/storage/storage';
+import { finishInstant } from '@/features/calculator/timing';
 import { showInUrl, startupSearch } from './navigation';
 
 export type TitleKey = 'adcom' | 'ages';
@@ -88,7 +89,7 @@ export interface TrackerState {
   completeMissionsBefore(missionId: string): void;
   switchAbGroup(missionId: string): void;
   updateForm(change: (form: FormValues) => void): void;
-  saveEta(missionId: string, seconds: number): void;
+  saveEta(missionId: string, seconds: number, details?: Omit<SavedResult, 'finish' | 'seconds'>): void;
   setMissionProgress(missionId: string, value: number): void;
   setActiveIndustry(industryId: string): void;
   advanceLte(rank: number): void;
@@ -234,10 +235,11 @@ export function createTrackerStore(deps: TrackerDeps): StoreApi<TrackerState> {
     storage.subscribe(() => set({ storageNotices: storage.notices() }));
     // A `balance` session is a preview: its progress is temporary, as the banner says.
     const persist = (session: Session) => {
-      if (session.startup.preview) {
-        return;
-      }
-      storage.updateScope(session.title.key, scopeEnd(session), saved => { saved.completed = serializeCompleted(session.board).split(',').filter(Boolean); saved.completionTimes = session.completionTimes; saved.etas = session.etas; });
+      const completed = new Set(session.board.completed.map(mission => mission.Id));
+      session.etas = Object.fromEntries(Object.entries(session.etas).filter(([id]) => !completed.has(id)));
+      session.saved = { ...session.saved, results: Object.fromEntries(Object.entries(session.saved.results).filter(([id]) => !completed.has(id))) };
+      if (session.startup.preview) return;
+      storage.updateScope(session.title.key, scopeEnd(session), saved => { saved.completed = serializeCompleted(session.board).split(',').filter(Boolean); saved.completionTimes = session.completionTimes; saved.etas = session.etas; saved.results = session.saved.results; });
     };
 
     const startSession = (title: TitleConfig, data: GameData): Session => {
@@ -392,18 +394,19 @@ export function createTrackerStore(deps: TrackerDeps): StoreApi<TrackerState> {
         set({ session: { ...session, activeIndustry } });
       },
 
-      saveEta(missionId, seconds) {
+      saveEta(missionId, seconds, details) {
         const session = get().session;
-        const finish = deps.now() + seconds * 1000;
-        // Date cannot represent very distant finishes, and legacy does not save those either.
-        if (!session || Number.isNaN(new Date(finish).getTime())) {
-          return;
+        if (!session) return;
+        const finish = finishInstant(details?.calculatedAt ?? deps.now(), seconds);
+        const etas = { ...session.etas };
+        const results = { ...session.saved.results };
+        if (finish===null) { delete etas[missionId]; delete results[missionId]; }
+        else {
+          etas[missionId]=finish;
+          if(details)results[missionId]={...details,finish,seconds};
         }
-        const etas = { ...session.etas, [missionId]: finish };
-        if (!session.startup.preview) {
-          storage.updateScope(session.title.key, scopeEnd(session), saved => { saved.etas = etas; });
-        }
-        set({ session: { ...session, etas } });
+        if(!session.startup.preview)storage.updateScope(session.title.key,scopeEnd(session),saved=>{saved.etas=etas;saved.results=results;});
+        set({session:{...session,etas,saved:{...session.saved,results}}});
       },
 
       switchAbGroup(missionId) {
@@ -425,7 +428,10 @@ export function createTrackerStore(deps: TrackerDeps): StoreApi<TrackerState> {
         }
         const board = cloneBoard(session.board);
         advanceLteToRank(board, rank);
-        const next = { ...session, board };
+        const newlyCompleted = board.completed.filter(mission => !session.board.completed.some(old => old.Id===mission.Id));
+        const completedAt = deps.now();
+        const completionTimes = {...session.completionTimes,...Object.fromEntries(newlyCompleted.map(mission=>[mission.Id,completedAt]))};
+        const next = { ...session, board, completionTimes };
         persist(next);
         set({ session: next });
       },

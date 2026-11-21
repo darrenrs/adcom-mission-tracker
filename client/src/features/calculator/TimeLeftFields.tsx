@@ -19,9 +19,11 @@ interface Props {
   candidates: readonly number[];
   texts: Readonly<Record<string, string>>;
   onChange(generatorId: string, text: string): void;
+  onFocus?(id: string): void;
+  onBlur?(id: string): void;
 }
 
-export function TimeLeftFields({ ctx, tiers, candidates, texts, onChange }: Props) {
+export function TimeLeftFields({ ctx, tiers, candidates, texts, onChange, onFocus, onBlur }: Props) {
   const { assets } = useSession();
   if (candidates.length === 0) {
     return null;
@@ -49,6 +51,9 @@ export function TimeLeftFields({ ctx, tiers, candidates, texts, onChange }: Prop
               invalid={error !== null}
               error={error ?? undefined}
               placeholder={`Time left, up to ${getEta(tier.cycleSeconds, ctx.title.powers)}`}
+              settleOnBlur={false}
+              onFocus={() => onFocus?.(tier.id)}
+              onBlur={() => onBlur?.(tier.id)}
               inputMode="text"
             />
           );

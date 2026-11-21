@@ -8,6 +8,9 @@ interface Props {
   label: string;
   value: string;
   onChange(text: string): void;
+  settleOnBlur?: boolean;
+  onFocus?(): void;
+  onBlur?(): void;
   iconUrl?: string;
   invalid?: boolean;
   /** What is wrong, shown when `invalid`. */
@@ -23,7 +26,7 @@ interface Props {
 }
 
 /** One number field on one line: icon, then the input. The label is its accessible name and shows as the placeholder. Amounts accept AdCom notation such as `35.33 EE`. */
-export function NumberField({ label, value, onChange, iconUrl, invalid, error, disabled, placeholder, attributes, trailing, inputMode = 'text', allowNegative = false }: Props) {
+export function NumberField({ label, value, onChange, iconUrl, invalid, error, disabled, placeholder, attributes, trailing, inputMode = 'text', allowNegative = false, onFocus, onBlur, settleOnBlur = true }: Props) {
   const id = useId();
   const { title } = useSession();
   // Leaving the field or Enter settles it into the one number format, so `1234567` becomes `1.23 M`.
@@ -52,9 +55,10 @@ export function NumberField({ label, value, onChange, iconUrl, invalid, error, d
           aria-invalid={invalid ? true : undefined}
           aria-describedby={invalid && error ? `${id}-error` : undefined}
           onChange={(event) => onChange(event.target.value)}
-          onBlur={() => settle()}
+          onFocus={onFocus}
+          onBlur={() => { if(settleOnBlur)settle(); onBlur?.(); }}
           onKeyDown={(event) => {
-            if (event.key === 'Enter') {
+            if (event.key === 'Enter' && settleOnBlur) {
               settle();
             }
           }}

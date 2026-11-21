@@ -216,3 +216,30 @@ describe('leaderboard status', () => {
     expect(store.getState().leaderboardStatus).toBe('none');
   });
 });
+
+describe('saved calculation timing',()=>{
+ it('anchors to submission, persists metadata, and removes ETA/results when completed',async()=>{
+  const {store,backend}=setup();await store.getState().boot();
+  store.getState().saveEta('m1',60,{calculatedAt:500,fingerprint:'inputs',low:55,high:65});
+  expect(store.getState().session?.etas.m1).toBe(60500);
+  expect(store.getState().session?.saved.results.m1).toMatchObject({finish:60500,calculatedAt:500,fingerprint:'inputs'});
+  store.getState().updateForm(form=>{form.Trades.TotalComrades=2;});
+  expect(store.getState().session?.etas.m1).toBe(60500);
+  store.getState().clickMission('m1');expect(store.getState().session?.etas.m1).toBeUndefined();expect(store.getState().session?.saved.results.m1).toBeUndefined();
+  const saved=JSON.parse(backend.map.get(`${STORAGE_PREFIX}v2:adcom`)!);expect(saved.motherland.results.m1).toBeUndefined();
+  store.getState().clickMission('m1');expect(store.getState().session?.etas.m1).toBeUndefined();
+ });
+ it('keeps calculator preferences independently of typed counts and clears impossible ETAs',async()=>{
+  const {store}=setup();await store.getState().boot();store.getState().updateForm(f=>{f.Trades.TotalComrades=9;});store.getState().updateSaved(s=>{s.calculator={mode:'offline',autobuy:true,comradesOnly:true};});expect(store.getState().session?.form.Trades.TotalComrades).toBe(9);
+  store.getState().saveEta('m1',60);store.getState().saveEta('m1',Infinity);expect(store.getState().session?.etas.m1).toBeUndefined();
+ });
+ it('records bulk completion times using the action time and clears those mission ETAs',async()=>{
+  const {store}=setup();await store.getState().boot();store.getState().saveEta('m1',60);store.getState().completeMissionsBefore('m4');expect(store.getState().session?.completionTimes).toMatchObject({m1:1000,m2:1000,m3:1000});expect(store.getState().session?.etas.m1).toBeUndefined();
+ });
+});
+it('gives each rank jump one completion instant and retains earlier times',async()=>{
+ let clock=1000;
+ const event={Missions:Array.from({length:12},(_,i)=>mission(`e${i}`,1)),Ranks:[{Rank:'1',Missions:'0',ActiveMissionCount:3},...['2','3','4'].map(Rank=>({Rank,Missions:'3',ActiveMissionCount:3}))]};
+ const store=createTrackerStore({storage:createTrackerStorage(memoryBackend()),loadData:async()=>({...data,balances:{evergreen,event}}),runtime:{titleIds:{adcom:'6bf5',ages:'dc4bb'},assetBaseByTitleId:{}},now:()=>++clock,search:()=>'?title=adcom&mode=lte&balance=event'});
+ await store.getState().boot();store.getState().saveEta('e0',60);store.getState().advanceLte(2);const earlier={...store.getState().session!.completionTimes};expect(Object.keys(earlier)).toHaveLength(3);expect(new Set(Object.values(earlier)).size).toBe(1);expect(store.getState().session?.etas.e0).toBeUndefined();store.getState().advanceLte(3);expect(store.getState().session?.completionTimes).toMatchObject(earlier);expect(new Set(Object.entries(store.getState().session!.completionTimes).filter(([id])=>!(id in earlier)).map(([,time])=>time)).size).toBe(1);
+});

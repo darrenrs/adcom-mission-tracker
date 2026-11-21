@@ -7,6 +7,15 @@
 
 Start here when picking the work up, then read `PUBLIC_BETA_HANDOFF.md` for the work before the public beta. The plan history is in `PLAN_HISTORY.md` in the repo; the newest section is at the top. `deploy.yml` only deploys `master`.
 
+## Public beta F — timing and remembered inputs (21 November 2026)
+
+- Removed Import Counts, its note and unused field plumbing. Counts remain as typed and are never advanced automatically. The pure engine projection helper remains for D.
+- Calculator options persist in the scope's v2 calculator field. Time left is saved as an absolute cycle end when valid text is typed, reconstructed on reopening and displayed empty after expiry. A field being edited keeps its draft; invalid drafts stay red after blur/countdown ticks and do not overwrite saved values. Expired end instants are ignored until a later edit/reset rather than restarting cycles.
+- Each mission's saved result holds its submission instant, finish, stable value fingerprint and range. Reopening shows ETA/finish/calculated time and identifies changed inputs. Changes keep the prior finish until that mission calculates again; invalid edits preserve it. Finishes after event end are labelled, elapsed ETAs say Complete?, and unrepresentable Date finishes remain display-only durations. Completion removes ETA/result, undo does not restore them, and bulk actions give newly completed missions one action timestamp while retaining earlier timestamps.
+- The visible calculator alone recalculates after 600 ms without edits in the existing Worker; manual Calculate and Enter still work. Stale replies are ignored, reopen/countdown ticks do not submit work, and no list/background calculations or outdated badges were added. Deepest live event chains (9 tiers, offline, 1e250 target, known-cycle ranges) measured 11.0 ms AdCom / 8.7 ms Ages before enabling debouncing. Performance cases assert meaningful results without flaky duration thresholds.
+- `docs/timing.md` inventories save timestamps, setters/readers, expiry, event-end behavior, UTC/local display, leaderboard/admin clocks and transient animation clocks. Judgement calls: 600 ms debounce; preserve saved ETAs after an event ends with an explicit calculator note; past cycle end instants may remain inert in the document; impossible authoritative calculations clear a prior ETA.
+- Verified typecheck/build, all 906 unit tests and all 326 browser tests (22 width-specific skips). Phone/desktop calculator layouts were visually inspected. Browser checks include remembered results/options, countdown expiry, invalid draft retention, no recalculation on countdown ticks and result deletion on completion. Existing Enter tests now expect the intentionally restored result after reload.
+
 ## Public beta H — versioned local saves (21 November 2026)
 
 - Three primary JSON documents (`adcom-mission-tracker:v2:settings`, `…:adcom`, `…:ages`) replace scattered keys. Each game contains Motherland and all event scopes with consistent shapes, plus rank, mode, A/B groups and future premium selections. Documents have schemaVersion/updatedAt and deep validation; unsafe object keys, non-finite numbers and excessive nesting are rejected. Calculator preferences, cycle ends, saved results and plans have explicit places for F/D.
@@ -399,7 +408,7 @@ npm run build
 
 Mission traces use committed Missions/Ranks fixtures. There is no capture command or dependency on a historical branch. Live balance rule checks require `ADCOM_ASSETS_DATA` when the sibling data folder is unavailable.
 
-On 21 November, after public beta H, all 897 unit tests and all 318 browser tests passed (22 more skip by design at one width); typecheck and production build passed. A separately proved the history-free copy (869 units / 304 browser tests).
+On 21 November, after public beta F, all 906 unit tests and all 326 browser tests passed (22 more skip by design at one width); typecheck and production build passed. A separately proved the history-free copy (869 units / 304 browser tests).
 
 ## Where things are
 

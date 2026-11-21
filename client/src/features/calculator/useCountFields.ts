@@ -49,17 +49,6 @@ export function useCountFields({ resourceId, generatorIds, missionId }: Options)
     [save]
   );
 
-  /** Replaces several fields at once and saves them together, as Import does. */
-  const setMany = useCallback(
-    (next: Record<string, string>) => {
-      setTexts((previous) => ({ ...previous, ...next }));
-      for (const [key, text] of Object.entries(next)) {
-        save(key, text);
-      }
-    },
-    [save]
-  );
-
   // The Trades tab works out comrades per second and writes it over this field, as it did in legacy.
   const total = session.form.Trades.TotalComrades;
   useEffect(() => {
@@ -70,7 +59,7 @@ export function useCountFields({ resourceId, generatorIds, missionId }: Options)
 
   const invalid = useCallback((key: string) => isInvalidAmount(texts[key] ?? '', powers, key === PROGRESS_KEY), [texts, powers]);
 
-  return { texts, latest, setText, setMany, invalid };
+  return { texts, latest, setText, invalid };
 }
 
 export type CountFields = ReturnType<typeof useCountFields>;
