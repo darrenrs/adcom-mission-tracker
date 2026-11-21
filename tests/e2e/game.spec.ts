@@ -366,12 +366,12 @@ test('keeps the resources in game order, with the amount field beside the active
   const group = page.getByTestId('active-resource');
   await expect(list.getByRole('textbox')).toHaveCount(1);
   await expect(group.getByRole('textbox', { name: /amount$/ })).toBeVisible();
-  // Icon, then the resource's name, then the field.
-  const icon = (await group.getByRole('button').boundingBox())!;
+  // The icon and the resource's name share the highlighted button, then comes the field.
+  const button = (await group.getByRole('button').boundingBox())!;
   const name = (await group.getByTestId('active-resource-name').boundingBox())!;
   const input = (await group.getByRole('textbox').boundingBox())!;
-  expect(name.x - (icon.x + icon.width)).toBeLessThan(8);
-  expect(input.x - (name.x + name.width)).toBeLessThan(8);
+  expect(name.x + name.width).toBeLessThanOrEqual(button.x + button.width);
+  expect(input.x - (button.x + button.width)).toBeLessThan(8);
 
   // Picking another resource keeps the order; the field moves to sit after that resource.
   const third = order[2]!;
@@ -497,8 +497,9 @@ test('generator rows: picture and bar match the mission bar, the second row line
 
 test('the active resource shows its own name beside its icon', async ({ page }) => {
   await openGame(page);
-  // The resource's plural name only, not the industry's (owner, 21 November).
+  // The resource's plural name only, not the industry's, inside the highlighted button (owner, 21 November).
   await expect(page.getByTestId('active-resource-name')).toHaveText('Potatoes');
+  await expect(resourcesBox(page).getByRole('button', { name: 'Show Potatoes' }).getByTestId('active-resource-name')).toHaveCount(1);
   await resourcesBox(page).getByRole('button', { name: 'Show Land' }).click();
   await expect(page.getByTestId('active-resource-name')).toHaveText('Land');
 });

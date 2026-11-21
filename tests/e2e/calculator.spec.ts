@@ -172,13 +172,15 @@ test('generator fields sit in one column, in tier order', async ({ page }) => {
 test('comrades per second is read-only text that follows Trades', async ({ page }) => {
   await page.goto(OWN_FARMERS);
   const calc = calculator(page);
-  // "1 Comrade per second", singular, and it comes before the comrades field (owner, 21 November).
+  // "1 Comrade per second": the number first, singular, under the comrades field (owner, 21 November).
   await expect(calc.getByText('Comrade per second', { exact: true })).toBeVisible();
   await expect(calc.getByRole('textbox', { name: /per second/ })).toHaveCount(0);
   const shown = calc.getByTestId('comrades-per-second');
   await expect(shown).toHaveText('1');
-  const cpsTop = (await shown.boundingBox())!.y;
-  expect(cpsTop).toBeLessThan((await calc.getByLabel('# of Comrades', { exact: true }).boundingBox())!.y);
+  const number = (await shown.boundingBox())!;
+  const words = (await calc.getByText('Comrade per second', { exact: true }).boundingBox())!;
+  expect(number.x).toBeLessThan(words.x);
+  expect(number.y).toBeGreaterThan((await calc.getByLabel('# of Comrades', { exact: true }).boundingBox())!.y);
 
   await calc.getByRole('tab', { name: 'Trades' }).click();
   await calc.getByLabel(/^Next trade cost/).first().fill('5 M');

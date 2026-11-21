@@ -117,7 +117,10 @@ export function GeneratorsPanel({ mission, industryId, fields, disabled }: Props
             Comrades
           </h4>
           <div className="space-y-1.5 pointer-fine:space-y-1">
-            {/* Comrades per second comes first (owner, 21 November), and "1 Comrade" is singular. */}
+            {field(COMRADES_KEY, `# of ${comrade}`, assets.iconUrl('comrade.png'), {
+              attributes: { 'data-field': 'comrades', 'data-field-key': COMRADES_KEY }
+            })}
+            {/* The number comes before its words, and "1 Comrade" is singular (owner, 21 November). */}
             <div className="flex min-h-control min-w-0 items-center gap-1.5 text-sm">
               <img src={assets.active('shared/comrades_per_second.png')} alt="" width={24} height={24} className="size-6 shrink-0 object-contain" />
               <span className="min-w-0">
@@ -130,9 +133,6 @@ export function GeneratorsPanel({ mission, industryId, fields, disabled }: Props
                 <p>Worked out from your trades.</p>
               </HelpTip>
             </div>
-            {field(COMRADES_KEY, `# of ${comrade}`, assets.iconUrl('comrade.png'), {
-              attributes: { 'data-field': 'comrades', 'data-field-key': COMRADES_KEY }
-            })}
           </div>
         </section>
       </div>

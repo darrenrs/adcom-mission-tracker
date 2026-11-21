@@ -274,9 +274,18 @@ function Resources({ activeId }: { activeId: string }) {
         aria-current={current ? 'true' : undefined}
         title={name}
         onClick={() => setActiveIndustry(industryId)}
-        className="flex h-control w-9 items-center justify-center rounded-lg border border-transparent hover:bg-raised aria-[current=true]:border-line aria-[current=true]:bg-raised sm:w-control"
+        className={`flex h-control items-center rounded-lg border border-transparent hover:bg-raised aria-[current=true]:border-line aria-[current=true]:bg-raised ${
+          current ? 'min-w-0 shrink gap-1.5 pr-2 pl-1 sm:pl-1.5' : 'w-9 justify-center sm:w-control'
+        }`}
       >
-        <img src={assets.iconUrl(`${resource.Id}.png`)} alt="" width={28} height={28} className="size-7 object-contain" />
+        <img src={assets.iconUrl(`${resource.Id}.png`)} alt="" width={28} height={28} className="size-7 shrink-0 object-contain" />
+        {/* The active resource's own name, inside its highlight (owner, 21 November). It shortens on the narrowest
+            phones before the amount field drops under 3rem. */}
+        {current && (
+          <span data-testid="active-resource-name" className="min-w-0 truncate text-sm font-medium">
+            {name}
+          </span>
+        )}
       </button>
     );
   };
@@ -292,13 +301,6 @@ function Resources({ activeId }: { activeId: string }) {
           industry.Id === activeId ? (
             <li key={industry.Id} data-testid="active-resource" className="mx-1 flex min-w-0 flex-1 items-center gap-1 first:ml-0 last:mr-0">
               {iconButton(industry.Id, true)}
-              {active && (
-                // The resource's own name only, never the industry's (owner, 21 November). On the narrowest phones it
-                // shortens before the amount field drops under 3rem.
-                <span data-testid="active-resource-name" title={String(resourceName(ctx, active.Id))} className="min-w-0 shrink truncate text-sm font-medium">
-                  {String(resourceName(ctx, active.Id))}
-                </span>
-              )}
               {active && (
                 <AmountInput
                   label={`${String(resourceName(ctx, active.Id))} amount`}

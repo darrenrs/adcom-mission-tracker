@@ -278,7 +278,7 @@ The work:
 
 **Round 7 (21 November)**
 - **Game View:**
-  - The active resource shows its own plural name beside its icon (not the industry's). At 320px it shortens ("Potat…") so the amount field keeps 3rem.
+  - The active resource shows its own plural name beside its icon, inside the same highlighted button (not the industry's name). At 320px it shortens ("Potat…") so the amount field keeps 3rem.
   - The generator details panel (Game View, the calculator and Production) is only as wide as its figures need without wrapping, centred. The description is centred, muted and italic, like the researcher quote, and wraps inside that width.
   - The automator card popup reads "Level x / y".
 - **Mission page:**
@@ -286,7 +286,7 @@ The work:
   - "Locked until it reaches Current" is now "Upcoming".
   - A random capsule reward reads "Wood Capsule" (the name alone when it already says capsule). A scripted one lists its gold, science, trophies and researchers, each researcher with its portrait; tapping one opens the researcher popup. `describeReward` is unchanged, for the legacy comparison.
 - **Researcher popup:** now a shared component (`calculator/ResearcherPopover.tsx`), used by researcher cards, mission rewards and the Reference tab.
-- **Trades:** "1 Comrade per second" (singular at exactly 1) on the calculator and the Trades tab. In the calculator's Generators tab, comrades per second now comes before the comrades field.
+- **Trades:** "1 Comrade per second" (singular at exactly 1) on the calculator and the Trades tab; in the calculator the number now comes before the words, and the line stays under the comrades field.
 - **Reference:**
   - Scripted, by capsule: rewards are tiles (48px picture, then "3x" and the name); researcher tiles open the popup; no capsule name under the source; "First Free Capsule".
   - Scripted, by researcher: 80px portraits (the generator panel's automator size), which open the popup; "· Rank x" is centred on its label's line.
