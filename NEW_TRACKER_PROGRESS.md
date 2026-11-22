@@ -1,11 +1,26 @@
 # New Tracker: Progress and Handoff
 
 **Status:** Every public-beta workstream is implemented or has only owner-supplied input/validation remaining. A/F/D/E/G are done for this brief; B/H/C are implementation-complete with the specific owner-only items listed below. Help prose and in-game scenario values are intentionally deferred. Historical phase notes are retained; dated public-beta sections and `PUBLIC_BETA_HANDOFF.md` take precedence.
-**Branch:** `public-beta`, from `new-tracker` at `23a2f8e`. Neither `new-tracker` nor `master` has moved. Nothing has been pushed; the owner fast-forwards `new-tracker` after review.
+**Branch:** `public-beta`, from `new-tracker` at `23a2f8e`, plus the audit fixes on `claude/heuristic-cartwright-38153b` (see the next section). Neither `new-tracker` nor `master` has moved. Nothing has been pushed; the owner fast-forwards `new-tracker` after review.
 **Beta:** https://azimuth.idlegametools.com/adcom-mission-tracker/, run from a separate VPS folder (see Beta deployment). The live tracker on `master` is untouched.
 **Last updated:** 21 November 2026.
 
 Start here when picking the work up, then read `PUBLIC_BETA_HANDOFF.md` for the work before the public beta. The plan history is in `PLAN_HISTORY.md` in the repo; the newest section is at the top. `deploy.yml` only deploys `master`.
+
+## Audit fixes after the public-beta run (21 November 2026)
+
+An audit of the eight public-beta commits reran everything: typecheck, build, 960 units and 346 browser tests all passed as reported, no secret reached a commit and no test reads git history. These fixes followed, two commits on top of `public-beta`:
+
+- **Formatting.** Several files had been written as long single lines (up to 896 characters). They are reformatted with Prettier 3.6.2 using the settings the earlier code already followed, now in `.prettierrc.json` (print width 140, single quotes, no trailing commas). Only files the public-beta work added or made much denser were touched. Format files you change with `npx prettier@3.6.2 --write <files>`; do not reformat whole older files.
+- **Migration missed a key.** The live tracker's `surveyModalAck` is now an old tracker key. The migration test now lists exactly which keys are left (only `playerId` and other tools' keys), instead of trusting `oldTrackerKey`.
+- **Unreadable saves were overwritten at once.** A save whose primary and backup both fail validation is now copied to `…v2:<name>:unreadable` before a fresh one starts, and Export includes it. If the copy cannot be written, that document is never overwritten during the session.
+- **Admin sign-in could be locked out by anyone.** Rate limits were keyed by the socket address, which behind the reverse proxy is the same for every visitor. They now use `req.ip`, with Express's `trust proxy` set from a new `TRUST_PROXY` variable (`server/proxy.js`). The default, `loopback, linklocal, uniquelocal`, honours forwarded addresses only from a proxy on the same host or private network, so a visitor cannot forge one. The old `app.enable('trust proxy')` trusted any forwarded address. Behind Cloudflare too, `TRUST_PROXY` needs Cloudflare's ranges (see the README).
+- **RevRush** reuses the asset status for a minute, shared by both titles, instead of asking the asset service on every request.
+- **Planner options.** While the Planner is open, Online/Offline, auto-buy and comrades-only are switched off with a note, because the Planner ignores them (each step sets its own).
+- README: `TRUST_PROXY`, and that `ADCOM_ASSETS_DATA` is needed outside the main checkout.
+- Checks: typecheck and build pass; all 966 units and all 346 browser tests pass (22 width-specific skips).
+
+Open question for the owner: the migration deletes the generic old keys `StyleConfig`, `activeTitle` and `PlayerId`. They are the tracker's, but other tools on idlegametools.com share that browser storage; confirm none of them uses those names before the migration runs there.
 
 ## Public beta G — in-game scenario worksheets and final audit (21 November 2026)
 
@@ -101,7 +116,7 @@ Start here when picking the work up, then read `PUBLIC_BETA_HANDOFF.md` for the 
 
 ## Next step
 
-1. Review local `public-beta` and its eight workstream commits; use the status matrix and dated entries above. Nothing was pushed, deployed or merged into an owner branch.
+1. Review local `public-beta`, its eight workstream commits and the audit fixes on `claude/heuristic-cartwright-38153b`, then fast-forward `public-beta` to it; use the status matrix and dated entries above. Nothing was pushed, deployed or merged into an owner branch.
 2. Configure the five private Discord/admin variables and exact OAuth callback URI for live admin sign-in. Do not put secrets in chat or the repository.
 3. Provide an exported real owner save for a migration fixture/check. Synthetic failure/rollback coverage is already complete. No production-origin migration is authorized by this run.
 4. Decide which additional premium RevRush mechanics should change numbers, with their rules. The handoff's enumerated overrides are already applied; the remaining variables are displayed.

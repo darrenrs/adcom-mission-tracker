@@ -14,6 +14,8 @@ interface Props {
   comradeName: string;
   /** Only Own missions can be limited by comrades alone. */
   showComradesOnly: boolean;
+  /** The Planner is open: its steps set the play style and purchases, so these options do not apply. */
+  plannerOpen?: boolean;
   children?: ReactNode;
 }
 
@@ -42,7 +44,7 @@ function Check({ checked, disabled, onChange, label, hint }: { checked: boolean;
 const SEGMENT =
   'flex min-h-control flex-1 cursor-pointer items-center justify-center px-3 text-sm font-medium text-muted peer-checked:bg-accent peer-checked:text-white peer-focus-visible:outline-2 peer-focus-visible:-outline-offset-2 peer-focus-visible:outline-accent dark:peer-checked:text-black';
 
-export function CalculatorOptions({ value, onChange, comradeName, showComradesOnly, children }: Props) {
+export function CalculatorOptions({ value, onChange, comradeName, showComradesOnly, plannerOpen = false, children }: Props) {
   const name = useId();
   const online = value.mode === 'online';
 
@@ -51,7 +53,12 @@ export function CalculatorOptions({ value, onChange, comradeName, showComradesOn
       <legend className="px-1 text-sm font-semibold">Options</legend>
 
       <div className="flex items-center">
-        <div role="radiogroup" aria-label="Play style" className="flex w-52 overflow-hidden rounded-lg border border-line">
+        <div
+          role="radiogroup"
+          aria-label="Play style"
+          aria-disabled={plannerOpen || undefined}
+          className={`flex w-52 overflow-hidden rounded-lg border border-line ${plannerOpen ? 'opacity-50' : ''}`}
+        >
           {(['online', 'offline'] as const).map((mode) => (
             <div key={mode} className="relative flex flex-1">
               <input
@@ -60,6 +67,7 @@ export function CalculatorOptions({ value, onChange, comradeName, showComradesOn
                 name={name}
                 value={mode}
                 checked={value.mode === mode}
+                disabled={plannerOpen}
                 onChange={() => onChange({ ...value, mode })}
                 className="peer sr-only"
               />
@@ -80,7 +88,7 @@ export function CalculatorOptions({ value, onChange, comradeName, showComradesOn
 
       <Check
         checked={online && value.autobuy}
-        disabled={!online}
+        disabled={!online || plannerOpen}
         onChange={(autobuy) => onChange({ ...value, autobuy })}
         label="Auto-buy deepest generator"
         hint="Keeps buying as many of your deepest automated generator as you can afford. Online only."
@@ -88,11 +96,16 @@ export function CalculatorOptions({ value, onChange, comradeName, showComradesOn
       {showComradesOnly && (
         <Check
           checked={online && value.comradesOnly}
-          disabled={!online}
+          disabled={!online || plannerOpen}
           onChange={(comradesOnly) => onChange({ ...value, comradesOnly })}
           label={`Limited by ${comradeName} only`}
           hint="Assumes production is not the problem. Faster, and the other count fields are switched off."
         />
+      )}
+      {plannerOpen && (
+        <p className="w-full pb-1 text-xs text-muted" data-testid="planner-options-note">
+          The Planner's steps set the play style and purchases, so these options are off while it is open.
+        </p>
       )}
       {children}
     </fieldset>

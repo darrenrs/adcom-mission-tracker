@@ -3,7 +3,16 @@ import { emptyFormValues, type FormValues } from '@/engine/model';
 import { freshGame, freshScope, freshSettings, safeJsonValue, validForm, type GameKey, type SaveBundle, type ScopeSave } from './documents';
 export type Backend = Pick<Storage, 'getItem' | 'setItem' | 'removeItem' | 'key' | 'length'>;
 export const PREFIX = 'adcom-mission-tracker:';
-const exact = new Set(['activeTitle', 'StyleConfig', 'HowToUseVisible', 'PlayerId', 'IconConfig', 'ListStyleActiveConfig']);
+// Every global key the live tracker (master) and the beta wrote. surveyModalAck is the live tracker's survey notice.
+const exact = new Set([
+  'activeTitle',
+  'StyleConfig',
+  'HowToUseVisible',
+  'PlayerId',
+  'IconConfig',
+  'ListStyleActiveConfig',
+  'surveyModalAck'
+]);
 const pattern =
   /^(?:Ages-)?(?:CurrentMode|abTestGroups|main-(?:Completed|CompletedVisible|CurrentRank|CompletionTimes|FormValues|MissionProgress|ActiveIndustry|MissionEtas-\d+)|event-\d+-(?:Completed|CompletionTimes|FormValues|MissionEtas|MissionProgress|ActiveIndustry))$/;
 export const oldTrackerKey = (key: string) =>

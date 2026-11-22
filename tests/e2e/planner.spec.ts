@@ -12,8 +12,13 @@ test('keeps the basic mission calculator unchanged until advanced options are op
   await calc.getByLabel('# of Farmers').fill('25');
   await calc.getByRole('button', { name: 'Calculate', exact: true }).click();
   await expect(calc.getByRole('status')).toContainText('ETA:');
+  await expect(calc.getByRole('radio', { name: 'Online' })).toBeEnabled();
   await calc.getByText('For power users', { exact: true }).click();
   await expect(calc.getByLabel('Step 1 duration', { exact: true })).toBeVisible();
+  // The Planner's steps decide play style and purchases, so the ordinary options are switched off and say why.
+  await expect(calc.getByRole('radio', { name: 'Online' })).toBeDisabled();
+  await expect(calc.getByRole('checkbox', { name: 'Auto-buy deepest generator' })).toBeDisabled();
+  await expect(calc.getByTestId('planner-options-note')).toBeVisible();
   await page.reload();
   await expect(calc.getByLabel('Step 1 duration', { exact: true })).toHaveCount(0);
 });

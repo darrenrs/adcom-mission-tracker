@@ -373,6 +373,7 @@ function CalculatorBody({ mission, industryId, resourceId }: BodyProps) {
         onChange={changeOptions}
         comradeName={comrade}
         showComradesOnly={isOwn && mission.Condition.ConditionId !== 'comrade'}
+        plannerOpen={plannerOpen}
       >
         <PlannerPanel
           ref={plannerRef}

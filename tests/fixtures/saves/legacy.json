@@ -10,5 +10,5 @@
   "event-1700000000000-ActiveIndustry":"land", "event-1700000000000-MissionEtas":"{\"E2\":7000}",
   "Ages-CurrentMode":"main", "Ages-abTestGroups":"Age|B", "Ages-main-Completed":"A1", "Ages-main-CurrentRank":"3",
   "Ages-event-1700000000000-Completed":"A2", "adcom-mission-tracker:Ages-main-MissionProgress":"{\"A3\":8}",
-  "IconConfig":"none", "ListStyleActiveConfig":"true", "playerId":"KEEP", "gng-save":"OTHER"
+  "IconConfig":"none", "ListStyleActiveConfig":"true", "surveyModalAck":"1", "playerId":"KEEP", "gng-save":"OTHER"
 }

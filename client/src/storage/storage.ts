@@ -18,6 +18,7 @@ export const STORAGE_PREFIX = PREFIX;
 export const V2_PREFIX = `${PREFIX}v2:`;
 export const GAME_LIMIT = 1_048_576;
 export const BACKUP_LIMIT = 524_288;
+const UNREADABLE_SUFFIX = ':unreadable';
 const names = ['settings', 'adcom', 'ages'] as const;
 type Name = (typeof names)[number];
 type Document = SettingsDocument | GameDocument;
@@ -78,6 +79,29 @@ export function createTrackerStorage(backend: Backend, { now = Date.now }: { now
     else bundle.games[name] = doc as GameDocument;
   };
   const previousGood = new Map<Name, string>();
+  // Documents whose unreadable text could not be copied aside: they are never overwritten this session.
+  const readOnly = new Set<Name>();
+  /** Copies an unreadable document aside before a fresh one replaces it, so it can still be exported or repaired. */
+  const keepUnreadable = (name: Name, primary: string, backupText: string | null): boolean => {
+    const key = V2_PREFIX + name + UNREADABLE_SUFFIX;
+    try {
+      const earlier = decode(backend.getItem(key));
+      const copies = Array.isArray(earlier) ? earlier : [];
+      const text = JSON.stringify([...copies, { keptAt: now(), primary, backup: backupText }]);
+      backend.setItem(key, text);
+      return backend.getItem(key) === text;
+    } catch {
+      return false;
+    }
+  };
+  const unreadableCopies = (): Record<string, unknown> => {
+    const copies: Record<string, unknown> = {};
+    for (const name of names) {
+      const kept = decode(backend.getItem(V2_PREFIX + name + UNREADABLE_SUFFIX));
+      if (Array.isArray(kept)) copies[name] = kept;
+    }
+    return copies;
+  };
   const verifyWrite = (name: Name, text: string) => {
     if (new TextEncoder().encode(text).length > BACKUP_LIMIT) backend.removeItem(V2_PREFIX + name + ':backup');
     backend.setItem(V2_PREFIX + name, text);
@@ -143,7 +167,18 @@ export function createTrackerStorage(backend: Backend, { now = Date.now }: { now
           notify(`Recovered the ${name} save from its backup.`);
         } else {
           missing = true;
-          if (primary !== null) notify(`The ${name} save and its backup could not be read. Export any remaining saves before resetting.`);
+          if (primary !== null) {
+            if (keepUnreadable(name, primary, backend.getItem(V2_PREFIX + name + ':backup')))
+              notify(
+                `The ${name} save could not be read, so a fresh one was started. The unreadable copy is kept and included when you export.`
+              );
+            else {
+              readOnly.add(name);
+              notify(
+                `The ${name} save could not be read and could not be copied aside. It is left as it was; changes are kept only for this session.`
+              );
+            }
+          }
           continue;
         }
       }
@@ -157,7 +192,8 @@ export function createTrackerStorage(backend: Backend, { now = Date.now }: { now
       if (removed.length) notify(`Old ended events were removed from ${key} to fit the save limit.`);
       if (utf8Size(bundle.games[key]) > GAME_LIMIT) throw new Error('Protected save exceeds limit');
     }
-    if (missing || migrated.oldKeys.length) {
+    // A document that could not be copied aside must not be overwritten, so nothing is written or deleted yet.
+    if ((missing || migrated.oldKeys.length) && !readOnly.size) {
       transaction(bundle);
       for (const key of migrated.oldKeys) backend.removeItem(key);
     }
@@ -183,6 +219,7 @@ export function createTrackerStorage(backend: Backend, { now = Date.now }: { now
       notify('A save contains invalid data and was kept only for this session.');
       return;
     }
+    if (readOnly.has(name)) return;
     try {
       if (legacySession) {
         writeLegacySession(backend, bundle);
@@ -241,6 +278,7 @@ export function createTrackerStorage(backend: Backend, { now = Date.now }: { now
         for (const key of allKeys(backend)) if (key.startsWith(V2_PREFIX) || (legacySession && oldTrackerKey(key))) backend.removeItem(key);
         transaction(bundle);
         legacySession = false;
+        readOnly.clear();
       } catch {
         notify('Local storage could not reset every saved document. Reload before continuing on another device.');
       }
@@ -250,7 +288,10 @@ export function createTrackerStorage(backend: Backend, { now = Date.now }: { now
       listeners.add(listener);
       return () => listeners.delete(listener);
     },
-    exportSave: () => JSON.stringify({ ...bundle, exportedAt: now() }, null, 2),
+    exportSave: () => {
+      const copies = unreadableCopies();
+      return JSON.stringify({ ...bundle, exportedAt: now(), ...(Object.keys(copies).length ? { unreadableCopies: copies } : {}) }, null, 2);
+    },
     inspectImport(raw) {
       if (new TextEncoder().encode(raw).length > 8 * GAME_LIMIT) throw new Error('Save file is too large.');
       const parsed = decode(raw);
@@ -269,6 +310,7 @@ export function createTrackerStorage(backend: Backend, { now = Date.now }: { now
       transaction(next);
       bundle = next;
       legacySession = false;
+      readOnly.clear();
       for (const key of allKeys(backend).filter(oldTrackerKey)) backend.removeItem(key);
     }
   };

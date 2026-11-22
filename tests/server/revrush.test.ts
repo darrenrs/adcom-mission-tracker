@@ -92,8 +92,26 @@ it('caches per version for ten minutes and refreshes after expiry or a version c
   await get('adcom');
   expect(fetchImpl.mock.calls.filter(([url]) => url.endsWith('/event'))).toHaveLength(2);
   version = '6.60';
+  // The asset status is reused for a minute, so the new version is used once that minute has passed.
+  await get('adcom');
+  expect(fetchImpl.mock.calls.at(-1)[0]).toBe('https://feed.invalid/tags/6.59/event');
+  clock += 60001;
   await get('adcom');
   expect(fetchImpl.mock.calls.at(-1)[0]).toBe('https://feed.invalid/tags/6.60/event');
+});
+it('asks the asset service for its status at most once a minute, for both titles', async () => {
+  let clock = 1000;
+  const fetchImpl = vi.fn(async (url) =>
+    url === CONFIG.ASSET_SERVER ? json({ titles: { '6bf5': { dataVersion: '6.59' }, dc4bb: { dataVersion: '1.27' } } }) : json(fixture)
+  );
+  const { get } = await setup({ fetchImpl, now: () => clock });
+  await Promise.all([get('adcom'), get('ages'), get('adcom')]);
+  await get('ages');
+  const statusCalls = () => fetchImpl.mock.calls.filter(([url]) => url === CONFIG.ASSET_SERVER).length;
+  expect(statusCalls()).toBe(1);
+  clock += 60001;
+  await get('adcom');
+  expect(statusCalls()).toBe(2);
 });
 it('coalesces concurrent requests for one version', async () => {
   let release;

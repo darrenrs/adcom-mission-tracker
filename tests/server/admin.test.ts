@@ -2,6 +2,7 @@
 import express from 'express';
 import { afterEach, expect, it, vi } from 'vitest';
 import { registerAdminRoutes } from '../../server/admin/routes.js';
+import { trustProxySetting } from '../../server/proxy.js';
 const env = {
   DISCORD_CLIENT_ID: 'test-id',
   DISCORD_CLIENT_SECRET: 'test-secret',
@@ -17,7 +18,7 @@ afterEach(() => {
   while (servers.length) servers.pop().close();
 });
 const response = (data, status = 200) => new Response(JSON.stringify(data), { status, headers: { 'Content-Type': 'application/json' } });
-async function setup({ overrides = {}, user = '123456789', clock = () => 1000, upstream } = {}) {
+async function setup({ overrides = {}, user = '123456789', clock = () => 1000, upstream, trustProxy } = {}) {
   const fetchImpl = vi.fn(
     upstream ||
       (async (url) =>
@@ -30,6 +31,7 @@ async function setup({ overrides = {}, user = '123456789', clock = () => 1000, u
               : response({ titles: { '6bf5': { dataVersion: '6.59', jobCompleteAt: '2026-11-21T12:00:00Z' } } }))
   );
   const app = express();
+  if (trustProxy !== undefined) app.set('trust proxy', trustProxy);
   app.use(express.json());
   registerAdminRoutes(app, { env: { ...env, ...overrides }, fetchImpl, now: clock });
   const server = await new Promise((resolve) => {
@@ -131,6 +133,24 @@ it('rate limits sign-in', async () => {
   const { get } = await setup();
   for (let n = 0; n < 10; n++) expect((await get('/auth/start')).status).toBe(302);
   expect((await get('/auth/start')).status).toBe(429);
+});
+it('rate limits each visitor behind a trusted proxy separately, so one visitor cannot lock out the admin', async () => {
+  const { get } = await setup({ trustProxy: trustProxySetting({}) });
+  const from = (ip) => ({ headers: { 'X-Forwarded-For': ip } });
+  for (let n = 0; n < 10; n++) expect((await get('/auth/start', from('203.0.113.7'))).status).toBe(302);
+  expect((await get('/auth/start', from('203.0.113.7'))).status).toBe(429);
+  expect((await get('/auth/start', from('198.51.100.20'))).status).toBe(302);
+});
+it('ignores forwarded addresses from a peer that is not a trusted proxy', async () => {
+  const { get } = await setup({ trustProxy: trustProxySetting({ TRUST_PROXY: '192.0.2.1' }) });
+  for (let n = 0; n < 10; n++) expect((await get('/auth/start', { headers: { 'X-Forwarded-For': `203.0.113.${n}` } })).status).toBe(302);
+  expect((await get('/auth/start', { headers: { 'X-Forwarded-For': '198.51.100.20' } })).status).toBe(429);
+});
+it('reads TRUST_PROXY as Express does', () => {
+  expect(trustProxySetting({})).toBe('loopback, linklocal, uniquelocal');
+  expect(trustProxySetting({ TRUST_PROXY: '2' })).toBe(2);
+  expect(trustProxySetting({ TRUST_PROXY: 'false' })).toBe(false);
+  expect(trustProxySetting({ TRUST_PROXY: '173.245.48.0/20, loopback' })).toBe('173.245.48.0/20, loopback');
 });
 it.each([504, 500, 401])('handles update HTTP %s without leaking upstream text', async (status) => {
   const { get, login } = await setup({

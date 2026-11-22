@@ -3,6 +3,7 @@ import 'dotenv/config';
 import { registerLeaderboardRoutes } from './server/leaderboard/routes.js';
 import { registerRevRushRoutes } from './server/revrush/routes.js';
 import { registerAdminRoutes } from './server/admin/routes.js';
+import { trustProxySetting } from './server/proxy.js';
 import { fetchPalettes } from './server/palettes.js';
 
 const app = express();
@@ -18,7 +19,7 @@ app.use(
     extensions: ['html']
   })
 );
-app.enable('trust proxy');
+app.set('trust proxy', trustProxySetting());
 
 // Core environment settings
 const PORT = process.env.PORT || 3000;

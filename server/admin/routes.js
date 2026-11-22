@@ -65,7 +65,8 @@ export function registerAdminRoutes(app, { env = process.env, fetchImpl = fetch,
   const rate = (name, limit, period) => (req, res, next) => {
     for (const [key, value] of buckets) if (value.until <= now()) buckets.delete(key);
     for (const [key, expiry] of pending) if (expiry <= now()) pending.delete(key);
-    const key = `${name}:${req.socket.remoteAddress}`;
+    // req.ip follows the app's trust proxy setting (server/proxy.js), so visitors behind the reverse proxy get separate limits.
+    const key = `${name}:${req.ip || req.socket.remoteAddress}`;
     const bucket = buckets.get(key) || { count: 0, until: now() + period };
     if (buckets.size >= 1000 && !buckets.has(key)) return res.status(429).json({ message: 'Try again later.' });
     buckets.set(key, bucket);

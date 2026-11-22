@@ -35,6 +35,7 @@ Never commit `.env`, tokens, passwords or private upstream URLs. Runtime config 
 | Variable | Default / requirement | Purpose |
 |---|---|---|
 | `PORT` | `3000`; choose the deployment port | Express port; Compose binds that port on localhost. |
+| `TRUST_PROXY` | `loopback, linklocal, uniquelocal` | Which reverse proxies Express trusts for the visitor's address (admin sign-in limits are per visitor). The default suits a proxy on the same host. Behind Cloudflare as well, list Cloudflare's ranges too, or every visitor from one Cloudflare location shares a limit. Never `true` on a port the internet can reach directly. |
 | `ASSET_SERVER` | Required | Private asset-service base, reachable from the backend. In Compose the normal internal value is `http://assets:3002`. |
 | `ASSET_PUBLIC_BASE` | Required for browser assets | Public `/assets` root; local example `http://localhost:3002/assets`. |
 | `PLAYFAB_TITLE_ID_ADCOM` | Required, `6bf5` | AdVenture Communist title ID. |
@@ -70,7 +71,7 @@ Development/test process settings:
 | Variable | Purpose |
 |---|---|
 | `PW_PORT` | Playwright's Vite port, default 5199; use **5211** for this public-beta run. |
-| `ADCOM_ASSETS_DATA` | Override the sibling asset-data directory for live unit checks. |
+| `ADCOM_ASSETS_DATA` | Asset-data directory for the live unit checks. The default is `../adcom-assets/data` beside the checkout, so from a worktree or any other folder set it, or three live-balance tests fail by design. |
 | `LEADERBOARD_STUB` | `1` enables the Vite-only leaderboard event-list stub. |
 | `ADMIN_STUB` | `1` enables Vite-only fake admin authentication/updates. Express has no stub-login mode. |
 | `REVRUSH_STUB` | `1` enables the Vite-only unavailable RevRush schedule stub. |

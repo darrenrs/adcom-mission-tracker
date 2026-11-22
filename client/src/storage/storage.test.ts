@@ -24,6 +24,8 @@ describe('v2 local saves', () => {
     const backend = memoryBackend(fixture);
     const storage = createTrackerStorage(backend, options);
     expect([...backend.map.keys()].filter(oldTrackerKey)).toEqual([]);
+    // List what is left rather than trusting oldTrackerKey, so a key missing from that list fails here.
+    expect([...backend.map.keys()].filter((key) => !key.startsWith(V2_PREFIX)).sort()).toEqual(['gng-save', 'playerId']);
     expect(storage.settings()).toMatchObject({
       theme: 'dark',
       howToUseVisible: false,
@@ -99,6 +101,49 @@ describe('v2 local saves', () => {
     const storage = createTrackerStorage(backend, options);
     expect(storage.notices().join(' ')).toContain('could not be read');
     expect(storage.game('adcom').rank).toBe(1);
+  });
+  it('copies an unreadable save aside before starting fresh, and exports and re-imports with it', () => {
+    const backend = memoryBackend({ [V2_PREFIX + 'adcom']: '{"rank":', [V2_PREFIX + 'adcom:backup']: '{}' });
+    const storage = createTrackerStorage(backend, options);
+    expect(storage.notices().join(' ')).toContain('The unreadable copy is kept');
+    expect(JSON.parse(backend.map.get(V2_PREFIX + 'adcom:unreadable')!)).toEqual([{ keptAt: now(), primary: '{"rank":', backup: '{}' }]);
+    const exported = JSON.parse(storage.exportSave());
+    expect(exported.unreadableCopies.adcom[0].primary).toBe('{"rank":');
+    // A second failure adds to the copies instead of replacing the first.
+    backend.map.set(V2_PREFIX + 'adcom', 'broken again');
+    backend.map.delete(V2_PREFIX + 'adcom:backup');
+    createTrackerStorage(backend, options);
+    expect(JSON.parse(backend.map.get(V2_PREFIX + 'adcom:unreadable')!).map((c: { primary: string }) => c.primary)).toEqual([
+      '{"rank":',
+      'broken again'
+    ]);
+    const other = createTrackerStorage(memoryBackend(), options);
+    other.importSave(JSON.stringify(exported));
+    expect(other.game('adcom').rank).toBe(1);
+  });
+  it('leaves an unreadable save untouched when it cannot be copied aside', () => {
+    const backend = memoryBackend({ [V2_PREFIX + 'adcom']: 'broken', [V2_PREFIX + 'settings']: 'also broken' });
+    const set = backend.setItem;
+    backend.setItem = (key, value) => {
+      if (key.endsWith(':unreadable')) throw new Error('quota');
+      set(key, value);
+    };
+    const storage = createTrackerStorage(backend, options);
+    expect(storage.notices().join(' ')).toContain('could not be copied aside');
+    storage.updateGame('adcom', (game) => {
+      game.rank = 5;
+    });
+    storage.updateSettings((settings) => {
+      settings.theme = 'dark';
+    });
+    expect(storage.game('adcom').rank).toBe(5);
+    expect(backend.map.get(V2_PREFIX + 'adcom')).toBe('broken');
+    expect(backend.map.get(V2_PREFIX + 'settings')).toBe('also broken');
+    // The readable game is still saved normally.
+    storage.updateGame('ages', (game) => {
+      game.rank = 3;
+    });
+    expect(JSON.parse(backend.map.get(V2_PREFIX + 'ages')!).rank).toBe(3);
   });
   it('round trips an export and validates before replacing anything', () => {
     const a = createTrackerStorage(memoryBackend(fixture), options);
