@@ -1,4 +1,4 @@
-import {CustomObjective} from '@/features/objective/CustomObjective';
+import { CustomObjective } from '@/features/objective/CustomObjective';
 import * as Tabs from '@radix-ui/react-tabs';
 import { useMemo, useRef, useState } from 'react';
 import { upperCaseFirstLetter } from '@/domain/format';
@@ -68,7 +68,9 @@ export function ProductionPage() {
             <img src={assets.active('shared/comrades_per_second.png')} alt="" className="size-5 object-contain" />
             {tradesWord}
           </Tabs.Trigger>
-        <Tabs.Trigger value="objective" className={TAB_TRIGGER}>Custom Objective</Tabs.Trigger>
+          <Tabs.Trigger value="objective" className={TAB_TRIGGER}>
+            Custom Objective
+          </Tabs.Trigger>
         </Tabs.List>
 
         <Tabs.Content value="generators" className="pt-2">
@@ -83,7 +85,9 @@ export function ProductionPage() {
         <Tabs.Content value="trades" className="pt-2">
           <TradesPanel fields={tradeFields} />
         </Tabs.Content>
-      <Tabs.Content value="objective" className="pt-2"><CustomObjective key={`${ctx.title.key}:${ctx.mode}:${ctx.balance.Missions[0]?.Id}`} /></Tabs.Content>
+        <Tabs.Content value="objective" className="pt-2">
+          <CustomObjective key={`${ctx.title.key}:${ctx.mode}:${ctx.balance.Missions[0]?.Id}`} />
+        </Tabs.Content>
       </Tabs.Root>
     </div>
   );

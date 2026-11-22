@@ -1,4 +1,4 @@
-import {PlannerPanel,type PlannerHandle} from '@/features/planner/PlannerPanel';
+import { PlannerPanel, type PlannerHandle } from '@/features/planner/PlannerPanel';
 import { RevRushCalculationNote } from '@/features/revrush/RevRushCalculationNote';
 import * as Tabs from '@radix-ui/react-tabs';
 import { Calculator } from 'lucide-react';
@@ -9,7 +9,13 @@ import { amountValue, formatAmount } from '@/domain/inputSteps';
 import { hasCalculator } from '@/domain/missionView';
 import { getResearchersByIndustry, industryGenerators, sortResearchers } from '@/domain/researchers';
 import type { Mission } from '@/domain/types';
-import { buildCalculation, calculatorIndustryId, type CalculationOptions, type CalculationInput, type MissionCounts } from '@/engine/calculate';
+import {
+  buildCalculation,
+  calculatorIndustryId,
+  type CalculationOptions,
+  type CalculationInput,
+  type MissionCounts
+} from '@/engine/calculate';
 import { requestCalculation } from '@/engine/client';
 import { industryTiers } from '@/engine/model';
 import type { SavedResult } from '@/storage/documents';
@@ -58,8 +64,8 @@ export function MissionCalculator({ mission }: { mission: Mission }) {
         {industryId && resource && (
           <HelpTip label="Using the calculator">
             <p>
-              Enter your generators, researchers and trades from the game, then press Calculate to see when this mission will finish. Your numbers
-              are saved as you type.
+              Enter your generators, researchers and trades from the game, then press Calculate to see when this mission will finish. Your
+              numbers are saved as you type.
             </p>
           </HelpTip>
         )}
@@ -91,12 +97,17 @@ function CalculatorBody({ mission, industryId, resourceId }: BodyProps) {
   const tradeFields = useTradeFields();
   const [options, setOptions] = useState<OptionsState>(session.saved.calculator);
   const [now, setNow] = useState(Date.now);
-  const [timeLeft, setTimeLeft] = useState<Record<string, string>>(() => Object.fromEntries(Object.entries(session.saved.cycleEnds).map(([id,end]) => [id,cycleRemainingText(end,Date.now(),powers)])));
+  const [timeLeft, setTimeLeft] = useState<Record<string, string>>(() =>
+    Object.fromEntries(Object.entries(session.saved.cycleEnds).map(([id, end]) => [id, cycleRemainingText(end, Date.now(), powers)]))
+  );
   const editingCycles = useRef(new Set<string>());
   const lastRequested = useRef('');
-  useEffect(() => { const timer = setInterval(() => setNow(Date.now()),1000); return () => clearInterval(timer); }, []);
-  const [plannerOpen,setPlannerOpen]=useState(false);
-  const plannerRef=useRef<PlannerHandle>(null);
+  useEffect(() => {
+    const timer = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(timer);
+  }, []);
+  const [plannerOpen, setPlannerOpen] = useState(false);
+  const plannerRef = useRef<PlannerHandle>(null);
   const [tab, setTab] = useState('generators');
   const [outcome, setOutcome] = useState<Outcome | null>(null);
   const latestRun = useRef(0);
@@ -107,36 +118,81 @@ function CalculatorBody({ mission, industryId, resourceId }: BodyProps) {
   const isTrade = mission.Condition.ConditionType === 'TradesSinceSubscription';
   const tradeState = useTradeMissionState(mission);
   const online = options.mode === 'online';
-  const comradesOnly = online && options.comradesOnly && isOwn && mission.Condition.ConditionId!=='comrade';
+  const comradesOnly = online && options.comradesOnly && isOwn && mission.Condition.ConditionId !== 'comrade';
 
   const researchers = useMemo(() => sortResearchers(ctx, getResearchersByIndustry(ctx, industryId)), [ctx, industryId]);
   const tiers = useMemo(() => industryTiers(ctx.balance, industryId, form), [ctx.balance, industryId, form]);
   const owned = (index: number) => amountValue(counts.texts[generatorKey((tiers[index] as { id: string }).id)] ?? '', powers) > 0;
   const candidates = timeLeftCandidates(tiers, owned);
 
-  const fingerprint = calculatorFingerprint({ rush: session.rushSignature, mission: mission.Condition, missionProgress: session.missionProgress[mission.Id] ?? 0, counts: Object.fromEntries(Object.entries(counts.texts).map(([key,value]) => [key, Number.isNaN(amountValue(value,powers)) ? value : amountValue(value,powers)])), options, levels: form.ResearcherLevels, trades: form.Trades, config: form.Config, cycleEnds: Object.fromEntries(tiers.map(tier=>[tier.id,session.saved.cycleEnds[tier.id]??null])), invalidCycles: Object.fromEntries(Object.entries(timeLeft).filter(([id,text])=>cycleProgress(text,tiers.find(t=>t.id===id)?.cycleSeconds??Infinity).error!==null)) });
+  const fingerprint = calculatorFingerprint({
+    rush: session.rushSignature,
+    mission: mission.Condition,
+    missionProgress: session.missionProgress[mission.Id] ?? 0,
+    counts: Object.fromEntries(
+      Object.entries(counts.texts).map(([key, value]) => [
+        key,
+        Number.isNaN(amountValue(value, powers)) ? value : amountValue(value, powers)
+      ])
+    ),
+    options,
+    levels: form.ResearcherLevels,
+    trades: form.Trades,
+    config: form.Config,
+    cycleEnds: Object.fromEntries(tiers.map((tier) => [tier.id, session.saved.cycleEnds[tier.id] ?? null])),
+    invalidCycles: Object.fromEntries(
+      Object.entries(timeLeft).filter(
+        ([id, text]) => cycleProgress(text, tiers.find((t) => t.id === id)?.cycleSeconds ?? Infinity).error !== null
+      )
+    )
+  });
   const priorFingerprint = useRef(fingerprint);
-  useEffect(() => { latestRun.current++; setOutcome(null); }, [fingerprint]);
-  useEffect(() => () => { latestRun.current++; }, []);
   useEffect(() => {
-    setTimeLeft(previous => {
-      const next={...previous};
-      for(const [id,end] of Object.entries(session.saved.cycleEnds)) if(!editingCycles.current.has(id) && cycleProgress(previous[id]??'',tiers.find(tier=>tier.id===id)?.cycleSeconds??Infinity).error===null) next[id]=cycleRemainingText(end,now,powers);
-      return JSON.stringify(next)===JSON.stringify(previous)?previous:next;
+    latestRun.current++;
+    setOutcome(null);
+  }, [fingerprint]);
+  useEffect(
+    () => () => {
+      latestRun.current++;
+    },
+    []
+  );
+  useEffect(() => {
+    setTimeLeft((previous) => {
+      const next = { ...previous };
+      for (const [id, end] of Object.entries(session.saved.cycleEnds))
+        if (
+          !editingCycles.current.has(id) &&
+          cycleProgress(previous[id] ?? '', tiers.find((tier) => tier.id === id)?.cycleSeconds ?? Infinity).error === null
+        )
+          next[id] = cycleRemainingText(end, now, powers);
+      return JSON.stringify(next) === JSON.stringify(previous) ? previous : next;
     });
-  }, [now,session.saved.cycleEnds,powers,tiers]);
+  }, [now, session.saved.cycleEnds, powers, tiers]);
   useEffect(() => {
-    if(plannerOpen||priorFingerprint.current===fingerprint)return;
-    priorFingerprint.current=fingerprint;
-    const timer=setTimeout(()=>{if(lastRequested.current!==fingerprint)calculate(counts.latest.current,true);},CALCULATION_DEBOUNCE_MS);
-    return ()=>clearTimeout(timer);
-  }, [fingerprint,plannerOpen]);
-  function changeOptions(next:OptionsState){setOptions(next);updateSaved(saved=>{saved.calculator=next;});}
-  function changeCycle(id:string,text:string){
-    setTimeLeft(previous=>({...previous,[id]:text}));
-    const tier=tiers.find(t=>t.id===id);if(!tier)return;
-    const end=cycleEndInstant(text,Date.now(),tier.cycleSeconds);
-    if(end!==undefined)updateSaved(saved=>{if(end===null)delete saved.cycleEnds[id];else saved.cycleEnds[id]=end;});
+    if (plannerOpen || priorFingerprint.current === fingerprint) return;
+    priorFingerprint.current = fingerprint;
+    const timer = setTimeout(() => {
+      if (lastRequested.current !== fingerprint) calculate(counts.latest.current, true);
+    }, CALCULATION_DEBOUNCE_MS);
+    return () => clearTimeout(timer);
+  }, [fingerprint, plannerOpen]);
+  function changeOptions(next: OptionsState) {
+    setOptions(next);
+    updateSaved((saved) => {
+      saved.calculator = next;
+    });
+  }
+  function changeCycle(id: string, text: string) {
+    setTimeLeft((previous) => ({ ...previous, [id]: text }));
+    const tier = tiers.find((t) => t.id === id);
+    if (!tier) return;
+    const end = cycleEndInstant(text, Date.now(), tier.cycleSeconds);
+    if (end !== undefined)
+      updateSaved((saved) => {
+        if (end === null) delete saved.cycleEnds[id];
+        else saved.cycleEnds[id] = end;
+      });
   }
 
   const disabledKeys = useMemo(() => {
@@ -144,24 +200,39 @@ function CalculatorBody({ mission, industryId, resourceId }: BodyProps) {
       return new Set<string>();
     }
     const keep = generatorKey(mission.Condition.ConditionId);
-    return new Set([...generators.map((generator) => generatorKey(generator.Id)).filter((key) => key !== keep), RESOURCE_KEY, PROGRESS_KEY]);
+    return new Set([
+      ...generators.map((generator) => generatorKey(generator.Id)).filter((key) => key !== keep),
+      RESOURCE_KEY,
+      PROGRESS_KEY
+    ]);
   }, [comradesOnly, generators, mission.Condition.ConditionId]);
 
-  function prepare(texts: Readonly<Record<string, string>> = counts.latest.current, automatic=false, forPlanner=false):CalculationInput|null {
+  function prepare(
+    texts: Readonly<Record<string, string>> = counts.latest.current,
+    automatic = false,
+    forPlanner = false
+  ): CalculationInput | null {
     const read = (key: string) => amountValue(texts[key] ?? '', powers);
-    const keys = [...generators.map((generator) => generatorKey(generator.Id)), RESOURCE_KEY, COMRADES_KEY, CPS_KEY, ...(isCollect ? [PROGRESS_KEY] : [])];
+    const keys = [
+      ...generators.map((generator) => generatorKey(generator.Id)),
+      RESOURCE_KEY,
+      COMRADES_KEY,
+      CPS_KEY,
+      ...(isCollect ? [PROGRESS_KEY] : [])
+    ];
     const progress = tiers.map((tier, index) => {
       const draft = candidates.includes(index) ? (timeLeft[tier.id] ?? '') : '';
       const end = candidates.includes(index) ? session.saved.cycleEnds[tier.id] : undefined;
-      const text = cycleProgress(draft,tier.cycleSeconds).error || end===undefined ? draft : cycleRemainingText(end,Date.now(),powers);
+      const text = cycleProgress(draft, tier.cycleSeconds).error || end === undefined ? draft : cycleRemainingText(end, Date.now(), powers);
       return cycleProgress(text, tier.cycleSeconds);
     });
     const issues =
-      keys.filter((key) => isInvalidAmount(texts[key] ?? '', powers, key === PROGRESS_KEY) && (forPlanner||!disabledKeys.has(key))).length +
+      keys.filter((key) => isInvalidAmount(texts[key] ?? '', powers, key === PROGRESS_KEY) && (forPlanner || !disabledKeys.has(key)))
+        .length +
       progress.filter((entry) => entry.error !== null).length +
       Object.values(form.Trades.Resource).filter((trade) => trade?.IsInvalid).length;
     if (issues > 0) {
-      if(!automatic)setOutcome({ kind: 'fix', issues });
+      if (!automatic) setOutcome({ kind: 'fix', issues });
       return null;
     }
     // A trade mission works towards the resource its remaining trades cost; past the last trade level it cannot finish.
@@ -180,8 +251,8 @@ function CalculatorBody({ mission, industryId, resourceId }: BodyProps) {
     };
     const calculationOptions: CalculationOptions = {
       mode: options.mode,
-      autobuy: forPlanner || online && options.autobuy,
-      comradesOnly: forPlanner?false:comradesOnly,
+      autobuy: forPlanner || (online && options.autobuy),
+      comradesOnly: forPlanner ? false : comradesOnly,
       progress: progress.map((entry) => entry.progress)
     };
     const input = buildCalculation(ctx, mission, resourceId, industryId, missionCounts, form, calculationOptions);
@@ -192,12 +263,16 @@ function CalculatorBody({ mission, industryId, resourceId }: BodyProps) {
     return input;
   }
 
-  function calculate(texts: Readonly<Record<string,string>>=counts.latest.current,automatic=false){
-    if(plannerOpen){if(!automatic)plannerRef.current?.run();return;}
-    const input=prepare(texts,automatic);if(!input)return;
+  function calculate(texts: Readonly<Record<string, string>> = counts.latest.current, automatic = false) {
+    if (plannerOpen) {
+      if (!automatic) plannerRef.current?.run();
+      return;
+    }
+    const input = prepare(texts, automatic);
+    if (!input) return;
     const run = ++latestRun.current;
-    const submittedAt=Date.now();
-    lastRequested.current=fingerprint;
+    const submittedAt = Date.now();
+    lastRequested.current = fingerprint;
     setOutcome({ kind: 'running' });
     requestCalculation(input).then(
       ({ seconds, range }) => {
@@ -205,11 +280,16 @@ function CalculatorBody({ mission, industryId, resourceId }: BodyProps) {
           return;
         }
         if (!Number.isFinite(seconds)) {
-          saveEta(mission.Id,Infinity);
+          saveEta(mission.Id, Infinity);
           setOutcome({ kind: 'stuck' });
           return;
         }
-        saveEta(mission.Id, seconds, { calculatedAt: submittedAt, fingerprint, low: range && Number.isFinite(range.low) ? range.low : null, high: range && Number.isFinite(range.high) ? range.high : null });
+        saveEta(mission.Id, seconds, {
+          calculatedAt: submittedAt,
+          fingerprint,
+          low: range && Number.isFinite(range.low) ? range.low : null,
+          high: range && Number.isFinite(range.high) ? range.high : null
+        });
         setOutcome({ kind: 'done', seconds, range });
       },
       (error: unknown) => {
@@ -268,8 +348,16 @@ function CalculatorBody({ mission, industryId, resourceId }: BodyProps) {
             candidates={candidates}
             texts={timeLeft}
             onChange={changeCycle}
-            onFocus={id=>editingCycles.current.add(id)}
-            onBlur={id=>{editingCycles.current.delete(id);const end=session.saved.cycleEnds[id];if(end!==undefined&&cycleProgress(timeLeft[id]??'',tiers.find(tier=>tier.id===id)?.cycleSeconds??Infinity).error===null)setTimeLeft(previous=>({...previous,[id]:cycleRemainingText(end,Date.now(),powers)}));}}
+            onFocus={(id) => editingCycles.current.add(id)}
+            onBlur={(id) => {
+              editingCycles.current.delete(id);
+              const end = session.saved.cycleEnds[id];
+              if (
+                end !== undefined &&
+                cycleProgress(timeLeft[id] ?? '', tiers.find((tier) => tier.id === id)?.cycleSeconds ?? Infinity).error === null
+              )
+                setTimeLeft((previous) => ({ ...previous, [id]: cycleRemainingText(end, Date.now(), powers) }));
+            }}
           />
         </Tabs.Content>
         <Tabs.Content value="researchers" className="pt-2">
@@ -284,8 +372,19 @@ function CalculatorBody({ mission, industryId, resourceId }: BodyProps) {
         value={options}
         onChange={changeOptions}
         comradeName={comrade}
-        showComradesOnly={isOwn && mission.Condition.ConditionId!=='comrade'}
-      ><PlannerPanel ref={plannerRef} missionId={mission.Id} resourceId={resourceId} industryId={industryId} fingerprint={fingerprint} open={plannerOpen} onOpen={setPlannerOpen} prepare={()=>prepare(counts.latest.current,false,true)} /></CalculatorOptions>
+        showComradesOnly={isOwn && mission.Condition.ConditionId !== 'comrade'}
+      >
+        <PlannerPanel
+          ref={plannerRef}
+          missionId={mission.Id}
+          resourceId={resourceId}
+          industryId={industryId}
+          fingerprint={fingerprint}
+          open={plannerOpen}
+          onOpen={setPlannerOpen}
+          prepare={() => prepare(counts.latest.current, false, true)}
+        />
+      </CalculatorOptions>
 
       <div className="flex flex-wrap items-center gap-2">
         <button type="submit" disabled={running} className={primaryButton}>
@@ -293,23 +392,43 @@ function CalculatorBody({ mission, industryId, resourceId }: BodyProps) {
         </button>
       </div>
 
-      <RevRushCalculationNote onOpenPlanner={()=>setPlannerOpen(true)} />
+      <RevRushCalculationNote onOpenPlanner={() => setPlannerOpen(true)} />
       <div role="status" aria-live="polite" className="min-h-5 text-sm">
-        {session.saved.results[mission.Id] && <SavedOutcome result={session.saved.results[mission.Id]!} powers={powers} now={now} changed={session.saved.results[mission.Id]!.fingerprint!==fingerprint} eventEnd={session.mode==='lte'?session.lteInfo?.EndTimeMillis:undefined}/> }
-        {outcome && !(outcome.kind==='done'&&session.saved.results[mission.Id]) && <OutcomeText outcome={outcome} powers={powers} researchers={researchersWord.toLowerCase()} comrades={comrade.toLowerCase()} />}
+        {session.saved.results[mission.Id] && (
+          <SavedOutcome
+            result={session.saved.results[mission.Id]!}
+            powers={powers}
+            now={now}
+            changed={session.saved.results[mission.Id]!.fingerprint !== fingerprint}
+            eventEnd={session.mode === 'lte' ? session.lteInfo?.EndTimeMillis : undefined}
+          />
+        )}
+        {outcome && !(outcome.kind === 'done' && session.saved.results[mission.Id]) && (
+          <OutcomeText outcome={outcome} powers={powers} researchers={researchersWord.toLowerCase()} comrades={comrade.toLowerCase()} />
+        )}
       </div>
     </form>
   );
 }
 
-function OutcomeText({ outcome, powers, researchers, comrades }: { outcome: Outcome; powers: readonly string[]; researchers: string; comrades: string }) {
+function OutcomeText({
+  outcome,
+  powers,
+  researchers,
+  comrades
+}: {
+  outcome: Outcome;
+  powers: readonly string[];
+  researchers: string;
+  comrades: string;
+}) {
   switch (outcome.kind) {
     case 'running':
       return <p>Working out the ETA…</p>;
     case 'fix':
       return (
         <p className="text-danger">
-          Please fix {formatAmount(outcome.issues,powers)} issue{outcome.issues > 1 ? 's' : ''}, and calculate again.
+          Please fix {formatAmount(outcome.issues, powers)} issue{outcome.issues > 1 ? 's' : ''}, and calculate again.
         </p>
       );
     case 'stuck':
@@ -338,6 +457,35 @@ function OutcomeText({ outcome, powers, researchers, comrades }: { outcome: Outc
   }
 }
 
-function SavedOutcome({result,powers,now,changed,eventEnd}:{result:SavedResult;powers:readonly string[];now:number;changed:boolean;eventEnd?:number}){
- return <div className="space-y-0.5"><p className="text-base font-semibold">ETA: {result.finish<=now?'Complete?':getEta((result.finish-now)/1000,powers)}</p><p>Finishes at {getTimeStampLocaleString(result.finish)}{result.finish>now?`, in ${getEta((result.finish-now)/1000,powers)}`:''}</p><p className="text-xs text-muted">Calculated {getTimeStampLocaleString(result.calculatedAt)}</p>{result.low!==null&&result.high!==null&&getEta(result.low,powers)!==getEta(result.high,powers)&&<p className="text-muted">Likely between {getEta(Math.max(0,result.low-(now-result.calculatedAt)/1000),powers)} and {getEta(Math.max(0,result.high-(now-result.calculatedAt)/1000),powers)}</p>}{changed&&<p className="text-xs text-muted">Inputs have changed since this calculation.</p>}{eventEnd!==undefined&&result.finish>eventEnd&&<p className="text-xs text-warning">This finish is after the event ends.</p>}</div>;
+function SavedOutcome({
+  result,
+  powers,
+  now,
+  changed,
+  eventEnd
+}: {
+  result: SavedResult;
+  powers: readonly string[];
+  now: number;
+  changed: boolean;
+  eventEnd?: number;
+}) {
+  return (
+    <div className="space-y-0.5">
+      <p className="text-base font-semibold">ETA: {result.finish <= now ? 'Complete?' : getEta((result.finish - now) / 1000, powers)}</p>
+      <p>
+        Finishes at {getTimeStampLocaleString(result.finish)}
+        {result.finish > now ? `, in ${getEta((result.finish - now) / 1000, powers)}` : ''}
+      </p>
+      <p className="text-xs text-muted">Calculated {getTimeStampLocaleString(result.calculatedAt)}</p>
+      {result.low !== null && result.high !== null && getEta(result.low, powers) !== getEta(result.high, powers) && (
+        <p className="text-muted">
+          Likely between {getEta(Math.max(0, result.low - (now - result.calculatedAt) / 1000), powers)} and{' '}
+          {getEta(Math.max(0, result.high - (now - result.calculatedAt) / 1000), powers)}
+        </p>
+      )}
+      {changed && <p className="text-xs text-muted">Inputs have changed since this calculation.</p>}
+      {eventEnd !== undefined && result.finish > eventEnd && <p className="text-xs text-warning">This finish is after the event ends.</p>}
+    </div>
+  );
 }

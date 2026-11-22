@@ -1,4 +1,4 @@
-import {navigate} from '@/state/navigation';
+import { navigate } from '@/state/navigation';
 import { SaveControls } from './SaveControls';
 import * as Dialog from '@radix-ui/react-dialog';
 import { X } from 'lucide-react';
@@ -74,7 +74,11 @@ function ResetRow({ label, description, confirmLabel, onConfirm }: ResetRowProps
       <p className="text-sm">{description}</p>
       {armed ? (
         <div className="flex flex-wrap gap-2">
-          <button type="button" onClick={onConfirm} className="min-h-control rounded-lg bg-danger px-4 text-sm font-medium text-white dark:text-black">
+          <button
+            type="button"
+            onClick={onConfirm}
+            className="min-h-control rounded-lg bg-danger px-4 text-sm font-medium text-white dark:text-black"
+          >
             {confirmLabel}
           </button>
           <button type="button" onClick={() => setArmed(false)} className={quietButton}>
@@ -102,8 +106,7 @@ function SettingsBody({ onClose }: { onClose: () => void }) {
   const resetAll = useTracker((state) => state.resetAll);
   const { mode, lteInfo, title } = session;
 
-  const modeName =
-    mode === 'evergreen' ? getBasicLteName('main', title) : `${getBasicLteName(lteInfo?.ThemeId ?? 'main', title)} event`;
+  const modeName = mode === 'evergreen' ? getBasicLteName('main', title) : `${getBasicLteName(lteInfo?.ThemeId ?? 'main', title)} event`;
 
   return (
     <div className="space-y-4">
@@ -111,9 +114,22 @@ function SettingsBody({ onClose }: { onClose: () => void }) {
         <Segmented legend="Theme" value={settings.theme} options={THEMES} onChange={setTheme} />
       </Group>
 
-      <Group title="Help"><button type="button" className={quietButton} onClick={()=>{onClose();navigate({view:'help',mission:null});}}>Help</button></Group>
+      <Group title="Help">
+        <button
+          type="button"
+          className={quietButton}
+          onClick={() => {
+            onClose();
+            navigate({ view: 'help', mission: null });
+          }}
+        >
+          Help
+        </button>
+      </Group>
 
-      <Group title="Save files"><SaveControls /></Group>
+      <Group title="Save files">
+        <SaveControls />
+      </Group>
 
       <Group title="Reset data">
         <p className="text-sm text-muted">Please exercise caution here. Once you delete data, it cannot be restored.</p>
@@ -197,7 +213,7 @@ function About() {
       <p className="text-sm">{leaderboardLine(status, count)}</p>
       {build && <p className="text-sm text-muted">Build {build}</p>}
       <p className="text-sm text-muted">
-        ©{' '}2026{' '}
+        © 2026{' '}
         <a className="underline" href="https://idlegametools.com">
           Idle Game Tools
         </a>

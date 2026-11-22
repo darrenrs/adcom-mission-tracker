@@ -7,7 +7,9 @@ const PREFIX = 'adcom-mission-tracker:';
 const root = (page: Page) => page.locator('html');
 const inlineVar = (page: Page, name: string) => root(page).evaluate((node, n) => node.style.getPropertyValue(n), name);
 const portraitColours = (page: Page) =>
-  page.getByTestId('researcher-portrait').evaluateAll((nodes) => [...new Set(nodes.map((node) => (node as HTMLElement).style.backgroundColor))]);
+  page
+    .getByTestId('researcher-portrait')
+    .evaluateAll((nodes) => [...new Set(nodes.map((node) => (node as HTMLElement).style.backgroundColor))]);
 
 async function chooseTheme(page: Page, label: string) {
   await page.getByRole('button', { name: 'Settings' }).click();
@@ -19,7 +21,12 @@ test('In-Game is the fourth theme, tints the page from the event, and goes away 
   await page.goto(CRUSADE);
   await page.getByRole('button', { name: 'Settings' }).click();
   const themes = page.getByRole('dialog').getByRole('group', { name: 'Theme' }).getByRole('radio');
-  expect(await themes.evaluateAll((nodes) => nodes.map((node) => (node as HTMLInputElement).value))).toEqual(['system', 'light', 'dark', 'ingame']);
+  expect(await themes.evaluateAll((nodes) => nodes.map((node) => (node as HTMLInputElement).value))).toEqual([
+    'system',
+    'light',
+    'dark',
+    'ingame'
+  ]);
   await page.keyboard.press('Escape');
 
   await chooseTheme(page, 'In-Game');
@@ -40,7 +47,10 @@ test('In-Game is the fourth theme, tints the page from the event, and goes away 
 
 test('a light panel gets the light base, and an event without an accent keeps the tracker accent', async ({ page }) => {
   await page.goto(CRUSADE);
-  await page.evaluate((key) => localStorage.setItem(key, JSON.stringify({...JSON.parse(localStorage.getItem(key) || '{}'),theme:'ingame'})), `${PREFIX}v2:settings`);
+  await page.evaluate(
+    (key) => localStorage.setItem(key, JSON.stringify({ ...JSON.parse(localStorage.getItem(key) || '{}'), theme: 'ingame' })),
+    `${PREFIX}v2:settings`
+  );
 
   await page.goto('?title=adcom&mode=lte&balance=fusfarm-bal-30');
   await expect.poll(() => inlineVar(page, '--canvas')).not.toBe('');
@@ -60,7 +70,12 @@ test('researcher cards use the game rarity colours, whatever the theme', async (
   await page.goto('?title=adcom&mode=evergreen&view=production&tab=researchers');
   await expect(page.getByTestId('researcher-portrait').first()).toBeVisible();
   // Motherland's Common, Rare, Epic and Supreme, from the shared rarity colours.
-  expect((await portraitColours(page)).sort()).toEqual(['rgb(197, 61, 242)', 'rgb(224, 14, 28)', 'rgb(236, 224, 223)', 'rgb(255, 185, 27)']);
+  expect((await portraitColours(page)).sort()).toEqual([
+    'rgb(197, 61, 242)',
+    'rgb(224, 14, 28)',
+    'rgb(236, 224, 223)',
+    'rgb(255, 185, 27)'
+  ]);
 });
 
 test('without palettes, In-Game behaves like System and cards keep their own colours', async ({ page }) => {
@@ -71,7 +86,10 @@ test('without palettes, In-Game behaves like System and cards keep their own col
     await route.fulfill({ response, json: body });
   });
   await page.goto(CRUSADE);
-  await page.evaluate((key) => localStorage.setItem(key, JSON.stringify({...JSON.parse(localStorage.getItem(key) || '{}'),theme:'ingame'})), `${PREFIX}v2:settings`);
+  await page.evaluate(
+    (key) => localStorage.setItem(key, JSON.stringify({ ...JSON.parse(localStorage.getItem(key) || '{}'), theme: 'ingame' })),
+    `${PREFIX}v2:settings`
+  );
   await page.goto(`${CRUSADE}&view=production&tab=researchers`);
   await expect(page.getByTestId('researcher-portrait').first()).toBeVisible();
   expect(await root(page).getAttribute('style')).toBeFalsy();

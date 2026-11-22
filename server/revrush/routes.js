@@ -3,9 +3,11 @@ import { parseRevRushEvents } from './parse.js';
 const TTL = 600_000;
 export function registerRevRushRoutes(app, { env = process.env, fetchImpl = fetch, now = Date.now, clientOptions = {} } = {}) {
   const client = new RevRushClient({ env, fetchImpl, clientOptions });
-  const cache = new Map(), pending = new Map();
+  const cache = new Map(),
+    pending = new Map();
   app.get('/api/revrush/:title', async (req, res) => {
-    const titleId = req.params.title === 'adcom' ? env.PLAYFAB_TITLE_ID_ADCOM : req.params.title === 'ages' ? env.PLAYFAB_TITLE_ID_AGES : null;
+    const titleId =
+      req.params.title === 'adcom' ? env.PLAYFAB_TITLE_ID_ADCOM : req.params.title === 'ages' ? env.PLAYFAB_TITLE_ID_AGES : null;
     res.set('Cache-Control', 'no-store');
     if (!['adcom', 'ages'].includes(req.params.title)) return res.status(400).json({ error: 'invalid-title' });
     if (!client.available || !env.ASSET_SERVER || !titleId) return res.json({ events: [], unavailable: true });
@@ -35,6 +37,8 @@ export function registerRevRushRoutes(app, { env = process.env, fetchImpl = fetc
         value = await request;
       }
       res.json({ events: value.events, unavailable: false, version });
-    } catch { res.json({ events: [], unavailable: true }); }
+    } catch {
+      res.json({ events: [], unavailable: true });
+    }
   });
 }

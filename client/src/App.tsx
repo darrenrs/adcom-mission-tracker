@@ -14,7 +14,7 @@ import { AppShell } from '@/features/shell/AppShell';
 import { subscribeToLocation, useSearchParam, useView } from '@/state/navigation';
 import { trackerStore, useTracker, type ThemeSetting } from '@/state/store';
 
-const HelpPage=lazy(()=>import('@/features/help/HelpPage').then(module=>({default:module.HelpPage})));
+const HelpPage = lazy(() => import('@/features/help/HelpPage').then((module) => ({ default: module.HelpPage })));
 
 const darkQuery = window.matchMedia('(prefers-color-scheme: dark)');
 
@@ -27,7 +27,11 @@ function subscribeToSystemTheme(listener: () => void) {
  * The page's light or dark base, plus the In-Game theme's colours when it applies. In-Game takes its base from the
  * balance's palette; without a palette it behaves like System.
  */
-function usePageTheme(setting: ThemeSetting, palette: Palette | null, title: TitleKey | null): { theme: 'light' | 'dark'; colours: InGameColours | null } {
+function usePageTheme(
+  setting: ThemeSetting,
+  palette: Palette | null,
+  title: TitleKey | null
+): { theme: 'light' | 'dark'; colours: InGameColours | null } {
   const systemDark = useSyncExternalStore(subscribeToSystemTheme, () => darkQuery.matches);
   const colours = useMemo(
     () => (setting === 'ingame' && palette && title ? inGameColours(palette, title) : null),
@@ -48,7 +52,11 @@ function Page() {
   }
   switch (view) {
     case 'help':
-      return <Suspense fallback={<p role="status">Loading Help…</p>}><HelpPage /></Suspense>;
+      return (
+        <Suspense fallback={<p role="status">Loading Help…</p>}>
+          <HelpPage />
+        </Suspense>
+      );
     case 'production':
       return <ProductionPage />;
     case 'events':
@@ -75,9 +83,15 @@ export function App() {
   const { theme, colours } = usePageTheme(themeSetting, session?.palette ?? null, session?.title.key ?? null);
   const boot = useTracker((state) => state.boot);
   const applied = useRef<string[]>([]);
-  const refreshRushes=useTracker(state=>state.refreshRushes);
-  useEffect(()=>{refreshRushes();const timer=setInterval(refreshRushes,1000);return()=>clearInterval(timer);},[refreshRushes]);
-  useEffect(()=>{if(session)refreshRushes();},[session?.board,session?.rushPremium,refreshRushes]);
+  const refreshRushes = useTracker((state) => state.refreshRushes);
+  useEffect(() => {
+    refreshRushes();
+    const timer = setInterval(refreshRushes, 1000);
+    return () => clearInterval(timer);
+  }, [refreshRushes]);
+  useEffect(() => {
+    if (session) refreshRushes();
+  }, [session?.board, session?.rushPremium, refreshRushes]);
 
   useLayoutEffect(() => {
     const root = document.documentElement;
@@ -115,7 +129,11 @@ export function App() {
   if (session && status !== 'error') {
     return (
       <AppShell>
-        {storageNotices.map(message => <p key={message} role="alert" className="mb-3 rounded-lg border border-warning bg-warning-soft p-3 text-sm text-warning">{message}</p>)}
+        {storageNotices.map((message) => (
+          <p key={message} role="alert" className="mb-3 rounded-lg border border-warning bg-warning-soft p-3 text-sm text-warning">
+            {message}
+          </p>
+        ))}
         <Page />
       </AppShell>
     );
@@ -127,7 +145,11 @@ export function App() {
         <div role="alert" className="max-w-sm space-y-3">
           <p className="font-semibold">The tracker could not load its game data.</p>
           <p className="text-sm text-muted">{error}</p>
-          <button type="button" onClick={() => void boot()} className="rounded-lg bg-accent px-4 py-2 font-medium text-white dark:text-black">
+          <button
+            type="button"
+            onClick={() => void boot()}
+            className="rounded-lg bg-accent px-4 py-2 font-medium text-white dark:text-black"
+          >
             Try again
           </button>
         </div>

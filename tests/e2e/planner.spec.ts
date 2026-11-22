@@ -88,11 +88,18 @@ test('finds and shows a constrained split in a Custom Objective calculator', asy
   await expect(result).toContainText('at least 30 minutes');
 });
 
-test('stops at a comrade amount and includes only the opted-in welcome-back bonus',async({page})=>{
- await page.goto(custom);await page.getByRole('combobox',{name:'Objective',exact:true}).selectOption('comrade');await page.getByLabel('Target amount',{exact:true}).fill('2700');
- const calc=page.getByRole('region',{name:'Calculator'});await calc.getByText('For power users',{exact:true}).click();
- await calc.getByLabel('Step 1 stop',{exact:true}).selectOption('target');await calc.getByLabel('Step 1 target',{exact:true}).selectOption('comrades');await calc.getByLabel('Step 1 amount',{exact:true}).fill('2700');
- await calc.getByRole('checkbox',{name:'Welcome-back ad at this log-in',exact:true}).check();
- await calc.getByRole('button',{name:'Calculate',exact:true}).click();
- const result=calc.getByRole('status',{name:'Planner result'});await expect(result).toContainText('Target reached after 30m');await expect(result).toContainText('Welcome-back bonus: 900');
+test('stops at a comrade amount and includes only the opted-in welcome-back bonus', async ({ page }) => {
+  await page.goto(custom);
+  await page.getByRole('combobox', { name: 'Objective', exact: true }).selectOption('comrade');
+  await page.getByLabel('Target amount', { exact: true }).fill('2700');
+  const calc = page.getByRole('region', { name: 'Calculator' });
+  await calc.getByText('For power users', { exact: true }).click();
+  await calc.getByLabel('Step 1 stop', { exact: true }).selectOption('target');
+  await calc.getByLabel('Step 1 target', { exact: true }).selectOption('comrades');
+  await calc.getByLabel('Step 1 amount', { exact: true }).fill('2700');
+  await calc.getByRole('checkbox', { name: 'Welcome-back ad at this log-in', exact: true }).check();
+  await calc.getByRole('button', { name: 'Calculate', exact: true }).click();
+  const result = calc.getByRole('status', { name: 'Planner result' });
+  await expect(result).toContainText('Target reached after 30m');
+  await expect(result).toContainText('Welcome-back bonus: 900');
 });

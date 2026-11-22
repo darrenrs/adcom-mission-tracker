@@ -21,12 +21,15 @@ function leaderboardStub(): Plugin {
 
 /** Only Playwright enables this; the real Express route always uses its configured feed. */
 function revRushStub(): Plugin {
-  return { name: 'revrush-stub', configureServer(server) {
-    server.middlewares.use('/api/revrush', (_request,response) => {
-      response.setHeader('Content-Type','application/json');
-      response.end(JSON.stringify({events:[],unavailable:true}));
-    });
-  }};
+  return {
+    name: 'revrush-stub',
+    configureServer(server) {
+      server.middlewares.use('/api/revrush', (_request, response) => {
+        response.setHeader('Content-Type', 'application/json');
+        response.end(JSON.stringify({ events: [], unavailable: true }));
+      });
+    }
+  };
 }
 
 /**
@@ -49,13 +52,24 @@ export default defineConfig(() => {
   return {
     root: 'client',
     base: './',
-    plugins: [react(), tailwindcss(), ...(stubLeaderboard ? [leaderboardStub()] : []), ...(process.env.ADMIN_STUB === '1' ? [adminStub()] : []), ...(process.env.REVRUSH_STUB === '1' ? [revRushStub()] : [])],
+    plugins: [
+      react(),
+      tailwindcss(),
+      ...(stubLeaderboard ? [leaderboardStub()] : []),
+      ...(process.env.ADMIN_STUB === '1' ? [adminStub()] : []),
+      ...(process.env.REVRUSH_STUB === '1' ? [revRushStub()] : [])
+    ],
     resolve: {
       alias: { '@': path.resolve(import.meta.dirname, 'client/src') }
     },
     build: {
       outDir: '../dist',
-      rolldownOptions: { input: { main: path.resolve(import.meta.dirname, 'client/index.html'), admin: path.resolve(import.meta.dirname, 'client/admin.html') } },
+      rolldownOptions: {
+        input: {
+          main: path.resolve(import.meta.dirname, 'client/index.html'),
+          admin: path.resolve(import.meta.dirname, 'client/admin.html')
+        }
+      },
       emptyOutDir: true
     },
     server: {
