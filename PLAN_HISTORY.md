@@ -1,3 +1,12 @@
+## Public beta G: deferred in-game calculation scenarios (21 November 2026)
+
+The owner defers all in-game values. Missing measurements are not a blocker; do not invent them or generate expected results from the current engine.
+
+1. Add `tests/scenarios/README.md` with a numbered coverage index and one copyable recording table per scenario. Each includes an explicit game/balance context, mission/objective slot, every generator count, researcher IDs/levels, propaganda/custom boost, comrades/rate, trades, cycle/time data and an empty observed-result slot. Use known available balances for examples, recording exact version/event scope in the blank fields; the owner may substitute a comparable live event when measuring.
+2. Cover short online, long offline, 30-minute/longer warps, four-plus-tier chains, Own limited by comrades and auto-buy, Collect/trade/unlock, Motherland and events for both titles, crit ranges, free/premium propaganda and crossing windows, resource/generator/comrade custom targets, offline-buy-offline, best split and welcome-back bonus eligibility/cap/reset. Specify purchases only in scenarios that need them; all others prohibit purchases and unexpected rewards.
+3. Require timestamps in screenshots, start/end stocks and purchases paid, no hidden resource sources, and exact ad/session state. Separate stipulated scenario durations/multipliers from empty observed values. Describe converting a filled worksheet into an independent fixture with frozen inputs, expected measurements and justified uncertainty, with no legacy/history dependence or generated oracle.
+4. No runtime change or implementation-mirroring test for this documentation-only work. Run all four required checks on the completed branch, verify the coverage/empty slots manually, record the final workstream matrix, owner-only blockers/deferred input and counts in progress, commit G and report branch/last commit. Nothing is pushed/deployed or fast-forwarded.
+
 ## Public beta E: Markdown Help and developer documentation (21 November 2026)
 
 The owner writes all Help prose. Choose the handoff's `?view=help` option, linked from existing Settings, to keep the primary navigation density unchanged. No new modal.

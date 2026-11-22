@@ -1,11 +1,32 @@
 # New Tracker: Progress and Handoff
 
-**Status:** Public beta rebuild in progress. A, B, H, F, C, D and E are implemented on the review branch; owner-only live/real-save checks are listed below. G is next. Historical phase notes below are retained; dated public-beta sections and `PUBLIC_BETA_HANDOFF.md` take precedence.
+**Status:** Every public-beta workstream is implemented or has only owner-supplied input/validation remaining. A/F/D/E/G are done for this brief; B/H/C are implementation-complete with the specific owner-only items listed below. Help prose and in-game scenario values are intentionally deferred. Historical phase notes are retained; dated public-beta sections and `PUBLIC_BETA_HANDOFF.md` take precedence.
 **Branch:** `public-beta`, from `new-tracker` at `23a2f8e`. Neither `new-tracker` nor `master` has moved. Nothing has been pushed; the owner fast-forwards `new-tracker` after review.
 **Beta:** https://azimuth.idlegametools.com/adcom-mission-tracker/, run from a separate VPS folder (see Beta deployment). The live tracker on `master` is untouched.
 **Last updated:** 21 November 2026.
 
 Start here when picking the work up, then read `PUBLIC_BETA_HANDOFF.md` for the work before the public beta. The plan history is in `PLAN_HISTORY.md` in the repo; the newest section is at the top. `deploy.yml` only deploys `master`.
+
+## Public beta G — in-game scenario worksheets and final audit (21 November 2026)
+
+- Added `tests/scenarios/README.md` with 24 indexed recording worksheets and 480 intentionally empty recording cells, including 24 empty observed-result slots. No in-game amounts, levels, counts or observations were invented. Reference examples use current manifest balances (AdCom evergreen/fuspet-bal-32; Ages evergreen/architecture-bal-18); the owner records the actual measured version/event or substitutes a comparable live event later.
+- Coverage includes short online and long offline runs, 30-minute/longer online-math warps, deep chains, Own/comrade-only/auto-buy, Collect, trade, unlock, both titles and Motherland/events, slow-cycle crit ranges, free/purchased RevRush boosts and a boundary-limit case, all three Custom Objective target kinds, offline-buy-offline, best split, eligible/ineligible/capped/reset welcome-back ads, custom propaganda and tied payouts/time-left behavior.
+- Every worksheet records mission/goal, every tier/count, researcher levels, propaganda, comrades/rate, trades, cycle/time state, options, permitted purchases/rewards, ad/session/reset/window state and timestamped evidence. Recording rules prohibit unplanned purchases and unrecorded rewards. Instructions turn independently observed cases into frozen self-contained fixtures; known unsupported boundaries/session progression are labelled rather than treated as a matching oracle.
+- Missing in-game values are explicitly deferred by the owner, not a blocker. The same applies to owner-authored Help text: E intentionally delivers placeholders. Welcome-back formula/session behavior needs the deferred measurement before it can be described as in-game validated.
+- Final required checks: typecheck and production build passed; all 960 units in 40 files and all 346 browser tests passed, with 22 intentional width-specific skips. This documentation-only stream adds no implementation-mirroring test. The final working branch is `public-beta`; owner branches and Docker containers remain unchanged, no production migration or deployment occurred, and nothing was pushed.
+
+### Workstream status at handoff
+
+| Workstream | Status | Remaining owner input |
+|---|---|---|
+| A — Phase 6 | Done | None; history-free proof and independent fixtures recorded above/below. |
+| B — admin | Partly done; implementation/stubbed validation complete | Five private Discord/admin variables and registered callback URI for live sign-in. |
+| H — saves | Partly done; implementation/synthetic validation complete | A real exported owner save for the required real-save migration validation. |
+| F — timing/saved inputs | Done | None. |
+| C — RevRush | Partly done; enumerated effects and UI complete | Rules for any additional premium mechanics beyond the supported overrides. |
+| D — Custom Objective/Planner | Done, with explicit documented limits | In-game scenario measurements are deferred with G; opt-in welcome-back/session assumptions are labelled. |
+| E — Help/README | Done as the requested placeholder scaffold | Owner Help prose later. |
+| G — scenarios | Done | Owner measurements later; empty values are intentionally deferred. |
 
 ## Public beta E — Markdown Help and developer docs (21 November 2026)
 
@@ -80,13 +101,14 @@ Start here when picking the work up, then read `PUBLIC_BETA_HANDOFF.md` for the 
 
 ## Next step
 
-1. **Public beta scope (owner, 21 November):** Phase 6, an admin page redesign (data updating only, Discord sign-in), RevRush integration, Production → Custom Objective and a power-user Planner in the calculator's Options (three tiers kept apart), documentation and help (owner writes the text), documented timing logic with remembered inputs (no Import Counts button), a list of calculation scenarios, and a rebuilt local save system (owner, 21 November). `PUBLIC_BETA_HANDOFF.md` has each one's current state, plan, owner questions and done criteria. The Collect Cards and Science sources and round 7 are built.
-2. The beta runs `df45d2a` (redeployed 9 November, leaderboard checked by the owner). Ask before pushing again.
-3. Answered 9 November: Collect Cards and Science become a hub of sources; Upgrade Cards and Spend Science get no calculator; packs and keyboard shortcuts are dropped.
-4. More owner feedback is expected. Plan each batch before coding.
-5. Phase 4: the owner chose the Reference tab as the next feature (9 November). Balance information is decided item by item in the plan; removing `public/` still waits until everything has moved over.
+1. Review local `public-beta` and its eight workstream commits; use the status matrix and dated entries above. Nothing was pushed, deployed or merged into an owner branch.
+2. Configure the five private Discord/admin variables and exact OAuth callback URI for live admin sign-in. Do not put secrets in chat or the repository.
+3. Provide an exported real owner save for a migration fixture/check. Synthetic failure/rollback coverage is already complete. No production-origin migration is authorized by this run.
+4. Decide which additional premium RevRush mechanics should change numbers, with their rules. The handoff's enumerated overrides are already applied; the remaining variables are displayed.
+5. Write the Help Markdown and later fill the in-game worksheets, including welcome-back formula/session/reset observations. These are intentionally deferred, not unfinished scaffold work.
+6. After review, the owner fast-forwards `new-tracker` to `public-beta` and decides whether/when to push or deploy the isolated beta. `new-tracker` is still at `23a2f8e`.
 
-**Waiting on the owner:** manual calculation test cases (see Calculation tests below), the in-game calendar icon, and restoring the removed help text by hand.
+The older in-game calendar icon request and historical phase questions remain outside this brief.
 
 ## Ground rules from the owner
 
@@ -435,7 +457,7 @@ npm run build
 
 Mission traces use committed Missions/Ranks fixtures. There is no capture command or dependency on a historical branch. Live balance rule checks require `ADCOM_ASSETS_DATA` when the sibling data folder is unavailable.
 
-On 21 November, after public beta E, all 960 unit tests and all 346 browser tests passed (22 more skip by design at one width); typecheck and production build passed. A separately proved the history-free copy (869 units / 304 browser tests).
+On 21 November, after public beta G, all 960 unit tests and all 346 browser tests passed (22 more skip by design at one width); typecheck and production build passed. A separately proved the history-free copy (869 units / 304 browser tests).
 
 ## Where things are
 
