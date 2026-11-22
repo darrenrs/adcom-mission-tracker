@@ -20,7 +20,7 @@ An audit of the eight public-beta commits reran everything: typecheck, build, 96
 - README: `TRUST_PROXY`, and that `ADCOM_ASSETS_DATA` is needed outside the main checkout.
 - Checks: typecheck and build pass; all 966 units and all 346 browser tests pass (22 width-specific skips).
 
-Open question for the owner: the migration deletes the generic old keys `StyleConfig`, `activeTitle` and `PlayerId`. They are the tracker's, but other tools on idlegametools.com share that browser storage; confirm none of them uses those names before the migration runs there.
+Owner decision (21 November 2026): do not delete `PlayerId` or `playerId` at this time. The migration still copies the player ID but leaves both keys, with or without the `adcom-mission-tracker:` prefix, so they are the one exception to "zero old keys". Still to confirm: the migration deletes the generic old keys `StyleConfig` and `activeTitle`; other tools on idlegametools.com share that browser storage, so check none of them uses those names before the migration runs there.
 
 ## Public beta G — in-game scenario worksheets and final audit (21 November 2026)
 

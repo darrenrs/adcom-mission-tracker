@@ -4,19 +4,15 @@ import { freshGame, freshScope, freshSettings, safeJsonValue, validForm, type Ga
 export type Backend = Pick<Storage, 'getItem' | 'setItem' | 'removeItem' | 'key' | 'length'>;
 export const PREFIX = 'adcom-mission-tracker:';
 // Every global key the live tracker (master) and the beta wrote. surveyModalAck is the live tracker's survey notice.
-const exact = new Set([
-  'activeTitle',
-  'StyleConfig',
-  'HowToUseVisible',
-  'PlayerId',
-  'IconConfig',
-  'ListStyleActiveConfig',
-  'surveyModalAck'
-]);
+const exact = new Set(['activeTitle', 'StyleConfig', 'HowToUseVisible', 'IconConfig', 'ListStyleActiveConfig', 'surveyModalAck']);
 const pattern =
   /^(?:Ages-)?(?:CurrentMode|abTestGroups|main-(?:Completed|CompletedVisible|CurrentRank|CompletionTimes|FormValues|MissionProgress|ActiveIndustry|MissionEtas-\d+)|event-\d+-(?:Completed|CompletionTimes|FormValues|MissionEtas|MissionProgress|ActiveIndustry))$/;
+// The owner's instruction (21 November 2026): do not delete PlayerId or playerId for now, with or without the prefix.
+// They are still read so the player ID carries over, but they stay in storage.
+const kept = new Set(['PlayerId', 'playerId']);
 export const oldTrackerKey = (key: string) =>
-  (key.startsWith(PREFIX) && !key.startsWith(`${PREFIX}v2:`)) || exact.has(key) || pattern.test(key);
+  !kept.has(key.startsWith(PREFIX) ? key.slice(PREFIX.length) : key) &&
+  ((key.startsWith(PREFIX) && !key.startsWith(`${PREFIX}v2:`)) || exact.has(key) || pattern.test(key));
 export function allKeys(backend: Backend): string[] {
   return Array.from({ length: backend.length }, (_, i) => backend.key(i)).filter((x): x is string => x !== null);
 }

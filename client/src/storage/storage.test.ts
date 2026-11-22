@@ -25,7 +25,9 @@ describe('v2 local saves', () => {
     const storage = createTrackerStorage(backend, options);
     expect([...backend.map.keys()].filter(oldTrackerKey)).toEqual([]);
     // List what is left rather than trusting oldTrackerKey, so a key missing from that list fails here.
-    expect([...backend.map.keys()].filter((key) => !key.startsWith(V2_PREFIX)).sort()).toEqual(['gng-save', 'playerId']);
+    expect([...backend.map.keys()].filter((key) => !key.startsWith(V2_PREFIX)).sort()).toEqual(['PlayerId', 'gng-save', 'playerId']);
+    // PlayerId and playerId are kept for now (owner, 21 November 2026), though the ID still carries over.
+    expect(backend.map.get('PlayerId')).toBe('ABC123');
     expect(storage.settings()).toMatchObject({
       theme: 'dark',
       howToUseVisible: false,

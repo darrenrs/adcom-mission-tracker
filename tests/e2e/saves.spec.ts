@@ -18,8 +18,12 @@ test('migration writes complete v2 documents before leaving no old keys', async 
   expect(Object.keys(saved).filter((k) => k.startsWith('adcom-mission-tracker:') && !k.startsWith('adcom-mission-tracker:v2:'))).toEqual(
     []
   );
-  for (const key of Object.keys(fixture).filter((k) => !['playerId', 'gng-save'].includes(k))) expect(saved[key]).toBeUndefined();
+  for (const key of Object.keys(fixture).filter((k) => !['PlayerId', 'playerId', 'gng-save'].includes(k)))
+    expect(saved[key]).toBeUndefined();
   expect(saved['gng-save']).toBe('OTHER');
+  // PlayerId and playerId stay for now (owner, 21 November 2026).
+  expect(saved['PlayerId']).toBe('ABC123');
+  expect(saved['playerId']).toBe('KEEP');
   expect(JSON.parse(saved[prefix + 'ages']!).motherland.completed).toEqual(['A1']);
   await page.reload();
   await expect(page.getByRole('button', { name: /^Rank 12,/ })).toBeVisible();
@@ -37,25 +41,23 @@ test('export and import preview preserve both games and require inline confirmat
   await expect(page.getByText('AdVenture Communist: Rank 5, 0 saved events')).toBeVisible();
   await page.getByRole('button', { name: 'Cancel import' }).click();
   await expect(page.getByRole('button', { name: 'Replace saves' })).toHaveCount(0);
-  await page
-    .getByLabel('Import save file')
-    .setInputFiles({
-      name: 'again.json',
-      mimeType: 'application/json',
-      buffer: Buffer.from(
-        await page.evaluate(() =>
-          JSON.stringify({
-            schemaVersion: 2,
-            exportedAt: Date.now(),
-            settings: JSON.parse(localStorage.getItem('adcom-mission-tracker:v2:settings')!),
-            games: {
-              adcom: JSON.parse(localStorage.getItem('adcom-mission-tracker:v2:adcom')!),
-              ages: JSON.parse(localStorage.getItem('adcom-mission-tracker:v2:ages')!)
-            }
-          })
-        )
+  await page.getByLabel('Import save file').setInputFiles({
+    name: 'again.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from(
+      await page.evaluate(() =>
+        JSON.stringify({
+          schemaVersion: 2,
+          exportedAt: Date.now(),
+          settings: JSON.parse(localStorage.getItem('adcom-mission-tracker:v2:settings')!),
+          games: {
+            adcom: JSON.parse(localStorage.getItem('adcom-mission-tracker:v2:adcom')!),
+            ages: JSON.parse(localStorage.getItem('adcom-mission-tracker:v2:ages')!)
+          }
+        })
       )
-    });
+    )
+  });
   await page.getByRole('button', { name: 'Replace saves' }).click();
   await expect(page.getByText('Save imported.')).toBeVisible();
   await page.screenshot({ path: info.outputPath('save-controls.png'), fullPage: true });
