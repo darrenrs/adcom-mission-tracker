@@ -1,4 +1,4 @@
-import { useId } from 'react';
+import { useId, type ReactNode } from 'react';
 import type { CalculationMode } from '@/engine/calculate';
 import { HelpTip } from '@/ui/HelpTip';
 
@@ -14,6 +14,7 @@ interface Props {
   comradeName: string;
   /** Only Own missions can be limited by comrades alone. */
   showComradesOnly: boolean;
+  children?: ReactNode;
 }
 
 function Check({ checked, disabled, onChange, label, hint }: { checked: boolean; disabled?: boolean; onChange(checked: boolean): void; label: string; hint: string }) {
@@ -41,7 +42,7 @@ function Check({ checked, disabled, onChange, label, hint }: { checked: boolean;
 const SEGMENT =
   'flex min-h-control flex-1 cursor-pointer items-center justify-center px-3 text-sm font-medium text-muted peer-checked:bg-accent peer-checked:text-white peer-focus-visible:outline-2 peer-focus-visible:-outline-offset-2 peer-focus-visible:outline-accent dark:peer-checked:text-black';
 
-export function CalculatorOptions({ value, onChange, comradeName, showComradesOnly }: Props) {
+export function CalculatorOptions({ value, onChange, comradeName, showComradesOnly, children }: Props) {
   const name = useId();
   const online = value.mode === 'online';
 
@@ -93,6 +94,7 @@ export function CalculatorOptions({ value, onChange, comradeName, showComradesOn
           hint="Assumes production is not the problem. Faster, and the other count fields are switched off."
         />
       )}
+      {children}
     </fieldset>
   );
 }

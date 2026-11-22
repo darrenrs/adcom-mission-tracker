@@ -1,11 +1,21 @@
 # New Tracker: Progress and Handoff
 
-**Status:** A beta is live from this branch. Beta feedback rounds 1–5, the Leaderboard rework and freshness changes, the schedule history and daylight-saving fixes, and the In-Game theme are built and committed locally. Phases 4, 5 and 6 have not started.
-**Branch:** `new-tracker`. `origin/new-tracker` is at `df45d2a`, which is what the beta runs (redeployed 9 November). Later commits are local only. The owner said "not yet" to pushing each time; ask before pushing.
+**Status:** Public beta rebuild in progress. A, B, H, F, C and D are implemented on the review branch; owner-only live/real-save checks are listed below. E and G are next. Historical phase notes below are retained; dated public-beta sections and `PUBLIC_BETA_HANDOFF.md` take precedence.
+**Branch:** `public-beta`, from `new-tracker` at `23a2f8e`. Neither `new-tracker` nor `master` has moved. Nothing has been pushed; the owner fast-forwards `new-tracker` after review.
 **Beta:** https://azimuth.idlegametools.com/adcom-mission-tracker/, run from a separate VPS folder (see Beta deployment). The live tracker on `master` is untouched.
-**Last updated:** 8 November 2026.
+**Last updated:** 21 November 2026.
 
 Start here when picking the work up, then read `PUBLIC_BETA_HANDOFF.md` for the work before the public beta. The plan history is in `PLAN_HISTORY.md` in the repo; the newest section is at the top. `deploy.yml` only deploys `master`.
+
+## Public beta D — Custom Objective and Planner (21 November 2026)
+
+- Production has a separate Custom Objective tab with balance-ordered industry resources, generator counts and comrades, excluding science/gold. A stable temporary Own mission reuses the existing calculator, shared counts/research/trades, options, cycle fields and per-objective results. The objective/amount is scope-saved in v2 plans. Basic mission calculators retain their three tabs and fields; a browser test proves no objective picker or advanced rows appear by default.
+- Every calculator's Options now has a collapsed “For power users” section. Opening it exposes saved step rows and makes Calculate run the plan; closing restores ordinary ETA behavior. Advanced visibility is never restored automatically. Separate Worker requests keep searches off the UI thread and away from ordinary ETA requests. Draft changes/production edits invalidate pending results without changing typed counts or the saved plain ETA.
+- The pure Planner runs online/offline segments in order, stopping by duration or an amount. Log-in actions buy up to a selected count, buy max of the deepest owned automated generator, or do nothing. All reduced resource, comrade and lower-generator costs are paid; duplicate costs are combined, unknown stocks fail closed, unlock conditions are checked and earned progress survives spending. Results show each log-in/end state, purchases, bonus and first target finish. Offline targets count at the log-in payout.
+- WelcomeBackAdWatchData is present in both titles. Ads are opt-in per offline segment; the player selects the actual balance session and supplies watched count/reset phase. Eligible breaks apply the explicitly displayed selected multiplier to comrades earned, respecting the balance cap/reset and at least 30 minutes. Session/streak progression is not inferred. The formula/session behavior still needs the deferred in-game scenario check; the UI and `docs/planner.md` state this assumption.
+- Best split shows a concrete plan, with at least 1,800 seconds per segment and an exact total. It compares equal/skewed starts and bounded pairwise refinements, reporting candidates and resolution rather than promising a global optimum. Judgement limits: 1,600 candidates, 16 log-ins, 48 manual steps, one year; unfinished candidates use remaining online ETA and then capped target progress. The final log-in is included in the requested count.
+- Known limits explicitly shown/documented: average production rather than carried cycle/crit samples; fixed current RevRush multiplier across segment boundaries (the handoff permits this); the selected industry is assumed unlocked; no inferred trades/card upgrades. The RevRush calculation note opens the Planner. The basic calculator remains the ordinary estimate while advanced controls are closed.
+- Typecheck/build, all 957 units and all 342 browser tests passed (22 width-specific skips). Both layouts were inspected. New cases cover all objective kinds, shared/saved counts and targets, collapsed isolation, saved offline-buy-offline steps, cost subtraction, until-amount stops with an opted-in bonus, and constrained best split. Updated the old Production-tab expectation to include the new tab; the basic calculator expectation remains unchanged.
 
 ## Public beta C — RevRush effects (21 November 2026)
 
@@ -71,7 +81,7 @@ Start here when picking the work up, then read `PUBLIC_BETA_HANDOFF.md` for the 
 
 ## Ground rules from the owner
 
-- All work stays on `new-tracker`. Nothing goes to `master` yet.
+- Public beta work stays on an isolated branch from `new-tracker`; the owner fast-forwards after review. Nothing goes to `master`.
 - The plan comes before the code. Phase reviews are the owner's call.
 - The frontend is React and Vite. Do not reopen that decision.
 - Clicking a mission moves it between incomplete and completed, in both directions. Lists always follow the balance's internal mission order.
@@ -419,7 +429,7 @@ npm run build
 
 Mission traces use committed Missions/Ranks fixtures. There is no capture command or dependency on a historical branch. Live balance rule checks require `ADCOM_ASSETS_DATA` when the sibling data folder is unavailable.
 
-On 21 November, after public beta C, all 925 unit tests and all 332 browser tests passed (22 more skip by design at one width); typecheck and production build passed. A separately proved the history-free copy (869 units / 304 browser tests).
+On 21 November, after public beta D, all 957 unit tests and all 342 browser tests passed (22 more skip by design at one width); typecheck and production build passed. A separately proved the history-free copy (869 units / 304 browser tests).
 
 ## Where things are
 

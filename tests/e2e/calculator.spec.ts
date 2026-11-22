@@ -224,7 +224,7 @@ test('options: offline switches off auto-buy', async ({ page }) => {
 
 test('changing a researcher level on Production updates generator details at once', async ({ page }) => {
   await page.goto('?view=production');
-  await expect(page.getByRole('tab')).toHaveText(['Generators', 'Researchers', 'Trades']);
+  await expect(page.getByRole('tab')).toHaveText(['Generators', 'Researchers', 'Trades', 'Custom Objective']);
 
   const farmer = page.getByRole('button', { name: /^Farmers details$/ });
   await farmer.click();

@@ -46,6 +46,8 @@ export function missionGoals(
     return null;
   }
 
+  if(id==='comrade')return [{kind:'comrades',qty:threshold}];
+
   const tierIndex = tiers.findIndex((tier) => tier.id === id);
   const tier = tiers[tierIndex];
   if (!tier) {

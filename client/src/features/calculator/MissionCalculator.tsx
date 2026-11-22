@@ -1,3 +1,4 @@
+import {PlannerPanel,type PlannerHandle} from '@/features/planner/PlannerPanel';
 import { RevRushCalculationNote } from '@/features/revrush/RevRushCalculationNote';
 import * as Tabs from '@radix-ui/react-tabs';
 import { Calculator } from 'lucide-react';
@@ -8,7 +9,7 @@ import { amountValue, formatAmount } from '@/domain/inputSteps';
 import { hasCalculator } from '@/domain/missionView';
 import { getResearchersByIndustry, industryGenerators, sortResearchers } from '@/domain/researchers';
 import type { Mission } from '@/domain/types';
-import { buildCalculation, calculatorIndustryId, type CalculationOptions, type MissionCounts } from '@/engine/calculate';
+import { buildCalculation, calculatorIndustryId, type CalculationOptions, type CalculationInput, type MissionCounts } from '@/engine/calculate';
 import { requestCalculation } from '@/engine/client';
 import { industryTiers } from '@/engine/model';
 import type { SavedResult } from '@/storage/documents';
@@ -94,6 +95,8 @@ function CalculatorBody({ mission, industryId, resourceId }: BodyProps) {
   const editingCycles = useRef(new Set<string>());
   const lastRequested = useRef('');
   useEffect(() => { const timer = setInterval(() => setNow(Date.now()),1000); return () => clearInterval(timer); }, []);
+  const [plannerOpen,setPlannerOpen]=useState(false);
+  const plannerRef=useRef<PlannerHandle>(null);
   const [tab, setTab] = useState('generators');
   const [outcome, setOutcome] = useState<Outcome | null>(null);
   const latestRun = useRef(0);
@@ -104,7 +107,7 @@ function CalculatorBody({ mission, industryId, resourceId }: BodyProps) {
   const isTrade = mission.Condition.ConditionType === 'TradesSinceSubscription';
   const tradeState = useTradeMissionState(mission);
   const online = options.mode === 'online';
-  const comradesOnly = online && options.comradesOnly && isOwn;
+  const comradesOnly = online && options.comradesOnly && isOwn && mission.Condition.ConditionId!=='comrade';
 
   const researchers = useMemo(() => sortResearchers(ctx, getResearchersByIndustry(ctx, industryId)), [ctx, industryId]);
   const tiers = useMemo(() => industryTiers(ctx.balance, industryId, form), [ctx.balance, industryId, form]);
@@ -123,11 +126,11 @@ function CalculatorBody({ mission, industryId, resourceId }: BodyProps) {
     });
   }, [now,session.saved.cycleEnds,powers,tiers]);
   useEffect(() => {
-    if(priorFingerprint.current===fingerprint)return;
+    if(plannerOpen||priorFingerprint.current===fingerprint)return;
     priorFingerprint.current=fingerprint;
     const timer=setTimeout(()=>{if(lastRequested.current!==fingerprint)calculate(counts.latest.current,true);},CALCULATION_DEBOUNCE_MS);
     return ()=>clearTimeout(timer);
-  }, [fingerprint]);
+  }, [fingerprint,plannerOpen]);
   function changeOptions(next:OptionsState){setOptions(next);updateSaved(saved=>{saved.calculator=next;});}
   function changeCycle(id:string,text:string){
     setTimeLeft(previous=>({...previous,[id]:text}));
@@ -144,7 +147,7 @@ function CalculatorBody({ mission, industryId, resourceId }: BodyProps) {
     return new Set([...generators.map((generator) => generatorKey(generator.Id)).filter((key) => key !== keep), RESOURCE_KEY, PROGRESS_KEY]);
   }, [comradesOnly, generators, mission.Condition.ConditionId]);
 
-  function calculate(texts: Readonly<Record<string, string>> = counts.latest.current, automatic=false) {
+  function prepare(texts: Readonly<Record<string, string>> = counts.latest.current, automatic=false, forPlanner=false):CalculationInput|null {
     const read = (key: string) => amountValue(texts[key] ?? '', powers);
     const keys = [...generators.map((generator) => generatorKey(generator.Id)), RESOURCE_KEY, COMRADES_KEY, CPS_KEY, ...(isCollect ? [PROGRESS_KEY] : [])];
     const progress = tiers.map((tier, index) => {
@@ -154,17 +157,17 @@ function CalculatorBody({ mission, industryId, resourceId }: BodyProps) {
       return cycleProgress(text, tier.cycleSeconds);
     });
     const issues =
-      keys.filter((key) => isInvalidAmount(texts[key] ?? '', powers, key === PROGRESS_KEY) && !disabledKeys.has(key)).length +
+      keys.filter((key) => isInvalidAmount(texts[key] ?? '', powers, key === PROGRESS_KEY) && (forPlanner||!disabledKeys.has(key))).length +
       progress.filter((entry) => entry.error !== null).length +
       Object.values(form.Trades.Resource).filter((trade) => trade?.IsInvalid).length;
     if (issues > 0) {
       if(!automatic)setOutcome({ kind: 'fix', issues });
-      return;
+      return null;
     }
     // A trade mission works towards the resource its remaining trades cost; past the last trade level it cannot finish.
     if (isTrade && !tradeState.costs) {
       setOutcome(tradeState.invalid ? { kind: 'fix', issues: 1 } : { kind: 'tradeLimit' });
-      return;
+      return null;
     }
 
     const missionCounts: MissionCounts = {
@@ -177,16 +180,21 @@ function CalculatorBody({ mission, industryId, resourceId }: BodyProps) {
     };
     const calculationOptions: CalculationOptions = {
       mode: options.mode,
-      autobuy: online && options.autobuy,
-      comradesOnly,
+      autobuy: forPlanner || online && options.autobuy,
+      comradesOnly: forPlanner?false:comradesOnly,
       progress: progress.map((entry) => entry.progress)
     };
     const input = buildCalculation(ctx, mission, resourceId, industryId, missionCounts, form, calculationOptions);
     if (!input) {
       setOutcome({ kind: 'unsupported' });
-      return;
+      return null;
     }
+    return input;
+  }
 
+  function calculate(texts: Readonly<Record<string,string>>=counts.latest.current,automatic=false){
+    if(plannerOpen){if(!automatic)plannerRef.current?.run();return;}
+    const input=prepare(texts,automatic);if(!input)return;
     const run = ++latestRun.current;
     const submittedAt=Date.now();
     lastRequested.current=fingerprint;
@@ -276,8 +284,8 @@ function CalculatorBody({ mission, industryId, resourceId }: BodyProps) {
         value={options}
         onChange={changeOptions}
         comradeName={comrade}
-        showComradesOnly={isOwn}
-      />
+        showComradesOnly={isOwn && mission.Condition.ConditionId!=='comrade'}
+      ><PlannerPanel ref={plannerRef} missionId={mission.Id} resourceId={resourceId} industryId={industryId} fingerprint={fingerprint} open={plannerOpen} onOpen={setPlannerOpen} prepare={()=>prepare(counts.latest.current,false,true)} /></CalculatorOptions>
 
       <div className="flex flex-wrap items-center gap-2">
         <button type="submit" disabled={running} className={primaryButton}>
@@ -285,7 +293,7 @@ function CalculatorBody({ mission, industryId, resourceId }: BodyProps) {
         </button>
       </div>
 
-      <RevRushCalculationNote />
+      <RevRushCalculationNote onOpenPlanner={()=>setPlannerOpen(true)} />
       <div role="status" aria-live="polite" className="min-h-5 text-sm">
         {session.saved.results[mission.Id] && <SavedOutcome result={session.saved.results[mission.Id]!} powers={powers} now={now} changed={session.saved.results[mission.Id]!.fingerprint!==fingerprint} eventEnd={session.mode==='lte'?session.lteInfo?.EndTimeMillis:undefined}/> }
         {outcome && !(outcome.kind==='done'&&session.saved.results[mission.Id]) && <OutcomeText outcome={outcome} powers={powers} researchers={researchersWord.toLowerCase()} comrades={comrade.toLowerCase()} />}

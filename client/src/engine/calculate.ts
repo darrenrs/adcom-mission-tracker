@@ -50,6 +50,7 @@ export interface MissionCounts {
 /** The industry a calculator runs on. An Unlock mission runs on the industry before the one it unlocks. */
 export function calculatorIndustryId(ctx: GameTextContext, mission: Mission): string | null {
   const { ConditionType: type, ConditionId: id } = mission.Condition;
+  if(id==='comrade')return ctx.balance.Industries?.[0]?.Id??null;
   if (type === 'IndustryUnlocked') {
     const industries = ctx.balance.Industries ?? [];
     return industries[industries.findIndex((industry) => industry.Id === id) - 1]?.Id ?? null;
