@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useSyncExternalStore } from 'react';
+import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useSyncExternalStore } from 'react';
 import { inGameColours, type InGameColours } from '@/domain/eventColours';
 import type { Palette } from '@/domain/palette';
 import type { TitleKey } from '@/domain/titles';
@@ -13,6 +13,8 @@ import { LeaderboardPage } from '@/features/leaderboard/LeaderboardPage';
 import { AppShell } from '@/features/shell/AppShell';
 import { subscribeToLocation, useSearchParam, useView } from '@/state/navigation';
 import { trackerStore, useTracker, type ThemeSetting } from '@/state/store';
+
+const HelpPage=lazy(()=>import('@/features/help/HelpPage').then(module=>({default:module.HelpPage})));
 
 const darkQuery = window.matchMedia('(prefers-color-scheme: dark)');
 
@@ -45,6 +47,8 @@ function Page() {
     return <MissionPage missionId={missionId} />;
   }
   switch (view) {
+    case 'help':
+      return <Suspense fallback={<p role="status">Loading Help…</p>}><HelpPage /></Suspense>;
     case 'production':
       return <ProductionPage />;
     case 'events':

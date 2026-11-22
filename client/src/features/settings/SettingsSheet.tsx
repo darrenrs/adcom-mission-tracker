@@ -1,3 +1,4 @@
+import {navigate} from '@/state/navigation';
 import { SaveControls } from './SaveControls';
 import * as Dialog from '@radix-ui/react-dialog';
 import { X } from 'lucide-react';
@@ -109,6 +110,8 @@ function SettingsBody({ onClose }: { onClose: () => void }) {
       <Group title="Theme">
         <Segmented legend="Theme" value={settings.theme} options={THEMES} onChange={setTheme} />
       </Group>
+
+      <Group title="Help"><button type="button" className={quietButton} onClick={()=>{onClose();navigate({view:'help',mission:null});}}>Help</button></Group>
 
       <Group title="Save files"><SaveControls /></Group>
 

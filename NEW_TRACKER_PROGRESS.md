@@ -1,11 +1,20 @@
 # New Tracker: Progress and Handoff
 
-**Status:** Public beta rebuild in progress. A, B, H, F, C and D are implemented on the review branch; owner-only live/real-save checks are listed below. E and G are next. Historical phase notes below are retained; dated public-beta sections and `PUBLIC_BETA_HANDOFF.md` take precedence.
+**Status:** Public beta rebuild in progress. A, B, H, F, C, D and E are implemented on the review branch; owner-only live/real-save checks are listed below. G is next. Historical phase notes below are retained; dated public-beta sections and `PUBLIC_BETA_HANDOFF.md` take precedence.
 **Branch:** `public-beta`, from `new-tracker` at `23a2f8e`. Neither `new-tracker` nor `master` has moved. Nothing has been pushed; the owner fast-forwards `new-tracker` after review.
 **Beta:** https://azimuth.idlegametools.com/adcom-mission-tracker/, run from a separate VPS folder (see Beta deployment). The live tracker on `master` is untouched.
 **Last updated:** 21 November 2026.
 
 Start here when picking the work up, then read `PUBLIC_BETA_HANDOFF.md` for the work before the public beta. The plan history is in `PLAN_HISTORY.md` in the repo; the newest section is at the top. `deploy.yml` only deploys `master`.
+
+## Public beta E — Markdown Help and developer docs (21 November 2026)
+
+- Added lazy-loaded `?view=help`, reached from Settings, with an accessible topic index and thirteen repo Markdown files. Each file contains only its heading and `OWNER_HELP_PLACEHOLDER: owner to write.` The placeholder appearance is deliberately dashed/muted. No owner Help prose was authored and no primary navigation item or modal was added. Choosing the dedicated URL rather than a Reference sub-tab is the layout judgement call.
+- Pinned react-markdown 10.1.0, with raw HTML disabled and safe default URL handling. Renderer tests cover authored headings/links/lists/emphasis/code and unsafe HTML/protocols. Topic/browser assertions adapt to remaining placeholders, so the owner can replace text without editing code/tests. `docs/help-authoring.md` describes that workflow. Markdown rendering is a separate lazy chunk.
+- Rewrote README for the actual stack, local setup, Node/test dependency engines, every environment entry (including unused legacy device settings), separate main/admin builds, test stubs/checks, asset paths, private API/Discord configuration, isolated beta deployment, code map and timing/save/RevRush/Planner references. Contributor/license credits remain. Updated the progress file's active deployment/run guidance: admin is protected, `/api/import` is gone, and the autonomous run does not touch containers or deployment.
+- Corrected Docker's frontend COPY inputs to include the build-time Vite stub module. A temporary build containing exactly those inputs built both frontend entries; its production JS contains no fake admin cookie. No Docker image/container was built, restarted or changed.
+- Dependency observation: installation/audit reports seven advisories in the pre-existing Axios/Express dependency chains (two moderate, four high, one critical). No existing locked package version changed, and no reported package was added by Markdown. Dependency maintenance is outside this handoff's workstreams. Local Node 24.14 emits existing jsdom engine warnings; README recommends supported Node 22.23.x / 24.15+.
+- Verified typecheck/build, all 960 units and the complete 346 browser tests (22 width-specific skips). Help screenshots at phone/desktop widths were inspected. Browser cases cover Settings navigation, direct URL, topic anchors, placeholder rendering and overflow.
 
 ## Public beta D — Custom Objective and Planner (21 November 2026)
 
@@ -396,16 +405,13 @@ The owner will supply real in-game cases; each becomes a test with its own expec
 
 ## Beta deployment
 
-The beta runs on the VPS: a separate directory checked out at `new-tracker`, its own port, and a beta domain proxied to it. The live tracker is untouched.
+The beta uses a separate VPS directory, port, domain and Compose project; production remains untouched. The owner reviews this local `public-beta` branch, fast-forwards `new-tracker` and chooses when to deploy. Nothing in the autonomous run pushes, fast-forwards or deploys.
 
-- The `.env` needs `PORT` (the beta port), `ASSET_SERVER`, `ASSET_PUBLIC_BASE`, the PlayFab settings, `API_URL_LEADERBOARD` and `API_GCLOUD_TOKEN`.
-- Build and start with `COMMIT_HASH=$(git rev-parse --short HEAD) docker compose -p adcom-mission-tracker-beta up -d --build`. The project name keeps it apart from the live container.
-- A separate beta domain has its own browser storage, so testers start without saves from the live tracker.
-- `/api/import` and the admin routes are still unprotected, as on the live tracker.
+See README for the full environment inventory and isolated Compose command. Register the exact deployment callback URI and configure all five Discord variables for live admin sign-in. Admin routes are now protected by Discord sessions/allowlist/CSRF, the asset password is still needed per update, and `/api/import` is removed. The beta domain has its own browser storage; never validate save migration against the production origin during local development.
 
 ## Running it
 
-The local Docker containers must be running: the tracker API on the `PORT` from `.env` (3001), built from this branch with `./build.sh`, and `adcom-assets` on 3002. Rerun `./build.sh` after server changes.
+The local Docker containers must be reachable on localhost: tracker API on the `.env` PORT, assets on 3002. Do not rebuild or restart the owner's containers during this run. Vite stubs new server routes for browsers; direct handler units cover Express. Use `PW_PORT=5211` for Playwright and `ADCOM_ASSETS_DATA` when sibling assets are unavailable. See README for normal owner-authorized server rebuild instructions.
 
 ```bash
 npm run dev
@@ -429,7 +435,7 @@ npm run build
 
 Mission traces use committed Missions/Ranks fixtures. There is no capture command or dependency on a historical branch. Live balance rule checks require `ADCOM_ASSETS_DATA` when the sibling data folder is unavailable.
 
-On 21 November, after public beta D, all 957 unit tests and all 342 browser tests passed (22 more skip by design at one width); typecheck and production build passed. A separately proved the history-free copy (869 units / 304 browser tests).
+On 21 November, after public beta E, all 960 unit tests and all 346 browser tests passed (22 more skip by design at one width); typecheck and production build passed. A separately proved the history-free copy (869 units / 304 browser tests).
 
 ## Where things are
 
