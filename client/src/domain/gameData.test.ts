@@ -20,6 +20,16 @@ describe('loadGameData', () => {
     expect(data.balances).toHaveProperty('evergreen');
   });
 
+  it('keeps a plain data version and drops anything else', async () => {
+    const base = { Balance: { evergreen: {} }, LTESchedule: SCHEDULE, Localization: 'YQ==' };
+    const read = async (DataVersion: unknown) =>
+      (await loadGameData('6bf5', respond({ ...base, DataVersion }) as unknown as typeof fetch)).dataVersion;
+    expect(await read('6.59')).toBe('6.59');
+    expect(await read('../../secret')).toBeUndefined();
+    expect(await read(6.59)).toBeUndefined();
+    expect(await read(undefined)).toBeUndefined();
+  });
+
   it('reports a failed request', async () => {
     const fetchImpl = respond({}, false, 502);
     await expect(loadGameData('6bf5', fetchImpl as unknown as typeof fetch)).rejects.toThrow(/502/);

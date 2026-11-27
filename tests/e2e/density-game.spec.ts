@@ -6,10 +6,10 @@ test.describe('desktop', () => {
   test.skip(({ isMobile }) => isMobile, 'Desktop layout only.');
   test.use({ viewport: { width: 1280, height: 800 } });
 
-  test('fits the page in 1,870px with short generator rows in one column', async ({ page }) => {
+  test('fits the page in 2,150px with short generator rows in one column', async ({ page }) => {
     await page.goto(OPEN);
     await expect(page.getByRole('list', { name: 'Generators' })).toBeVisible();
-    expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBeLessThanOrEqual(1870);
+    expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBeLessThanOrEqual(2150);
 
     const boxes = await page.locator('[aria-label=Generators] li').evaluateAll((nodes) =>
       nodes.map((node) => {
@@ -19,7 +19,7 @@ test.describe('desktop', () => {
     );
     expect(boxes.length).toBeGreaterThan(2);
     for (const box of boxes) {
-      expect(box.height).toBeLessThanOrEqual(97);
+      expect(box.height).toBeLessThanOrEqual(110);
     }
     const first = boxes[0]!;
     for (const box of boxes) {

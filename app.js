@@ -184,12 +184,17 @@ app.get('/api/data/:title', async (req, res) => {
     const balanceResult = Object.fromEntries(balanceEntries);
     // Theme colours for the In-Game theme and card backgrounds. Balances without one are left out.
     const palettes = await fetchPalettes(balanceAssetIdById, titleAssetServerBase);
+    // The data version for Settings → Debug. The status lives on the private asset service; a failure only hides it.
+    const dataVersion = await fetchJson(stripTrailingSlashes(ASSET_SERVER))
+      .then((status) => status?.titles?.[titleId]?.dataVersion)
+      .catch(() => undefined);
 
     const responseBody = {
       Balance: balanceResult,
       Localization: Buffer.from(localizationRaw, 'utf8').toString('base64'),
       LTESchedule: schedule,
-      Palette: palettes
+      Palette: palettes,
+      ...(typeof dataVersion === 'string' && /^[\w.-]{1,32}$/.test(dataVersion) ? { DataVersion: dataVersion } : {})
     };
 
     return res.json(responseBody);

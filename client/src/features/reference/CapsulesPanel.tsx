@@ -4,6 +4,7 @@ import { getValueForResearcherLevel, researcherName, resourceName } from '@/doma
 import { formatAmount } from '@/domain/inputSteps';
 import { rankProgress } from '@/domain/missionView';
 import { useSession } from '@/state/store';
+import { HelpTip } from '@/ui/HelpTip';
 import { bodyCell, bodyRow, box, headCell, headRow, IconLabel, RankSelect, scienceOf, sectionHeading, tableClass } from './referenceShared';
 
 const percent = (fraction: number) => `+${Math.round(fraction * 100)}%`;
@@ -35,9 +36,14 @@ export function CapsulesPanel() {
     <div className="space-y-4">
       <section aria-labelledby="capsule-table-heading" className="space-y-2">
         <div className="flex flex-wrap items-end justify-between gap-2">
-          <h2 id="capsule-table-heading" className={sectionHeading}>
-            Capsule contents
-          </h2>
+          <div className="flex items-center gap-1">
+            <h2 id="capsule-table-heading" className={sectionHeading}>
+              Capsule contents
+            </h2>
+            <HelpTip label="Capsules" topic="capsules">
+              <p>Every capsule at the chosen rank, with each rarity&apos;s possible counts and chances. Scripted capsules are on their own tab.</p>
+            </HelpTip>
+          </div>
           <RankSelect id={`${id}-rank`} rank={rank} ranks={ranks} onChange={setRank} />
         </div>
         <div className={`overflow-x-auto ${box}`}>

@@ -2,7 +2,7 @@ import { expect, it } from 'vitest';
 import raw from '../../../tests/fixtures/revrush/events.json';
 // @ts-expect-error The server parser is plain ESM JavaScript, tested directly as the API boundary.
 import { parseRevRushEvents } from '../../../server/revrush/parse.js';
-import { applyRushEffects, nextRush, rushWords, selectedRushEffects, type AppliedRushEffect, type RevRushEvent } from './revrush';
+import { activeRushes, applyRushEffects, nextRush, upcomingRush, rushWords, selectedRushEffects, type AppliedRushEffect, type RevRushEvent } from './revrush';
 import { propagandaPower, derivedValues, emptyFormValues } from '@/engine/model';
 import { airdrops, referenceTimers } from './reference';
 import { missionSources } from './missionSources';
@@ -51,6 +51,14 @@ it('reads all sanitized feed entries and chooses active or next by wall-clock ti
   expect(nextRush(events, 'evergreen', propaganda.start)?.id).toBe(propaganda.id);
   expect(nextRush(events, 'evergreen', Infinity)).toBeUndefined();
 });
+it('lists every active RevRush for a mode and the next upcoming one', () => {
+  const second = { ...propaganda, id: 'second', start: propaganda.start - 10 };
+  expect(activeRushes([propaganda, second], 'evergreen', propaganda.start).map((e) => e.id)).toEqual(['second', propaganda.id]);
+  expect(activeRushes([propaganda], 'lte', propaganda.start)).toEqual([]);
+  expect(activeRushes([propaganda], 'evergreen', propaganda.end)).toEqual([]);
+  expect(upcomingRush([propaganda], 'evergreen', propaganda.start - 1)?.id).toBe(propaganda.id);
+  expect(upcomingRush([propaganda], 'evergreen', propaganda.start)).toBeUndefined();
+});
 it('uses inclusive start and exclusive end, correct placement and rank gates', () => {
   expect(selectedRushEffects([propaganda], 'evergreen', 6, {}, propaganda.start)).toHaveLength(1);
   expect(selectedRushEffects([propaganda], 'evergreen', 5, {}, propaganda.start)).toEqual([]);
@@ -76,7 +84,7 @@ it('keeps unpaired free effects when buying premium, and fails closed on unknown
   event.pairs[0]!.free!.conditions = [{ type: 'Unknown', threshold: 1 }];
   expect(selectedRushEffects([event], 'evergreen', 6, {}, event.start)).toEqual([]);
 });
-it('does not stack alternative propaganda experiments and respects custom/off controls', () => {
+it('does not stack alternative propaganda experiments, ignores a saved custom multiplier and respects off', () => {
   const changed = applyRushEffects(base, [
     effect('Experiments', { ExperimentId: 'EXAD6', 'rewards.0.value': 3 }),
     effect('Experiments', { ExperimentId: 'EX210', 'rewards.0.value': 3 })
@@ -85,7 +93,7 @@ it('does not stack alternative propaganda experiments and respects custom/off co
   const generator = { Id: 'g', Name: 'g', IndustryId: 'food' };
   expect(derivedValues(changed, generator, form).power).toBe(3);
   form.Config.PropagandaMultiplier = 5;
-  expect(derivedValues(changed, generator, form).power).toBe(5);
+  expect(derivedValues(changed, generator, form).power).toBe(3);
   form.ResearcherLevels.PropagandaBoost = 0;
   expect(derivedValues(changed, generator, form).power).toBe(1);
 });

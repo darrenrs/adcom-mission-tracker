@@ -43,7 +43,7 @@ function useScriptEntries(script: GachaScript): RewardEntry[] {
 }
 
 const portrait = 'aspect-[4/5] rounded-md object-fill';
-const tappable = 'rounded-lg text-left hover:bg-raised data-[state=open]:bg-raised';
+const tappable = 'rounded-lg text-center hover:bg-raised data-[state=open]:bg-raised';
 
 /** One line per reward, "{icon} 3x Name", for the mission page. A researcher's portrait and name open its popup. */
 export function ScriptRewardList({ script }: { script: GachaScript }) {
@@ -61,7 +61,7 @@ export function ScriptRewardList({ script }: { script: GachaScript }) {
               loading="lazy"
               className={entry.researcher ? `h-[30px] shrink-0 ${portrait}` : 'size-6 shrink-0 object-contain'}
             />
-            <span>
+            <span className="text-center">
               {entry.amount} {entry.name}
             </span>
           </>
@@ -106,7 +106,7 @@ export function ScriptRewardTiles({ script }: { script: GachaScript }) {
         return (
           <li key={entry.key} data-reward={entry.key}>
             {entry.researcher ? (
-              <ResearcherPopover researcher={entry.researcher} label={`${entry.amount} ${entry.name}: details`} className={`${tile} ${tappable} text-center`}>
+              <ResearcherPopover researcher={entry.researcher} label={`${entry.amount} ${entry.name}: details`} className={`${tile} ${tappable}`}>
                 {content}
               </ResearcherPopover>
             ) : (

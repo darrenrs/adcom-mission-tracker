@@ -70,10 +70,9 @@ export function propagandaInfo(balance: GameBalance): PropagandaInfo | null {
   return typeof power === 'number' ? { power } : null;
 }
 
-/** A player-entered value explicitly overrides the balance/RevRush value, when the boost is on. */
-export function propagandaPower(balance: GameBalance, form: FormValues): number {
-  const custom=form.Config['PropagandaMultiplier'];
-  return typeof custom==='number'&&Number.isFinite(custom)&&custom>0?custom:propagandaInfo(balance)?.power??1;
+/** The balance's (or active RevRush's) multiplier. A saved `Config.PropagandaMultiplier` from older versions is ignored. */
+export function propagandaPower(balance: GameBalance, _form: FormValues): number {
+  return propagandaInfo(balance)?.power ?? 1;
 }
 
 function targets(researcher: Researcher): string[] {

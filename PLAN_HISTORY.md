@@ -1,3 +1,63 @@
+## Round 8: standardising the pages before release (26 November 2026)
+
+From the owner's review of the local build on 26 November. Global hints (shown once on every page, then only on Help) come after this round, once every page follows the same pattern. Answers to the questions at the end are recorded under them before building.
+
+### Shared pattern
+1. Every main page starts with the same header: an `h1` and a `HelpTip`, as Production and Reference already do. Game View and Missions get one.
+2. Every `HelpTip` ends with a "More help…" link to its topic on the Help page (`?view=help#topic`).
+3. Help is its own page, separate from Settings and the game pages. The Missions "How to use" card moves into Help as a "Using the Missions page" section, and the card is removed.
+
+### Game View
+4. Page order: header, Active Missions (with its heading), Resources, then comrades, science and gold, then Boosts, then Generators.
+5. Generator rows: the picture and the count box use the phone sizes on every width (desktop is too small today).
+6. Boosts gets a "Boosts" heading. The propaganda button keeps its size and is centred vertically beside the RevRush box instead of stretching to its height.
+7. Active Missions, Resources and Generators each get a `HelpTip`. Active Missions and Resources hold the Help placeholder marker for now. Generators always shows: "Generator progress bars do not update values; only manual updating is supported." That replaces the conditional note (the crit note stays).
+8. The automator card popover shows the researcher's game description under its name (for example, "Trading Beast Tracks grants 3x/6x/12x/... Comrades").
+9. The event banner's dates gain " • (time left)", in the same date format.
+
+### RevRush
+10. The effect text already comes from the game: each feed entry gives a localisation key that is looked up in the balance's own text, with tags removed. Nothing is invented.
+11. Remove the "Revolutionary Rush" label, the collapsible Effects section, the "Premium purchased" checkbox and the rank labels.
+12. One block per active RevRush: the game's title, then the dates in the banner's format followed by " • (time left)", then:
+    - the standard effect: a checkbox that is always ticked and disabled, with the text always in the normal colour;
+    - the premium effect: a checkbox the player can tick, text in the normal colour when ticked and muted when not, ending with "(Premium)".
+12a. AdVenture Ages has no RevRushes: its box says "There are no RevRushes in this game.", the tracker doesn't ask the server for an Ages schedule, and no RevRush effect is ever applied in Ages (owner, 26 November).
+13. Calculation is unchanged: premium effects apply only when ticked, and the game's rank conditions still decide whether an effect applies.
+
+### Missions
+14. When every mission is complete, Current says "All missions complete!", or "All missions complete, cheater!" in an event.
+15. Completed rank groups in events also get the Details button.
+16. Details panel: "**Missions:** N" first; "Completion Reward(s)"; "First Free Capsule" laid out like the Capsules table's rewards; new researchers shown as picture and name, as in the Scripted table.
+17. Researcher popover: "First guaranteed: Rank N" becomes "First guaranteed at Rank N" (same pattern for the first free capsule).
+
+### Production
+18. Remove the custom propaganda value. A saved custom value is ignored from now on.
+19. Researchers tab: every card in the balance, including science, gold and trade cards. Cards that don't change production can still have their level set and saved. Trades keeps its trade cards.
+20. Trades: add space between the trades and the trade researchers.
+21. Scripted capsules: researcher text centred.
+22. Custom Objective: see answer 1.
+
+### Reference
+23. Overview → Timers: "Free warp cooldown"; "Time between free capsules"; "Max stacked frees" and "Max stacked frees (Supreme Pass)" as separate rows with just the number; "Airdrop cycle cooldown" and "Ad cycle cooldown" move here. The "Airdrop cycles" box and its "First airdrops" row are removed.
+24. Overview → Airdrops becomes a table: icon (every resource icon for random resources), name, ad (tick or blank), weight (percentage only).
+25. Airdrops tab: comrades icon instead of gold; times use the calculator's clock format (`getEta`).
+26. Scripted: the researcher's rarity in muted text under its name.
+
+### Schedule
+27. Only the current event has the red border, always. The selected event may have the red background whatever it is. (Today the border follows the selected day.)
+
+### Settings
+28. Order: Help; Theme; Save Management (Export and Import on one row, the delete buttons on the next); About (GitHub · Privacy · Terms on one line, © below); Debug (title ID and version such as `6bf5@6.59`, leaderboard status with its event count, RevRush status with its entry count, build number).
+
+### Checks
+29. Update unit and browser tests to the new text and layout. Phone and desktop screenshots of each changed page. Typecheck, unit tests, build and the full browser suite pass. Record the round in `NEW_TRACKER_PROGRESS.md`, commit on the session branch, and ask before fast-forwarding `new-tracker`.
+
+### Owner answers (26 November)
+1. **Custom Objective:** keep the tab, replace the dropdown with a searchable picker grouped by industry with icons, and add a "Custom objective" link in each generator's details that opens the tab with that generator chosen.
+2. **RevRush:** all standard effects first, one per line, then all premium effects. One premium checkbox per RevRush, as in the game. When none is active, one line: "Next RevRush starts in …".
+3. **Schedule:** the current event is the one running now, whatever the tracker is showing.
+4. **Help:** its own page at `?view=help`, without the event banner, with no game tab highlighted and with a Back link; reached from Settings and every "More help…" link. Help gains placeholder topics for Game View, Production and Reference so every page's "More help…" has a target.
+
 ## Public beta G: deferred in-game calculation scenarios (21 November 2026)
 
 The owner defers all in-game values. Missing measurements are not a blocker; do not invent them or generate expected results from the current engine.

@@ -32,7 +32,7 @@ export function TimeLeftFields({ ctx, tiers, candidates, texts, onChange, onFocu
     <section className="space-y-1 rounded-xl border border-line bg-surface p-2" aria-label="Time left">
       <div className="flex items-center gap-1">
         <h3 className="text-sm font-semibold">Time left (optional)</h3>
-        <HelpTip label="Time left">
+        <HelpTip label="Time left" topic="calculator">
           <p>If you can see how long a long cycle has left in the game, enter it. This tightens the result. Examples: 24m, 1h 5m, 90s.</p>
         </HelpTip>
       </div>

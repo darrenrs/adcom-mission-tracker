@@ -1,8 +1,11 @@
 import * as Collapsible from '@radix-ui/react-collapsible';
 import { ChevronDown, Info } from 'lucide-react';
 import { memo, useMemo, type ReactNode } from 'react';
-import { boardSections, type BoardMission } from '@/domain/missions';
-import { lteRankDetails, groupByRank, inMissionOrder, type LteRankDetails } from '@/domain/missionView';
+import type { AssetResolver } from '@/domain/assets';
+import { boardSections, upcomingMissions, type BoardMission } from '@/domain/missions';
+import { lteRankDetails, groupByRank, inMissionOrder, rankMissionCount, type LteRankDetails } from '@/domain/missionView';
+import { ResearcherPopover } from '@/features/calculator/ResearcherPopover';
+import { ScriptRewardTiles } from '@/features/mission/ScriptRewards';
 import { useTracker, type Session } from '@/state/store';
 import { MissionRow, type RowShared, type RowState } from './MissionRow';
 
@@ -53,10 +56,7 @@ export function CompletedSection({ session, shared }: SectionProps) {
       ) : (
         <>
           {groups.map(({ rank, missions }) => (
-            <section key={rank} aria-label={`Completed in Rank ${rank}`} className="border-t border-line first:border-t-0">
-              <h3 className={`px-3 pt-2 ${rankHeading}`}>Rank {rank}</h3>
-              <MissionGrid missions={missions} state="completed" shared={shared} />
-            </section>
+            <LteRankGroup key={rank} session={session} rank={rank} missions={missions} state="completed" shared={shared} />
           ))}
         </>
       );
@@ -86,16 +86,19 @@ export function CurrentSection({ session, shared }: SectionProps) {
   const max = balance.Ranks?.length ?? 0;
   const rank = board.evergreenRank;
   const finished = mode === 'evergreen' && board.current.length === 0;
+  const allDone = board.current.length === 0 && (mode === 'evergreen' ? rank >= max : upcomingMissions(board).length === 0);
 
   return (
     <section id={CURRENT_SECTION_ID} className="scroll-mt-16 rounded-xl border border-line bg-surface sm:scroll-mt-28">
       <div className={headerRow}>
         <h2 className="text-base font-semibold">Current</h2>
       </div>
-      {finished ? (
+      {allDone ? (
+        <p className="px-4 pb-4 text-sm">{mode === 'evergreen' ? 'All missions complete!' : 'All missions complete, cheater!'}</p>
+      ) : finished ? (
         <div className="space-y-1 px-4 pb-4 text-sm">
           <p>Congratulations on completing all missions in Rank {rank}!</p>
-          {rank < max && <p>To go to the next rank, tap the rank at the top of the page.</p>}
+          <p>To go to the next rank, tap the rank at the top of the page.</p>
         </div>
       ) : (
         <MissionGrid missions={board.current} state="current" shared={shared} />
@@ -123,20 +126,25 @@ export function UpcomingSection({ session, shared }: SectionProps) {
       {mode === 'evergreen'
         ? groups.map(({ rank, missions }) => <MissionGrid key={rank} missions={missions} state="locked" shared={shared} />)
         : groups.map(({ rank, missions }) => (
-            <LteRankGroup key={rank} session={session} rank={rank} missions={missions} shared={shared} />
+            <LteRankGroup key={rank} session={session} rank={rank} missions={missions} state="locked" shared={shared} />
           ))}
     </Card>
   );
 }
 
-function DetailsPanel({ details }: { details: LteRankDetails }) {
+const detailsLabel = 'font-semibold';
+
+function DetailsPanel({ details, count, assets }: { details: LteRankDetails; count: number; assets: AssetResolver }) {
   const { completionRewards, firstFreeCapsule, researchers, researchersLabel } = details;
 
   return (
     <div className="space-y-4 border-t border-line bg-raised/50 px-4 py-3 text-sm">
+      <p>
+        <span className={detailsLabel}>Missions:</span> {count}
+      </p>
       {completionRewards.length > 0 && (
         <div>
-          <h3 className="font-semibold">Completion reward{completionRewards.length > 1 ? 's' : ''}</h3>
+          <h3 className={detailsLabel}>Completion Reward{completionRewards.length > 1 ? 's' : ''}</h3>
           <ul className="mt-1 space-y-1">
             {completionRewards.map((reward, index) => (
               <li key={index} className="flex items-center gap-2">
@@ -149,30 +157,26 @@ function DetailsPanel({ details }: { details: LteRankDetails }) {
       )}
       {firstFreeCapsule && (
         <div>
-          <h3 className="font-semibold">First free capsule</h3>
-          <ul className="mt-1 space-y-1">
-            {firstFreeCapsule.science !== null && (
-              <li className="flex items-center gap-2">
-                <img src={firstFreeCapsule.scienceIconUrl} alt="" width={24} height={24} loading="lazy" className="size-6 object-contain" />
-                {firstFreeCapsule.science}x
-              </li>
-            )}
-            {firstFreeCapsule.cards.map((card) => (
-              <li key={card.name} className="flex items-center gap-2">
-                <img src={firstFreeCapsule.cardIconUrl} alt="" width={24} height={24} loading="lazy" className="size-6 object-contain" />
-                {card.value}x {card.name}
-              </li>
-            ))}
-          </ul>
+          <h3 className={detailsLabel}>First Free Capsule</h3>
+          <div className="mt-1">
+            <ScriptRewardTiles script={firstFreeCapsule.script} />
+          </div>
         </div>
       )}
       {researchers.length > 0 && (
         <div>
-          <h3 className="font-semibold">{researchersLabel}</h3>
-          <ul className="mt-1 space-y-2">
+          <h3 className={detailsLabel}>{researchersLabel}</h3>
+          <ul className="mt-1 flex flex-wrap gap-x-4 gap-y-1">
             {researchers.map((researcher) => (
               <li key={researcher.id}>
-                {researcher.name}: <em>{researcher.description}</em>
+                {/* Picture and name as in the Reference tab's scripted table; the portrait opens the researcher popup. */}
+                <ResearcherPopover
+                  researcher={researcher.researcher}
+                  className="flex items-center gap-2 rounded-lg p-1 text-left hover:bg-raised data-[state=open]:bg-raised"
+                >
+                  <img src={assets.iconUrl(`${researcher.id}.png`)} alt="" loading="lazy" className="aspect-[3/4] h-20 shrink-0 rounded-lg object-fill" />
+                  <span className="font-medium">{researcher.name}</span>
+                </ResearcherPopover>
               </li>
             ))}
           </ul>
@@ -182,8 +186,15 @@ function DetailsPanel({ details }: { details: LteRankDetails }) {
   );
 }
 
-function LteRankGroupView({ session, rank, missions, shared }: SectionProps & { rank: number; missions: BoardMission[] }) {
-  const { text, assets, lteInfo, data } = session;
+interface RankGroupProps extends SectionProps {
+  rank: number;
+  missions: BoardMission[];
+  state: 'completed' | 'locked';
+}
+
+function LteRankGroupView({ session, rank, missions, state, shared }: RankGroupProps) {
+  const { text, assets, lteInfo, data, board } = session;
+  const label = state === 'completed' ? 'Completed' : 'Upcoming';
   const common = data.balances['common'];
   const details = useMemo(
     () => lteRankDetails(rank, { ctx: text, assets, lteInfo, common }),
@@ -192,7 +203,7 @@ function LteRankGroupView({ session, rank, missions, shared }: SectionProps & { 
 
   return (
     <Collapsible.Root asChild>
-      <section aria-label={`Upcoming in Rank ${rank}`} className="border-t border-line first-of-type:border-t-0">
+      <section aria-label={`${label} in Rank ${rank}`} className="border-t border-line first-of-type:border-t-0">
         <div className="flex min-h-control items-center gap-3 px-3 pt-1">
           <h3 className={rankHeading}>Rank {rank}</h3>
           {details.hasContent && (
@@ -206,9 +217,9 @@ function LteRankGroupView({ session, rank, missions, shared }: SectionProps & { 
           )}
         </div>
         <Collapsible.Content className="mt-1">
-          <DetailsPanel details={details} />
+          <DetailsPanel details={details} count={rankMissionCount(board, rank)} assets={assets} />
         </Collapsible.Content>
-        <MissionGrid missions={missions} state="locked" shared={shared} />
+        <MissionGrid missions={missions} state={state} shared={shared} />
       </section>
     </Collapsible.Root>
   );

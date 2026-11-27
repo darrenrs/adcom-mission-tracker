@@ -7,7 +7,7 @@ const ctx = (balance: Partial<GameBalance> & Record<string, unknown>, mode: 'lte
   ({ balance: { Missions: [], ...balance }, mode }) as unknown as GameTextContext;
 
 describe('referenceTimers', () => {
-  it('reads the 30m warp cooldown, the free capsule timer and the stack, with the Supreme Pass where it adds any', () => {
+  it('reads the free warp cooldown, the free capsule timer and the stack, with the Supreme Pass where it adds any', () => {
     const event = ctx({
       Ads: [{ Name: 'Time Warp', ViewLimit: 1, ResetType: 'Hour', ResetValue: 4 }],
       FreeGachaData: { TimeBetweenGachas: 7200, MaxStackCount: 2 },

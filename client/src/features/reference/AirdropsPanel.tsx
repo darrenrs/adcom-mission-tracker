@@ -1,10 +1,12 @@
 import { useEffect, useRef } from 'react';
+import { getEta } from '@/domain/format';
 import { formatAmount } from '@/domain/inputSteps';
 import { rankProgress } from '@/domain/missionView';
 import { airdropIsDuration, airdropTable, airdrops } from '@/domain/reference';
 import { useSession } from '@/state/store';
+import { HelpTip } from '@/ui/HelpTip';
 import { airdropLabel } from './OverviewPanel';
-import { bodyCell, bodyRow, box, headCell, headRow, IconLabel, shortDuration, tableClass } from './referenceShared';
+import { bodyCell, bodyRow, box, headCell, headRow, IconLabel, tableClass } from './referenceShared';
 
 /**
  * What every airdrop gives at every rank (provisional, owner 9 November). Resource and comrade airdrops give seconds
@@ -33,9 +35,14 @@ export function AirdropsPanel() {
   return (
     <section aria-labelledby="airdrop-table-heading" className="space-y-2">
       <div>
-        <h2 id="airdrop-table-heading" className="text-base font-semibold">
-          Airdrop rewards by rank
-        </h2>
+        <div className="flex items-center gap-1">
+          <h2 id="airdrop-table-heading" className="text-base font-semibold">
+            Airdrop rewards by rank
+          </h2>
+          <HelpTip label="Airdrops" topic="airdrops">
+            <p>What each airdrop gives at each rank. Resource and comrade airdrops give production time; the others give an amount.</p>
+          </HelpTip>
+        </div>
         <p className="text-sm text-muted">Resource and comrade airdrops give that much production time; the others give the amount shown.</p>
       </div>
       <div data-scroll-box className={`max-h-[70dvh] overflow-auto ${box}`}>
@@ -67,7 +74,7 @@ export function AirdropsPanel() {
                 <td className={bodyCell}>{row.rank}</td>
                 {row.values.map((value, index) => (
                   <td key={index} className={bodyCell}>
-                    {airdropIsDuration(list[index]!.type) ? shortDuration(value) : formatAmount(value, title.powers)}
+                    {airdropIsDuration(list[index]!.type) ? getEta(value, title.powers) : formatAmount(value, title.powers)}
                   </td>
                 ))}
               </tr>

@@ -1,8 +1,35 @@
+import { ArrowLeft } from 'lucide-react';
+import { useEffect } from 'react';
 import { HelpMarkdown } from './HelpMarkdown';
 import { helpTopics, HELP_PLACEHOLDER } from '@/content/help/topics';
+import { navigate, useSearchParam } from '@/state/navigation';
+
+/** Back goes to the page before when that was inside the tracker, and to Game View when Help was opened directly. */
+function goBack() {
+  if ((window.history.state as { tracker?: boolean } | null)?.tracker) {
+    window.history.back();
+  } else {
+    navigate({ view: null, mission: null, tab: null, topic: null });
+  }
+}
+
 export function HelpPage() {
+  const topic = useSearchParam('topic');
+  // "More help…" links carry the topic in the URL; scroll to its section once the sections exist.
+  useEffect(() => {
+    if (topic) document.getElementById(`help-${topic}`)?.scrollIntoView?.({ block: 'start' });
+  }, [topic]);
+
   return (
     <div className="space-y-3">
+      <button
+        type="button"
+        onClick={goBack}
+        className="inline-flex min-h-control items-center gap-1.5 rounded-lg pr-3 text-sm font-medium text-accent hover:underline"
+      >
+        <ArrowLeft aria-hidden size={18} />
+        Back
+      </button>
       <h1 className="text-lg font-semibold">Help</h1>
       <div className="grid items-start gap-3 lg:grid-cols-[15rem_minmax(0,1fr)]">
         <nav aria-label="Help topics" className="rounded-xl border border-line bg-surface p-3 lg:sticky lg:top-20">

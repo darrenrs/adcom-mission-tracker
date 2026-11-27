@@ -21,38 +21,42 @@ export function SaveControls() {
   }
   return (
     <div className="space-y-3">
-      <button className={button} onClick={download}>
-        Export save
-      </button>
-      <label className="grid gap-1 text-sm">
-        Import save
-        <input
-          aria-label="Import save file"
-          className="block w-full min-w-0 text-sm file:mr-2 file:rounded-lg file:border file:border-line file:bg-canvas file:px-3 file:py-2"
-          type="file"
-          accept=".json,application/json"
-          onChange={(event) => {
-            const file = event.target.files?.[0];
-            setCandidate(null);
-            setMessage('');
-            if (!file) return;
-            if (file.size > 8 * 1_048_576) {
-              setMessage('Save file is too large.');
-              return;
-            }
-            void file
-              .text()
-              .then((raw) => {
-                try {
-                  setCandidate({ raw, bundle: inspect(raw) });
-                } catch {
-                  setMessage('This file is not a valid tracker v2 save.');
-                }
-              })
-              .catch(() => setMessage('The save file could not be read.'));
-          }}
-        />
-      </label>
+      <div className="flex flex-wrap gap-2">
+        <button className={`${button} flex-1`} onClick={download}>
+          Export save
+        </button>
+        <label
+          className={`${button} flex flex-1 cursor-pointer items-center justify-center has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-accent`}
+        >
+          Import save
+          <input
+            aria-label="Import save file"
+            className="sr-only"
+            type="file"
+            accept=".json,application/json"
+            onChange={(event) => {
+              const file = event.target.files?.[0];
+              setCandidate(null);
+              setMessage('');
+              if (!file) return;
+              if (file.size > 8 * 1_048_576) {
+                setMessage('Save file is too large.');
+                return;
+              }
+              void file
+                .text()
+                .then((raw) => {
+                  try {
+                    setCandidate({ raw, bundle: inspect(raw) });
+                  } catch {
+                    setMessage('This file is not a valid tracker v2 save.');
+                  }
+                })
+                .catch(() => setMessage('The save file could not be read.'));
+            }}
+          />
+        </label>
+      </div>
       {candidate && (
         <div className="space-y-2 rounded-lg border border-line bg-canvas p-3">
           <p className="font-semibold">Save ready to import</p>

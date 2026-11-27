@@ -49,6 +49,16 @@ export function nextRush(events: readonly RevRushEvent[], mode: TrackerMode, now
     .filter((e) => e.placement === mode && e.end > now)
     .sort((a, b) => (a.start <= now ? 0 : 1) - (b.start <= now ? 0 : 1) || a.start - b.start)[0];
 }
+/** Every RevRush running now in this mode, earliest start first. */
+export function activeRushes(events: readonly RevRushEvent[], mode: TrackerMode, now: number): RevRushEvent[] {
+  return events.filter((e) => e.placement === mode && e.start <= now && now < e.end).sort((a, b) => a.start - b.start);
+}
+
+/** The soonest RevRush in this mode that has not started yet. */
+export function upcomingRush(events: readonly RevRushEvent[], mode: TrackerMode, now: number): RevRushEvent | undefined {
+  return events.filter((e) => e.placement === mode && e.start > now).sort((a, b) => a.start - b.start)[0];
+}
+
 /** Only documented overrides change balance readers; everything else remains display-only. */
 export function applyRushEffects(base: GameBalance, effects: readonly AppliedRushEffect[]): GameBalance {
   if (!effects.length) return base;

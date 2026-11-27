@@ -12,6 +12,8 @@ export interface GameData {
   localizationBase64: string;
   /** Each balance's theme colours, by balance id. Older asset data has none. */
   palettes?: Record<string, Palette>;
+  /** The asset data version, such as `6.59`, when the server knows it. Shown in Settings → Debug. */
+  dataVersion?: string;
 }
 
 export interface RuntimeConfig {
@@ -45,7 +47,7 @@ export async function loadGameData(titleId: string, fetchImpl: typeof fetch = fe
     throw new Error(`Could not load game data for title ${titleId}: ${endpoint} did not return an object`);
   }
 
-  const { Balance, LTESchedule, Localization, Palette: palettes } = body;
+  const { Balance, LTESchedule, Localization, Palette: palettes, DataVersion } = body;
   const missing: string[] = [];
   if (!isRecord(Balance)) missing.push('Balance');
   if (!isRecord(LTESchedule)) missing.push('LTESchedule');
@@ -65,7 +67,8 @@ export async function loadGameData(titleId: string, fetchImpl: typeof fetch = fe
     balances: Balance as Record<string, Balance>,
     schedule: LTESchedule as LteScheduleData,
     localizationBase64: Localization as string,
-    palettes: readPalettes(palettes)
+    palettes: readPalettes(palettes),
+    ...(typeof DataVersion === 'string' && /^[\w.-]{1,32}$/.test(DataVersion) ? { dataVersion: DataVersion } : {})
   };
 }
 

@@ -1,8 +1,8 @@
 import { useMemo, useState } from 'react';
 import { useSession, useTracker } from '@/state/store';
+import { HelpTip } from '@/ui/HelpTip';
 import { Banners } from './Banners';
 import { CompleteEarlierDialog } from './CompleteEarlierDialog';
-import { HowToUse } from './HowToUse';
 import type { RowShared } from './MissionRow';
 import { CompletedSection, CurrentSection, UpcomingSection } from './MissionSections';
 
@@ -20,8 +20,13 @@ export function MissionsPage() {
 
   return (
     <div className="space-y-3">
+      <div className="flex items-center gap-1">
+        <h1 className="text-lg font-semibold">Missions</h1>
+        <HelpTip label="Missions" topic="missions">
+          <p>Placeholder: help text to come.</p>
+        </HelpTip>
+      </div>
       <Banners session={session} />
-      <HowToUse session={session} />
       <CompletedSection session={session} shared={shared} />
       <CurrentSection session={session} shared={shared} />
       <UpcomingSection session={session} shared={shared} />

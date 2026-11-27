@@ -62,7 +62,7 @@ export function MissionCalculator({ mission }: { mission: Mission }) {
           Calculator
         </h2>
         {industryId && resource && (
-          <HelpTip label="Using the calculator">
+          <HelpTip label="Using the calculator" topic="calculator">
             <p>
               Enter your generators, researchers and trades from the game, then press Calculate to see when this mission will finish. Your
               numbers are saved as you type.

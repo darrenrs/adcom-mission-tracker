@@ -29,13 +29,13 @@ describe('first guaranteed copy', () => {
 
   it('names the rank of a Motherland mission', () => {
     expect(missionRank(ctx, mission, [])).toBe(4);
-    expect(firstGuaranteedText(ctx, { kind: 'mission', mission, text: 'Own Farmers' }, [])).toBe('First guaranteed: Rank 4');
+    expect(firstGuaranteedText(ctx, { kind: 'mission', mission, text: 'Own Farmers' }, [])).toBe('First guaranteed at Rank 4');
   });
 
   it('falls back to the mission text without a rank, and handles the other kinds', () => {
     const noRank = { Id: 'M9' } as Mission;
-    expect(firstGuaranteedText(ctx, { kind: 'mission', mission: noRank, text: 'Own Farmers' }, [])).toBe('First guaranteed: Own Farmers');
-    expect(firstGuaranteedText(ctx, { kind: 'freeCapsule' }, [])).toBe('First guaranteed: First free capsule');
+    expect(firstGuaranteedText(ctx, { kind: 'mission', mission: noRank, text: 'Own Farmers' }, [])).toBe('First guaranteed in Own Farmers');
+    expect(firstGuaranteedText(ctx, { kind: 'freeCapsule' }, [])).toBe('First guaranteed in the first free capsule');
     expect(firstGuaranteedText(ctx, { kind: 'none' }, [])).toBeNull();
   });
 });

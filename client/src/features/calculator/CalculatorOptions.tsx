@@ -34,7 +34,7 @@ function Check({ checked, disabled, onChange, label, hint }: { checked: boolean;
       <label htmlFor={id} className={`flex min-h-control items-center pr-1 pl-2 text-sm font-medium ${disabled ? 'opacity-50' : ''}`}>
         {label}
       </label>
-      <HelpTip label={label}>
+      <HelpTip label={label} topic="calculator">
         <p>{hint}</p>
       </HelpTip>
     </div>
@@ -77,7 +77,7 @@ export function CalculatorOptions({ value, onChange, comradeName, showComradesOn
             </div>
           ))}
         </div>
-        <HelpTip label="Play style">
+        <HelpTip label="Play style" topic="calculator">
           <p>
             {online
               ? 'Online: you keep the game open. Every generator runs all the time.'

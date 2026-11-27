@@ -6,14 +6,13 @@ import type { AssetResolver } from './assets';
 import { bigNum } from './format';
 import { amountValue } from './inputSteps';
 import {
-  getResearcherBasicDetails,
   resourceName,
   researcherName,
   type GameTextContext,
   type MissionDescription
 } from './gameText';
 import { availableAbGroups, type BoardMission, type MissionBoard } from './missions';
-import type { LteInfo, GameBalance, Mission, ScheduleReward } from './types';
+import type { GachaScript, LteInfo, GameBalance, Mission, Researcher, ScheduleReward } from './types';
 
 export type MissionTone = 'danger' | 'success' | 'neutral';
 
@@ -218,15 +217,12 @@ export function describeScheduleReward(
 export interface RankResearcher {
   id: string;
   name: string;
-  description: string;
+  researcher: Researcher;
 }
 
+/** The event's scripted first free capsule, shown like the Reference tab's scripted rewards. */
 export interface FirstFreeCapsule {
-  /** Dark science in the capsule, when it has any. */
-  science: number | null;
-  scienceIconUrl: string;
-  cardIconUrl: string;
-  cards: { value: number; name: string }[];
+  script: GachaScript;
 }
 
 export interface LteRankDetails {
@@ -237,6 +233,12 @@ export interface LteRankDetails {
   researchers: RankResearcher[];
   /** Whether there is anything to show. Legacy showed no info button otherwise. */
   hasContent: boolean;
+}
+
+/** How many missions an event rank holds, whatever their state. */
+export function rankMissionCount(board: MissionBoard, rank: number): number {
+  const all = [...board.completed, ...board.current, ...(board.ranks.get(rank) ?? [])];
+  return all.filter((mission) => mission.Rank === rank).length;
 }
 
 export interface LteRankSource {
@@ -271,21 +273,13 @@ function completionRewards(rank: number, { ctx, assets, lteInfo, common }: LteRa
     .map((key) => view((milestone as unknown as Record<string, ScheduleReward>)[key] as ScheduleReward));
 }
 
-function firstFreeCapsule(rank: number, { ctx, assets }: LteRankSource): FirstFreeCapsule | null {
+function firstFreeCapsule(rank: number, { ctx }: LteRankSource): FirstFreeCapsule | null {
   const scriptId = ctx.balance.GachaFreeCycle?.[0]?.ScriptId;
   if (rank !== 1 || !scriptId) {
     return null;
   }
   const script = ctx.balance.GachaScripts?.find((entry) => entry.GachaId === scriptId);
-  if (!script) {
-    return null;
-  }
-  return {
-    science: script.Science ?? null,
-    scienceIconUrl: assets.active('event/darkscience.png'),
-    cardIconUrl: assets.active('shared/card.png'),
-    cards: script.Card.map((card) => ({ value: card.Value, name: researcherName(ctx, card.Id) }))
-  };
+  return script ? { script } : null;
 }
 
 /** What legacy's rank popover showed: the completion rewards, the first free capsule and the new researchers. */
@@ -298,7 +292,7 @@ export function lteRankDetails(rank: number, source: LteRankSource): LteRankDeta
     .map((researcher) => ({
       id: researcher.Id,
       name: researcherName(ctx, researcher),
-      description: getResearcherBasicDetails(ctx, researcher)
+      researcher
     }));
 
   return {

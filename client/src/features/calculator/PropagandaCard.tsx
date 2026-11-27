@@ -1,16 +1,13 @@
 import { getPropagandaBoost } from '@/domain/researchers';
 import { formatAmount } from '@/domain/inputSteps';
 import { propagandaPower } from '@/engine/model';
-import { InfoPopover } from '@/ui/InfoPopover';
-import { AmountInput } from '@/features/game/AmountInput';
-import { useSession, useTracker } from '@/state/store';
+import { useSession } from '@/state/store';
 import { useResearcherActions } from './useResearcherActions';
 
 /** The propaganda boost, which is not a researcher but is handled like one: on or off. */
 export function PropagandaCard() {
   const { text: ctx, assets, form } = useSession();
   const { setPropaganda } = useResearcherActions();
-  const updateForm = useTracker((state) => state.updateForm);
   const boost = getPropagandaBoost(ctx, assets);
   if (!boost) {
     return null;
@@ -38,34 +35,6 @@ export function PropagandaCard() {
           <p className="text-sm leading-tight font-medium break-words" title={boost.name}>
             {boost.name}
           </p>
-          <InfoPopover label="Custom propaganda multiplier">
-            <label className="grid gap-1">
-              Custom propaganda multiplier
-              <AmountInput
-                label="Custom propaganda multiplier"
-                powers={ctx.title.powers}
-                value={typeof form.Config.PropagandaMultiplier === 'number' ? form.Config.PropagandaMultiplier : 0}
-                placeholder={formatAmount(boost.power, ctx.title.powers)}
-                onValue={(value) =>
-                  updateForm((next) => {
-                    if (value > 0) next.Config.PropagandaMultiplier = value;
-                    else delete next.Config.PropagandaMultiplier;
-                  })
-                }
-              />
-            </label>
-            <button
-              type="button"
-              className="mt-2 min-h-control rounded-lg border border-line px-3"
-              onClick={() =>
-                updateForm((next) => {
-                  delete next.Config.PropagandaMultiplier;
-                })
-              }
-            >
-              Use balance value
-            </button>
-          </InfoPopover>
         </div>
         <p className="flex items-center gap-1 text-xs" data-testid="propaganda-power">
           <img src={assets.active('shared/boost_power.png')} alt="" className="size-4 object-contain" />

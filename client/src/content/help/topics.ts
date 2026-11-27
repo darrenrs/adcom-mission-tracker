@@ -1,7 +1,9 @@
 const files = import.meta.glob<string>('./*.md', { query: '?raw', import: 'default', eager: true });
 const order = [
   'getting-started',
+  'game-view',
   'missions',
+  'production',
   'calculator',
   'custom-objective',
   'planner',
@@ -9,6 +11,7 @@ const order = [
   'researchers',
   'capsules',
   'airdrops',
+  'reference',
   'revrush',
   'leaderboard',
   'saves',

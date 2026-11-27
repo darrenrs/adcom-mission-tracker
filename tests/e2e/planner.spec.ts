@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 const own = '?title=adcom&mode=evergreen&rank=2&mission=M0004';
 const custom = '?title=adcom&mode=evergreen&rank=2&view=production&tab=objective';
 test('keeps the basic mission calculator unchanged until advanced options are opened', async ({ page }) => {
@@ -22,27 +22,33 @@ test('keeps the basic mission calculator unchanged until advanced options are op
   await page.reload();
   await expect(calc.getByLabel('Step 1 duration', { exact: true })).toHaveCount(0);
 });
+/** Picks an objective in the searchable list by its id. */
+async function pickObjective(page: Page, id: string) {
+  await page.getByRole('combobox', { name: 'Objective', exact: true }).click();
+  await page.locator(`[role="option"][data-objective-id="${id}"]`).click();
+}
 test('custom resource, generator and comrade objectives share counts and remember the target', async ({ page }) => {
   await page.goto(own);
   await page.getByLabel('# of Farmers').fill('12');
   await page.goto(custom);
   await expect(page.getByRole('tab', { name: 'Custom Objective' })).toHaveAttribute('aria-selected', 'true');
   const choices = page.getByRole('combobox', { name: 'Objective', exact: true });
-  const options = await choices.locator('option').allTextContents();
+  await choices.click();
+  const options = await page.getByRole('option').allTextContents();
   expect(options.some((value) => /Science|Gold/.test(value))).toBe(false);
-  await choices.selectOption('farmer');
+  await pickObjective(page, 'farmer');
   await page.getByLabel('Target amount', { exact: true }).fill('25');
   const calc = page.getByRole('region', { name: 'Calculator' });
   await expect(calc.getByLabel('# of Farmers')).toHaveValue('12');
-  await choices.selectOption('potato');
+  await pickObjective(page, 'potato');
   await expect(calc.getByLabel('# of Farmers')).toHaveValue('12');
-  await choices.selectOption('comrade');
+  await pickObjective(page, 'comrade');
   await page.getByLabel('Target amount', { exact: true }).fill('200');
   await calc.getByLabel('# of Comrades', { exact: true }).fill('50');
   await calc.getByRole('button', { name: 'Calculate', exact: true }).click();
   await expect(calc.getByRole('status')).toContainText('ETA:');
   await page.reload();
-  await expect(choices).toHaveValue('comrade');
+  await expect(choices).toHaveValue(/Comrade/i);
   await expect(page.getByLabel('Target amount', { exact: true })).toHaveValue('200');
   await expect(calc.getByLabel('# of Comrades', { exact: true })).toHaveValue('50');
 });
@@ -75,7 +81,7 @@ test('runs saved offline-buy-offline steps inline and spends the real costs', as
 });
 test('finds and shows a constrained split in a Custom Objective calculator', async ({ page }, testInfo) => {
   await page.goto(custom);
-  await page.getByRole('combobox', { name: 'Objective', exact: true }).selectOption('comrade');
+  await pickObjective(page, 'comrade');
   await page.getByLabel('Target amount', { exact: true }).fill('100000');
   const calc = page.getByRole('region', { name: 'Calculator' });
   await calc.getByText('For power users', { exact: true }).click();
@@ -95,7 +101,7 @@ test('finds and shows a constrained split in a Custom Objective calculator', asy
 
 test('stops at a comrade amount and includes only the opted-in welcome-back bonus', async ({ page }) => {
   await page.goto(custom);
-  await page.getByRole('combobox', { name: 'Objective', exact: true }).selectOption('comrade');
+  await pickObjective(page, 'comrade');
   await page.getByLabel('Target amount', { exact: true }).fill('2700');
   const calc = page.getByRole('region', { name: 'Calculator' });
   await calc.getByText('For power users', { exact: true }).click();

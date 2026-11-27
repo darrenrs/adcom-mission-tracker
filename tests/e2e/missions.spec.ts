@@ -54,7 +54,7 @@ test('groups missions into Completed, Current and Upcoming', async ({ page }) =>
   await expect(missionButtons(page, 'Complete').first()).toBeVisible();
 
   const headings = await sectionHeadings(page);
-  expect(headings.map((heading) => heading.split('\n')[0])).toEqual(['How to use', 'Completed', 'Current', 'Upcoming']);
+  expect(headings.map((heading) => heading.split('\n')[0])).toEqual(['Completed', 'Current', 'Upcoming']);
 
   const upcoming = await page.getByRole('heading', { level: 3, name: /^Rank \d+$/ }).allInnerTexts();
   const ranks = upcoming.map((heading) => Number(heading.replace('Rank ', '')));
@@ -88,16 +88,59 @@ test('advances an event from the top bar and groups Completed by rank', async ({
   await expect(page.getByRole('heading', { level: 2, name: 'Current' })).toBeInViewport();
 });
 
-test('How to use stays hidden once hidden', async ({ page }) => {
+test('the Missions page has a header with Help, and no How to use card', async ({ page }) => {
   await page.goto('?view=missions&mode=evergreen');
-  await expect(page.getByText('Tap a')).toHaveCount(2);
-
-  await page.getByRole('button', { name: 'How to use' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Missions', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'How to use' })).toHaveCount(0);
   await expect(page.getByText('Tap a')).toHaveCount(0);
 
-  await page.reload();
-  await expect(page.getByRole('button', { name: 'How to use' })).toBeVisible();
-  await expect(page.getByText('Tap a')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Help: Missions' }).click();
+  await expect(page.getByText('Placeholder: help text to come.')).toBeVisible();
+  await page.getByTestId('more-help').click();
+  await expect(page).toHaveURL(/view=help.*topic=missions/);
+  await expect(page.getByRole('heading', { name: 'Using the Missions page' })).toBeInViewport();
+  await expect(page.getByText('Tap a Current mission to complete it.')).toBeVisible();
+});
+
+test('Current says so when every mission is complete', async ({ page }) => {
+  test.setTimeout(120_000);
+  const current = page.locator('#current-missions');
+  const complete = async () => {
+    await expect(missionButtons(page, 'Complete').first()).toBeVisible();
+    while ((await missionButtons(page, 'Complete').count()) > 0) {
+      await missionButtons(page, 'Complete').first().click();
+    }
+  };
+
+  // A rank that is not the last only congratulates; the last rank (here, past the end) has nothing left at all.
+  await page.goto('?view=missions&mode=evergreen&rank=2');
+  await complete();
+  await expect(current).toContainText('Congratulations on completing all missions in Rank 2!');
+  await expect(current).not.toContainText('All missions complete');
+
+  await page.goto('?view=missions&mode=evergreen&rank=999');
+  await expect(current).toContainText('All missions complete!');
+  await expect(current).not.toContainText('cheater');
+
+  await page.goto('?view=missions&mode=lte');
+  await complete();
+  await expect(current).toContainText('All missions complete, cheater!');
+});
+
+test('completed and upcoming event ranks both offer Details, with the missions count first', async ({ page }) => {
+  await page.goto('?view=missions&mode=lte');
+  const upcoming = page.getByRole('region', { name: 'Upcoming in Rank 2' });
+  await upcoming.getByRole('button', { name: 'Rank 2 details' }).click();
+  await expect(upcoming.getByText(/^Missions: \d+$/)).toBeVisible();
+  await expect(upcoming.getByText(/^Completion Rewards?$/)).toBeVisible();
+  await expect(upcoming.getByText('First free capsule')).toHaveCount(0);
+
+  await missionButtons(page, 'Complete').first().click();
+  const completed = page.getByRole('region', { name: 'Completed in Rank 1' });
+  await completed.getByRole('button', { name: 'Rank 1 details' }).click();
+  await expect(completed.getByText(/^Missions: \d+$/)).toBeVisible();
+  await expect(completed.getByText('First Free Capsule')).toBeVisible();
+  await expect(completed.getByRole('list', { name: 'Rewards' }).first()).toBeVisible();
 });
 
 test('a future mission asks before completing everything ahead of it', async ({ page }) => {
@@ -233,7 +276,7 @@ test('keeps links in Settings and only the fan content notice in the footer', as
   await page.getByRole('button', { name: 'Settings' }).click();
   const sheet = page.getByRole('dialog');
   await expect(sheet.getByRole('link')).toHaveText(['GitHub', 'Privacy', 'Terms', 'Idle Game Tools']);
-  await expect(sheet.getByText(/^Build \S{1,7}$/)).toBeVisible();
+  await expect(sheet.getByText(/^Build: \S{1,7}$/)).toBeVisible();
 });
 
 test('always shows the game and mode in the URL, and Back can change game', async ({ page }) => {

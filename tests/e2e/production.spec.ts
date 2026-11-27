@@ -73,7 +73,7 @@ test('researcher cards show the level bar, rarity and next cost, with unlock, gu
   await expect(ringo.getByTestId('researcher-portrait')).toHaveAccessibleName('Details for Ringo Ringlet');
   await ringo.getByRole('button', { name: 'Details for Ringo Ringlet' }).click();
   await expect(page.getByText(/^Unlocks at Rank \d+$/)).toBeVisible();
-  await expect(page.getByText(/^First guaranteed: (Rank \d+|First free capsule)$/)).toBeVisible();
+  await expect(page.getByText(/^First guaranteed (at Rank \d+|in the first free capsule)$/)).toBeVisible();
   await expect(page.getByText('There\'s Potatoes in them there hills...')).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(page.getByText(/^Unlocks at Rank \d+$/)).toHaveCount(0);
@@ -180,4 +180,98 @@ test('the propaganda card says Boost or Active, with its power', async ({ page }
   await expect(boost).toHaveAttribute('aria-pressed', 'true');
   await expect(power).toHaveText(/^x\d+$/);
   await expect(power).not.toHaveText('x1');
+});
+
+test('Researchers shows every card in the balance, and cards that change no production keep their level', async ({ page }) => {
+  await page.goto('?title=adcom&mode=evergreen&view=production&tab=researchers');
+  const cards = page.getByRole('list', { name: 'Researchers' }).getByRole('listitem');
+  // 99 researchers in the Motherland balance, and the propaganda card.
+  await expect(cards).toHaveCount(100);
+  // Capsule card (RS0087, Gamgrimm) and trade card: every card has a value label, never a blank.
+  const gamgrimm = card(page, 'Gamgrimm');
+  await expect(gamgrimm).toBeVisible();
+  const level = page.getByRole('textbox', { name: /^Level of Gamgrimm/ });
+  await level.fill('3');
+  await expect(gamgrimm.getByTestId('researcher-level')).toContainText('3 /');
+  await expect(gamgrimm.getByLabel(/^Value /)).toHaveText(/%$/);
+  await page.reload();
+  await expect(page.getByRole('textbox', { name: /^Level of Gamgrimm/ })).toHaveValue('3');
+  // Trade cards stay on Trades as well.
+  await page.getByRole('tab', { name: 'Trades' }).click();
+  await expect(page.getByRole('list', { name: 'Trade researchers' }).getByRole('listitem').first()).toBeVisible();
+});
+
+test('Trades keeps clear space between the trades and the trade researchers', async ({ page }) => {
+  await page.goto('?title=adcom&mode=evergreen&view=production&tab=trades');
+  const lastTrade = page.locator('ul:not([aria-label]) > li').last();
+  const researchers = page.getByRole('list', { name: 'Trade researchers' });
+  await expect(researchers).toBeVisible();
+  const trade = (await lastTrade.boundingBox())!;
+  const first = (await researchers.getByRole('listitem').first().boundingBox())!;
+  expect(first.y - (trade.y + trade.height)).toBeGreaterThanOrEqual(16);
+});
+
+test('the propaganda card has no custom multiplier control', async ({ page }) => {
+  await page.goto('?view=production&tab=researchers');
+  await expect(page.getByRole('button', { name: /^Propaganda Boost/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: /Custom propaganda multiplier/ })).toHaveCount(0);
+  await expect(page.getByLabel('Custom propaganda multiplier')).toHaveCount(0);
+});
+
+test('a saved custom propaganda multiplier is ignored', async ({ page }) => {
+  await page.addInitScript(() => {
+    const form = { Counts: {}, Trades: { Resource: {}, TotalComrades: 1 }, ResearcherLevels: { PropagandaBoost: 1 }, Config: { PropagandaMultiplier: 99 } };
+    localStorage.setItem('adcom-mission-tracker:main-FormValues', JSON.stringify(form));
+  });
+  await page.goto('?title=adcom&mode=evergreen&view=production&tab=researchers');
+  const power = page.getByTestId('propaganda-power');
+  await expect(power).toHaveText(/^x\d+$/);
+  await expect(power).not.toHaveText('x99');
+});
+
+test('the Custom Objective picker filters, groups by industry and works from the keyboard', async ({ page }) => {
+  await page.goto('?title=adcom&mode=evergreen&view=production&tab=objective');
+  const picker = page.getByRole('combobox', { name: 'Objective', exact: true });
+  await picker.click();
+  const list = page.getByRole('listbox');
+  await expect(list).toBeVisible();
+  expect(await list.getByRole('group').count()).toBeGreaterThan(1);
+  await expect(list.getByRole('option').first().locator('img')).toBeVisible();
+  // Science and gold are never objectives.
+  await expect(list.getByRole('option', { name: /Science|Gold/ })).toHaveCount(0);
+  await picker.fill('potat');
+  await expect(list.getByRole('option').first()).toContainText(/Potato/i);
+  await picker.press('ArrowDown');
+  await picker.press('Enter');
+  await expect(list).toHaveCount(0);
+  await expect(picker).toHaveValue(/Potato/i);
+  await picker.click();
+  await picker.press('Escape');
+  await expect(list).toHaveCount(0);
+  await expect(picker).toHaveValue(/Potato/i);
+  // Tab goes straight to the next field.
+  await picker.press('Tab');
+  await expect(page.getByLabel('Target amount', { exact: true })).toBeFocused();
+});
+
+test('the Custom Objective picker rows are full tap targets on phones', async ({ page, isMobile }) => {
+  test.skip(!isMobile, 'phone only');
+  await page.goto('?title=adcom&mode=evergreen&view=production&tab=objective');
+  await page.getByRole('combobox', { name: 'Objective', exact: true }).click();
+  expect((await page.getByRole('option').first().boundingBox())!.height).toBeGreaterThanOrEqual(44);
+});
+
+test('?objective= preselects a choice, saves it, and a generator opens it from its details', async ({ page }) => {
+  await page.goto('?title=adcom&mode=evergreen&view=production&tab=objective&objective=potato');
+  const picker = page.getByRole('combobox', { name: 'Objective', exact: true });
+  await expect(picker).toHaveValue(/Potato/i);
+  await page.reload();
+  await expect(picker).toHaveValue(/Potato/i);
+
+  await page.goto('?title=adcom&mode=evergreen&view=production');
+  await page.getByRole('button', { name: /^Farmers details$/ }).click();
+  await page.getByTestId('custom-objective-link').first().click();
+  await expect(page).toHaveURL(/tab=objective/);
+  await expect(page.getByRole('tab', { name: 'Custom Objective' })).toHaveAttribute('aria-selected', 'true');
+  await expect(page.getByRole('combobox', { name: 'Objective', exact: true })).toHaveValue(/Farmer/i);
 });

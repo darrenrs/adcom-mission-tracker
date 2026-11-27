@@ -52,7 +52,8 @@ export function navigate(changes: Record<string, string | null>, options: { repl
   if (options.replace) {
     window.history.replaceState(null, '', target);
   } else {
-    window.history.pushState(null, '', target);
+    // The marker tells a page that the entry before it is also inside the app (Help's Back link).
+    window.history.pushState({ tracker: true }, '', target);
   }
   window.dispatchEvent(new Event(CHANGE_EVENT));
   window.scrollTo?.({ top: 0 });

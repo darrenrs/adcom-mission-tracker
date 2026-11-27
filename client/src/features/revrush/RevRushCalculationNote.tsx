@@ -11,14 +11,10 @@ export function RevRushCalculationNote({ onOpenPlanner }: { onOpenPlanner: () =>
   );
   if (!effects.length || !session.form.ResearcherLevels.PropagandaBoost) return null;
   const end = Math.min(...effects.map((effect) => effect.end));
-  const custom = typeof session.form.Config.PropagandaMultiplier === 'number';
   return (
     <p data-testid="revrush-calculation-note" className="text-xs text-muted">
       Applied propaganda: {formatAmount(propagandaPower(session.balance, session.form), session.title.powers)}x
-      {custom ? ' (custom override)' : ''}. RevRush ends {getTimeStampLocaleString(end)}.{' '}
-      {custom
-        ? 'Your custom multiplier stays in effect after the window.'
-        : 'This ETA holds the current multiplier constant; a run crossing the window boundary can take longer.'}{' '}
+      . RevRush ends {getTimeStampLocaleString(end)}. This ETA holds the current multiplier constant; a run crossing the window boundary can take longer.{' '}
       <button type="button" className="underline" onClick={onOpenPlanner}>
         Open Planner
       </button>

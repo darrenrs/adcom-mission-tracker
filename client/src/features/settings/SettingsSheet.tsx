@@ -3,7 +3,9 @@ import { SaveControls } from './SaveControls';
 import * as Dialog from '@radix-ui/react-dialog';
 import { X } from 'lucide-react';
 import { useEffect, useId, useState, type ReactNode } from 'react';
+import { formatAmount } from '@/domain/inputSteps';
 import { getBasicLteName } from '@/domain/schedule';
+import { TITLES } from '@/domain/titles';
 import { useSession, useTracker, type ThemeSetting } from '@/state/store';
 
 const quietButton = 'min-h-control rounded-lg border border-line px-4 text-sm font-medium hover:bg-raised';
@@ -58,45 +60,9 @@ const THEMES: { value: ThemeSetting; label: string }[] = [
   { value: 'ingame', label: 'In-Game' }
 ];
 
-interface ResetRowProps {
-  label: string;
-  description: ReactNode;
-  confirmLabel: string;
-  onConfirm(): void;
-}
+type Armed = 'mode' | 'all' | null;
 
-/** A destructive action that needs a second click, in place, before it runs. */
-function ResetRow({ label, description, confirmLabel, onConfirm }: ResetRowProps) {
-  const [armed, setArmed] = useState(false);
-
-  return (
-    <div className="space-y-2">
-      <p className="text-sm">{description}</p>
-      {armed ? (
-        <div className="flex flex-wrap gap-2">
-          <button
-            type="button"
-            onClick={onConfirm}
-            className="min-h-control rounded-lg bg-danger px-4 text-sm font-medium text-white dark:text-black"
-          >
-            {confirmLabel}
-          </button>
-          <button type="button" onClick={() => setArmed(false)} className={quietButton}>
-            Cancel
-          </button>
-        </div>
-      ) : (
-        <button
-          type="button"
-          onClick={() => setArmed(true)}
-          className="min-h-control rounded-lg border border-danger bg-danger-soft px-4 text-sm font-medium text-danger"
-        >
-          {label}
-        </button>
-      )}
-    </div>
-  );
-}
+const dangerButton = 'min-h-control flex-1 rounded-lg border border-danger bg-danger-soft px-3 text-sm font-medium text-danger';
 
 function SettingsBody({ onClose }: { onClose: () => void }) {
   const session = useSession();
@@ -104,16 +70,15 @@ function SettingsBody({ onClose }: { onClose: () => void }) {
   const setTheme = useTracker((state) => state.setTheme);
   const resetMode = useTracker((state) => state.resetMode);
   const resetAll = useTracker((state) => state.resetAll);
+  const [armed, setArmed] = useState<Armed>(null);
   const { mode, lteInfo, title } = session;
 
   const modeName = mode === 'evergreen' ? getBasicLteName('main', title) : `${getBasicLteName(lteInfo?.ThemeId ?? 'main', title)} event`;
+  const confirm =
+    armed === 'mode' ? { label: `Yes, reset ${modeName} data`, run: resetMode } : { label: 'Yes, reset all tracker data', run: resetAll };
 
   return (
     <div className="space-y-4">
-      <Group title="Theme">
-        <Segmented legend="Theme" value={settings.theme} options={THEMES} onChange={setTheme} />
-      </Group>
-
       <Group title="Help">
         <button
           type="button"
@@ -127,57 +92,93 @@ function SettingsBody({ onClose }: { onClose: () => void }) {
         </button>
       </Group>
 
-      <Group title="Save files">
-        <SaveControls />
+      <Group title="Theme">
+        <Segmented legend="Theme" value={settings.theme} options={THEMES} onChange={setTheme} />
       </Group>
 
-      <Group title="Reset data">
-        <p className="text-sm text-muted">Please exercise caution here. Once you delete data, it cannot be restored.</p>
-        <ResetRow
-          label={`Reset ${modeName} data`}
-          description={<strong>{modeName} data</strong>}
-          confirmLabel={`Yes, reset ${modeName} data`}
-          onConfirm={() => {
-            resetMode();
-            onClose();
-          }}
-        />
-        <ResetRow
-          label="Reset all tracker data"
-          description={
-            <>
-              <strong>All tracker data</strong> for both games. Other idlegametools.com tools are not affected.
-            </>
-          }
-          confirmLabel="Yes, reset all tracker data"
-          onConfirm={() => {
-            resetAll();
-            onClose();
-          }}
-        />
+      <Group title="Save Management">
+        <SaveControls />
+        <div className="flex flex-wrap gap-2" data-testid="reset-row">
+          <button type="button" onClick={() => setArmed('mode')} className={dangerButton}>
+            Reset {modeName} data
+          </button>
+          <button type="button" onClick={() => setArmed('all')} className={dangerButton}>
+            Reset all tracker data
+          </button>
+        </div>
+        {armed ? (
+          <div className="space-y-2 rounded-lg border border-line bg-canvas p-3">
+            <p className="text-sm">
+              {armed === 'mode' ? (
+                <strong>{modeName} data</strong>
+              ) : (
+                <>
+                  <strong>All tracker data</strong> for both games. Other idlegametools.com tools are not affected.
+                </>
+              )}{' '}
+              Once you delete data, it cannot be restored.
+            </p>
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  confirm.run();
+                  onClose();
+                }}
+                className="min-h-control rounded-lg bg-danger px-4 text-sm font-medium text-white dark:text-black"
+              >
+                {confirm.label}
+              </button>
+              <button type="button" onClick={() => setArmed(null)} className={quietButton}>
+                Cancel
+              </button>
+            </div>
+          </div>
+        ) : (
+          <p className="text-sm text-muted">Please exercise caution here. Once you delete data, it cannot be restored.</p>
+        )}
       </Group>
 
       <About />
+      <Debug />
     </div>
   );
 }
 
-function leaderboardLine(status: string, count: number): string {
-  switch (status) {
-    case 'connected':
-      return `Leaderboard: connected (${count} ${count === 1 ? 'event' : 'events'})`;
-    case 'unavailable':
-      return 'Leaderboard: not available';
-    case 'none':
-      return 'Leaderboard: not used in this game';
-    default:
-      return 'Leaderboard: checking…';
-  }
+function About() {
+  return (
+    <Group title="About">
+      <p className="flex flex-wrap gap-x-2 text-sm">
+        <a className="underline" href="https://github.com/darrenrs/adcom-mission-tracker">
+          GitHub
+        </a>
+        <span aria-hidden>·</span>
+        <a className="underline" href="https://idlegametools.com/privacy#adcom-mission-tracker">
+          Privacy
+        </a>
+        <span aria-hidden>·</span>
+        <a className="underline" href="https://idlegametools.com/terms">
+          Terms
+        </a>
+      </p>
+      <p className="text-sm text-muted">
+        © 2026{' '}
+        <a className="underline" href="https://idlegametools.com">
+          Idle Game Tools
+        </a>
+      </p>
+    </Group>
+  );
 }
 
-function About() {
-  const status = useTracker((state) => state.leaderboardStatus);
-  const count = useTracker((state) => state.leaderboardEvents?.length ?? 0);
+function entries(count: number): string {
+  return `${formatAmount(count, TITLES.adcom.powers)} ${count === 1 ? 'entry' : 'entries'}`;
+}
+
+function Debug() {
+  const session = useSession();
+  const leaderboardStatus = useTracker((state) => state.leaderboardStatus);
+  const leaderboardCount = useTracker((state) => state.leaderboardEvents?.length ?? 0);
   const [build, setBuild] = useState('');
 
   useEffect(() => {
@@ -191,33 +192,32 @@ function About() {
     };
   }, []);
 
+  const { title, rushAvailable, rushFetchedAt, rushes } = session;
+  const powers = title.powers;
+  const leaderboard =
+    leaderboardStatus === 'connected'
+      ? `Connected, ${formatAmount(leaderboardCount, powers)} ${leaderboardCount === 1 ? 'event' : 'events'}`
+      : leaderboardStatus === 'unavailable'
+        ? 'Not available'
+        : leaderboardStatus === 'none'
+          ? 'Not used in this game'
+          : 'Checking…';
+  const rush = title.isAges
+    ? 'Not used in this game'
+    : rushAvailable
+      ? `Available, ${entries(rushes.length)}`
+      : rushFetchedAt
+        ? 'Not available'
+        : 'Checking…';
+
   return (
-    <Group title="About">
-      <ul className="space-y-1 text-sm">
-        <li>
-          <a className="underline" href="https://github.com/darrenrs/adcom-mission-tracker">
-            GitHub
-          </a>
-        </li>
-        <li>
-          <a className="underline" href="https://idlegametools.com/privacy#adcom-mission-tracker">
-            Privacy
-          </a>
-        </li>
-        <li>
-          <a className="underline" href="https://idlegametools.com/terms">
-            Terms
-          </a>
-        </li>
+    <Group title="Debug">
+      <ul className="space-y-0.5 text-xs text-muted">
+        <li>Title: {title.titleId}@{session.data.dataVersion ?? 'unknown'}</li>
+        <li>Leaderboard: {leaderboard}</li>
+        <li>RevRush: {rush}</li>
+        <li>Build: {build || 'unknown'}</li>
       </ul>
-      <p className="text-sm">{leaderboardLine(status, count)}</p>
-      {build && <p className="text-sm text-muted">Build {build}</p>}
-      <p className="text-sm text-muted">
-        © 2026{' '}
-        <a className="underline" href="https://idlegametools.com">
-          Idle Game Tools
-        </a>
-      </p>
     </Group>
   );
 }
@@ -238,7 +238,7 @@ export function SettingsSheet({ open, onOpenChange }: { open: boolean; onOpenCha
               <X aria-hidden size={20} />
             </Dialog.Close>
           </div>
-          <Dialog.Description className="sr-only">Theme, data reset and links.</Dialog.Description>
+          <Dialog.Description className="sr-only">Help, theme, save management, links and debug details.</Dialog.Description>
           <div className="overflow-y-auto overscroll-contain px-4 py-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
             <SettingsBody onClose={() => onOpenChange(false)} />
           </div>

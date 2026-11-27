@@ -87,9 +87,14 @@ export function ScriptedPanel() {
               <tr key={researcher.Id} className={bodyRow}>
                 <td className={bodyCell}>
                   {/* The portrait at the generator panel's automator size; it opens the researcher popup. */}
-                  <ResearcherPopover researcher={researcher} className="flex items-center gap-2 rounded-lg p-1 text-left hover:bg-raised data-[state=open]:bg-raised">
+                  <ResearcherPopover researcher={researcher} className="flex items-center gap-2 rounded-lg p-1 text-center hover:bg-raised data-[state=open]:bg-raised">
                     <img src={assets.iconUrl(`${researcher.Id}.png`)} alt="" loading="lazy" className="aspect-[3/4] h-20 shrink-0 rounded-lg object-fill" />
-                    <span className="font-medium">{researcherName(ctx, researcher)}</span>
+                    <span className="text-center">
+                      <span className="block font-medium">{researcherName(ctx, researcher)}</span>
+                      <span className="block text-xs text-muted" data-testid="scripted-rarity">
+                        {ctx.localization[`researcher.rarity.${(researcher.Rarity ?? '').toLowerCase()}.name`] ?? researcher.Rarity}
+                      </span>
+                    </span>
                   </ResearcherPopover>
                 </td>
                 <td className={bodyCell}>

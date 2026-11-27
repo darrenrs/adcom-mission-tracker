@@ -3,8 +3,8 @@ import { Info, Minus, Plus } from 'lucide-react';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { bigNum, shortBigNum } from '@/domain/format';
 import { formatAmount } from '@/domain/inputSteps';
-import { formatCycleTime, hasActiveResearcher } from '@/domain/generatorInfo';
-import { describeMission, getResourceByIndustry, resourceName } from '@/domain/gameText';
+import { formatCycleTime } from '@/domain/generatorInfo';
+import { describeMission, getResearcherBasicDetails, getResourceByIndustry, resourceName } from '@/domain/gameText';
 import type { BoardMission } from '@/domain/missions';
 import { inMissionOrder, missionIconUrl, missionRequirement, missionRewardIcon, missionTone } from '@/domain/missionView';
 import {
@@ -15,6 +15,7 @@ import {
   researcherValueLabel
 } from '@/domain/researchers';
 import type { Generator } from '@/domain/types';
+import { HelpTip } from '@/ui/HelpTip';
 import { RevRushPanel } from '@/features/revrush/RevRushPanel';
 import { industryTiers, propagandaPower, type Tier } from '@/engine/model';
 import { applyCount, COMRADES_KEY, generatorKey, RESOURCE_KEY } from '@/features/calculator/fields';
@@ -227,6 +228,30 @@ function MissionCard({ mission }: { mission: BoardMission }) {
   );
 }
 
+/** A section heading with its HelpTip beside the text. */
+function SectionHeading({ id, title, topic, children }: { id: string; title: string; topic: string; children: ReactNode }) {
+  return (
+    <div className="mb-1 flex items-center gap-1">
+      <h2 id={id} className={HEADING.replace('mb-1 ', '')}>
+        {title}
+      </h2>
+      <HelpTip label={title} topic={topic}>
+        {children}
+      </HelpTip>
+    </div>
+  );
+}
+
+const HELP_PLACEHOLDER = <p>Placeholder: help text to come.</p>;
+
+function MissionsHeading() {
+  return (
+    <SectionHeading id="missions-heading" title="Active Missions" topic="missions">
+      {HELP_PLACEHOLDER}
+    </SectionHeading>
+  );
+}
+
 function CurrentMissions() {
   const { board } = useSession();
   const missions = inMissionOrder(board.current);
@@ -234,18 +259,14 @@ function CurrentMissions() {
   if (missions.length === 0) {
     return (
       <section aria-labelledby="missions-heading" className="mt-3">
-        <h2 id="missions-heading" className={HEADING}>
-          Active Missions
-        </h2>
+        <MissionsHeading />
         <p className={`p-3 text-sm text-muted ${box}`}>No current missions.</p>
       </section>
     );
   }
   return (
     <section aria-labelledby="missions-heading" className="mt-3">
-      <h2 id="missions-heading" className={HEADING}>
-        Active Missions
-      </h2>
+      <MissionsHeading />
       <ul aria-label="Current missions" className="flex flex-wrap justify-center gap-1.5">
         {missions.map((mission) => (
           <MissionCard key={mission.Id} mission={mission} />
@@ -293,9 +314,9 @@ function Resources({ activeId }: { activeId: string }) {
 
   return (
     <section aria-labelledby="resources-heading" className="mt-3">
-      <h2 id="resources-heading" className={HEADING}>
-        Resources
-      </h2>
+      <SectionHeading id="resources-heading" title="Resources" topic="game-view">
+        {HELP_PLACEHOLDER}
+      </SectionHeading>
       {/* Industries stay in the game's order; the active one widens to hold its amount, so the field moves with it. */}
       <ul aria-label="Industries" className={`flex items-center gap-0.5 p-1 ${box}`}>
         {industries.map((industry) =>
@@ -330,23 +351,28 @@ function BoostRow() {
   const on = Boolean(form.ResearcherLevels['PropagandaBoost']);
 
   return (
-    <section aria-label="Boosts" className="flex items-stretch gap-2">
-      <RevRushPanel />
-      {boost && (
-        <button
-          type="button"
-          tabIndex={-1}
-          aria-pressed={on}
-          aria-label={boost.name}
-          onClick={() => setPropaganda(!on)}
-          className={`group flex w-12 shrink-0 flex-col overflow-hidden text-sm font-semibold aria-pressed:border-success ${box}`}
-        >
-          <img src={on ? boost.onIconUrl : boost.offIconUrl} alt="" className="aspect-square w-full rounded-t-xl object-cover" />
-          <span className="block w-full bg-raised py-0.5 text-center text-xs group-aria-pressed:bg-success-soft">
-            {on ? `x${formatAmount(propagandaPower(ctx.balance,form),ctx.title.powers)}` : 'Boost'}
-          </span>
-        </button>
-      )}
+    <section aria-labelledby="boosts-heading" className="mt-3">
+      <h2 id="boosts-heading" className={HEADING}>
+        Boosts
+      </h2>
+      <div className="flex items-center gap-2">
+        <RevRushPanel />
+        {boost && (
+          <button
+            type="button"
+            tabIndex={-1}
+            aria-pressed={on}
+            aria-label={boost.name}
+            onClick={() => setPropaganda(!on)}
+            className={`group flex w-12 shrink-0 flex-col overflow-hidden text-sm font-semibold aria-pressed:border-success ${box}`}
+          >
+            <img src={on ? boost.onIconUrl : boost.offIconUrl} alt="" className="aspect-square w-full rounded-t-xl object-cover" />
+            <span className="block w-full bg-raised py-0.5 text-center text-xs group-aria-pressed:bg-success-soft">
+              {on ? `x${formatAmount(propagandaPower(ctx.balance,form),ctx.title.powers)}` : 'Boost'}
+            </span>
+          </button>
+        )}
+      </div>
     </section>
   );
 }
@@ -431,7 +457,7 @@ function CycleBar({
   }
 
   return (
-    <div className="relative flex h-control min-w-0 items-center justify-between gap-2 overflow-hidden rounded-lg bg-raised px-2 text-sm font-semibold">
+    <div className="relative flex h-11 min-w-0 items-center justify-between gap-2 overflow-hidden rounded-lg bg-raised px-2 text-sm font-semibold">
       {running && (
         <span
           // A new cycle time restarts the fill, together with the countdown.
@@ -509,6 +535,9 @@ function CardPopover({ researcherId, name }: { researcherId: string; name: strin
               {knownMax !== null && ` / ${bigNum(knownMax, powers)}`}
             </span>
           </p>
+          <p data-testid="card-description" className="text-xs text-muted">
+            {getResearcherBasicDetails(ctx, researcher)}
+          </p>
           <p className="flex min-h-5 items-center gap-1 text-sm tabular-nums">
             {effectIcon && <img src={assets.active(`shared/${effectIcon}`)} alt="" width={20} height={20} className="size-5 object-contain" />}
             {value || 'No effect yet'}
@@ -563,15 +592,15 @@ function GeneratorRow({
   // Two rows on one grid: the picture and its bar, then the count, the name box and the card button. Row one is the
   // height of an active mission's progress bar; row two's three boxes share one height and line up under row one.
   return (
-    <li className={`mb-1.5 grid grid-cols-[7rem_minmax(0,1fr)_auto] items-stretch gap-x-2 gap-y-1 p-1.5 sm:grid-cols-[8rem_minmax(0,1fr)_auto] ${box}`}>
+    <li className={`mb-1.5 grid grid-cols-[7rem_minmax(0,1fr)_auto] items-stretch gap-x-2 gap-y-1 p-1.5 ${box}`}>
       <button
         type="button"
         tabIndex={-1}
         aria-label={`Run ${name} once`}
         onClick={runOnce}
-        className="flex h-control items-center justify-center rounded-lg"
+        className="flex h-11 items-center justify-center rounded-lg"
       >
-        <img src={details.iconUrl} alt="" width={40} height={40} className="size-control rounded-full bg-raised object-contain p-0.5" />
+        <img src={details.iconUrl} alt="" width={40} height={40} className="size-11 rounded-full bg-raised object-contain p-0.5" />
       </button>
       <div className="col-span-2 min-w-0">
         <CycleBar tier={tier} details={details} count={count} manual={manual} onManualDone={() => setManual(null)} />
@@ -582,7 +611,7 @@ function GeneratorRow({
         powers={title.powers}
         value={count}
         onValue={(value) => updateForm((next) => applyCount(next, resourceId, generatorKey(generator.Id), value, Date.now()))}
-        className="h-auto! min-h-control w-full px-1 text-center"
+        className="h-auto! min-h-11 w-full px-1 text-center"
       />
       {/* The name box opens the details panel below; the (i) after the name says so. */}
       <button
@@ -617,23 +646,19 @@ function Generators({ industryId }: { industryId: string }) {
   if (!resource) {
     return null;
   }
-  const researchersActive = hasActiveResearcher(ctx, industryId, form.ResearcherLevels);
   const anyCrits = tiers.some((tier) => tier.critChance > 0);
 
   return (
     <section aria-labelledby="generators-heading" className="mt-3 space-y-1.5">
-      <h2 id="generators-heading" className={HEADING}>
-        Generators
-      </h2>
-      {(researchersActive || anyCrits) && (
+      <SectionHeading id="generators-heading" title="Generators" topic="game-view">
+        <p>Generator progress bars do not update values; only manual updating is supported.</p>
+      </SectionHeading>
+      {anyCrits && (
         <div className="space-y-1 text-xs text-muted">
-          {researchersActive && <p>Generator progress bars do not update values; only manual updating is supported.</p>}
-          {anyCrits && (
-            <p>
-              Each generators&apos; visible output is the base value (not accounting for{' '}
-              <img src={assets.active('shared/crit_chance.png')} alt="crits" width={14} height={14} className="inline size-3.5 align-text-bottom" />)
-            </p>
-          )}
+          <p>
+            Each generators&apos; visible output is the base value (not accounting for{' '}
+            <img src={assets.active('shared/crit_chance.png')} alt="crits" width={14} height={14} className="inline size-3.5 align-text-bottom" />)
+          </p>
         </div>
       )}
       <ul aria-label="Generators">
@@ -659,10 +684,16 @@ export function GameViewPage() {
 
   return (
     <div className="mx-auto max-w-5xl space-y-2">
+      <div className="flex items-center gap-1">
+        <h1 className="text-lg font-semibold">Game View</h1>
+        <HelpTip label="Game View" topic="game-view">
+          <p>Placeholder: help text to come.</p>
+        </HelpTip>
+      </div>
       <Banners session={session} />
-      <Stocks />
       <CurrentMissions />
       {activeId && <Resources activeId={activeId} />}
+      <Stocks />
       <BoostRow />
       {activeId && <Generators industryId={activeId} />}
     </div>

@@ -51,7 +51,7 @@ export function GeneratorsPanel({ mission, industryId, fields, disabled }: Props
     <div>
       <div className="flex items-center gap-1">
         <h3 className="text-sm font-semibold">Your counts</h3>
-        <HelpTip label="Typing numbers">
+        <HelpTip label="Typing numbers" topic="calculator">
           <p>
             Type plain numbers or the game&apos;s notation, such as <span className="font-medium">35.33 EE</span>. What you type is saved as you go.
           </p>
@@ -129,7 +129,7 @@ export function GeneratorsPanel({ mission, industryId, fields, disabled }: Props
                 </span>{' '}
                 <span className="font-medium">{String(resourceName(ctx, 'comrade', cps !== 1))} per second</span>
               </span>
-              <HelpTip label={`${comrade} per second`}>
+              <HelpTip label={`${comrade} per second`} topic="calculator">
                 <p>Worked out from your trades.</p>
               </HelpTip>
             </div>

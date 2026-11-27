@@ -26,7 +26,10 @@ const MOD_TYPE_ORDER = [
   'GeneratorCostReduction',
   'GeneratorCritChance',
   'GeneratorCritPowerMult',
-  'TradePayoutMultiplier'
+  'TradePayoutMultiplier',
+  'GachaCardsPayoutMultiplier',
+  'GachaSciencePayoutMultiplier',
+  'GachaResourcePayoutMultiplier'
 ];
 
 const orders = new WeakMap<GameBalance, Map<string, number>>();
@@ -175,7 +178,8 @@ export function researcherValueLabel(
   const { powers } = ctx.title;
   const amount = getValueForResearcherLevel(researcher, level);
   let value = '';
-  if (level !== 0) {
+  // Every ModType gets a label: multipliers read "x12", the rest (chances, capsule bonuses) read "35%". Never blank when owned.
+  if (level !== 0 && Number.isFinite(amount)) {
     value = researcher.ExpoMultiplier ? `x${shortBigNum(amount, powers)}` : `${shortBigNum(amount * 100, powers)}%`;
   }
   return { level: `Level ${level}`, value };

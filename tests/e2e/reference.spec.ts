@@ -9,14 +9,34 @@ const sections = (page: Page) => page.getByRole('tablist', { name: 'Reference se
 test('Reference has the four provisional sub-tabs, with timers and airdrops on Overview', async ({ page }) => {
   await page.goto(REFERENCE);
   await expect(sections(page).getByRole('tab')).toHaveText(['Overview', 'Airdrops', 'Capsules', 'Scripted']);
-  await expect(page.getByText('Time between frees')).toBeVisible();
-  await expect(page.getByText('Frees stack')).toBeVisible();
-  const types = page.getByRole('list', { name: 'Airdrop types' }).getByRole('listitem');
-  await expect(types).toHaveCount(6);
-  await expect(types.first()).toContainText('% weight');
-  await expect(page.getByText('Primary cycle')).toBeVisible();
+  const timers = page.getByRole('region', { name: 'Timers' });
+  await expect(timers.getByText('Free warp cooldown', { exact: true })).toBeVisible();
+  await expect(timers.getByText('Time between free capsules', { exact: true })).toBeVisible();
+  await expect(timers.getByText('Max stacked frees', { exact: true })).toBeVisible();
+  await expect(timers.getByText('Airdrop cycle cooldown', { exact: true })).toBeVisible();
+  await expect(timers.getByText('Ad cycle cooldown', { exact: true })).toBeVisible();
+  await expect(page.getByText(/30m warp cooldown|Frees stack|Time between frees|Primary cycle|First airdrops/)).toHaveCount(0);
+  await expect(page.getByRole('region', { name: 'Airdrop cycles' })).toHaveCount(0);
+  // A table: icon, name, ad (a tick or blank) and weight as a percentage only.
+  const table = page.getByRole('table', { name: 'Airdrop types' });
+  await expect(table.getByRole('columnheader')).toHaveText(['Icon', 'Name', 'Ad', 'Weight']);
+  const rows = table.locator('tbody tr');
+  await expect(rows).toHaveCount(6);
+  await expect(rows.first().locator('td').last()).toHaveText(/^\d+(\.\d+)?%$/);
+  expect(await rows.first().locator('td').first().locator('img').count()).toBeGreaterThan(1);
+  expect(await table.getByLabel('Ad airdrop').count()).toBeGreaterThan(0);
+  expect(await table.getByLabel('Ad airdrop').count()).toBeLessThan(6);
   // Dropped by the owner.
   await expect(page.getByText(/Balance Last Updated|Golden Airdrop|Packs/)).toHaveCount(0);
+});
+
+test('the Airdrops tab uses the comrades icon and the calculator clock format', async ({ page }) => {
+  await page.goto(`${REFERENCE}&tab=airdrops`);
+  const tab = sections(page).getByRole('tab', { name: 'Airdrops' });
+  await expect(tab.locator('img')).toHaveAttribute('src', /comrade\.png/);
+  await expect(tab.locator('img')).not.toHaveAttribute('src', /gold/);
+  // Resource and comrade airdrops are times in the calculator's format, such as "1h 30m 5s".
+  await expect(page.locator('table tbody tr').first().locator('td').nth(1)).toHaveText(/^(\d+d )?(\d+h )?(\d+m )?\d+s$/);
 });
 
 test('the airdrop table covers every rank and marks the current one', async ({ page }) => {
@@ -72,6 +92,9 @@ test('scripted capsules show by capsule and by researcher', async ({ page }) => 
   await expect(byResearcher.getByText('No guaranteed copies').first()).toBeVisible();
   const ringo = byResearcher.getByRole('row').filter({ hasText: 'Ringo Ringlet' });
   await expect(ringo).toContainText('Own Farmers (25)');
+  // The rarity sits under the name in muted text, and the name block is centred.
+  await expect(ringo.getByTestId('scripted-rarity')).toHaveText(/\S/);
+  await expect(ringo.getByTestId('scripted-rarity')).toHaveClass(/text-muted/);
   // The portrait at the generator panel's automator size, and "· Rank 2" centred on its label's line.
   expect((await ringo.locator('img').first().boundingBox())!.height).toBe(80);
   const source = ringo.getByRole('listitem').first();
@@ -80,7 +103,7 @@ test('scripted capsules show by capsule and by researcher', async ({ page }) => 
   expect(Math.abs(label.y + label.height / 2 - (rank.y + rank.height / 2))).toBeLessThan(2);
 });
 
-test('the free capsule cycle spans the page with each place numbered, and the airdrop cycles have their own box', async ({ page }) => {
+test('the free capsule cycle spans the page with each place numbered', async ({ page }) => {
   await page.goto(`${REFERENCE}&tab=capsules`);
   const cycle = page.getByRole('list', { name: 'Free capsule cycle' });
   await expect(cycle.getByTestId('cycle-index').first()).toHaveText('1');
@@ -90,11 +113,6 @@ test('the free capsule cycle spans the page with each place numbered, and the ai
   const table = (await page.locator('table').first().locator('..').boundingBox())!;
   const section = (await page.getByRole('region', { name: 'Free capsule cycle' }).boundingBox())!;
   expect(Math.abs(section.width - table.width)).toBeLessThan(4);
-
-  await page.goto(REFERENCE);
-  const cycles = page.getByRole('region', { name: 'Airdrop cycles' });
-  await expect(cycles.getByText('Primary cycle')).toBeVisible();
-  await expect(page.getByRole('region', { name: 'Airdrops' }).getByText('Primary cycle')).toHaveCount(0);
 });
 
 test('never scrolls sideways at 360px: wide tables scroll inside their boxes', async ({ page }) => {

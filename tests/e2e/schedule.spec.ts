@@ -90,6 +90,27 @@ test('the list opens scrolled to the selected day, years into the schedule, with
   expect(await page.evaluate(() => window.scrollY)).toBe(0);
 });
 
+test('only the event running now has the red border; the chosen event has the red background', async ({ page }) => {
+  await page.goto('?title=adcom&mode=evergreen&view=schedule');
+  const list = page.getByRole('list', { name: 'Events' });
+  const rows = list.getByRole('listitem');
+  await expect(rows.first()).toBeVisible();
+  const running = list.locator('[data-running="true"]');
+  await expect(running).toHaveCount(1);
+  await expect(running).toHaveClass(/ring-accent/);
+  // Exactly the running event is bordered, whatever day the calendar has selected.
+  await expect(list.locator('li.ring-accent')).toHaveCount(1);
+  await rows.first().getByRole('button').first().click();
+  await expect(rows.first()).toHaveClass(/bg-accent-soft/);
+  await expect(rows.first()).not.toHaveClass(/ring-accent/);
+  await expect(running).toHaveClass(/ring-accent/);
+  await expect(list.locator('li.ring-accent')).toHaveCount(1);
+  // Picking another day on the calendar does not move the border.
+  await page.getByRole('button', { name: 'Today', exact: true }).click();
+  await expect(list.locator('li.ring-accent')).toHaveCount(1);
+  await expect(list.locator('li.ring-accent')).toHaveAttribute('data-running', 'true');
+});
+
 test('the event list shows the year', async ({ page }) => {
   await page.goto('?title=adcom&mode=evergreen&view=schedule');
   const rows = page.getByRole('list', { name: 'Events' }).getByRole('listitem');
@@ -196,7 +217,7 @@ test('the Leaderboard tab shows only for a started AdCom event the leaderboard A
   await mockEvents(page, [event]);
 
   await page.goto('?title=adcom&mode=evergreen');
-  await expect(page.getByRole('button', { name: 'Game View' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Game View', exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Leaderboard' })).toHaveCount(0);
 
   await page.goto('?title=adcom&mode=lte');
@@ -213,7 +234,7 @@ test('no Leaderboard tab before the event starts', async ({ page }) => {
     { guid: '33333333-3333-3333-3333-333333333333', theme: 'zzfuture', start: new Date(start).toISOString(), end: new Date(start + 4 * DAY).toISOString(), status: 'active', live: false, players: 0, divisionSize: 25 }
   ]);
   await page.goto(`?title=adcom&mode=lte&at=${start + 3_600_000}`);
-  await expect(page.getByRole('button', { name: 'Game View' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Game View', exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Leaderboard' })).toHaveCount(0);
 });
 

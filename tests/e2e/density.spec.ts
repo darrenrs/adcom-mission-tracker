@@ -8,7 +8,7 @@ test.describe('desktop density', () => {
   test('the pinned top bar is one row', async ({ page }) => {
     await page.goto('?title=adcom&mode=evergreen');
     const bar = page.locator('header').first().locator('..');
-    await expect(page.getByRole('button', { name: 'Game View' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Game View', exact: true })).toBeVisible();
     expect((await bar.boundingBox())?.height).toBeLessThanOrEqual(60);
   });
 });

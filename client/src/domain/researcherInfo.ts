@@ -44,14 +44,14 @@ export function missionRank(ctx: GameTextContext, mission: Mission, abGroups: re
   return null;
 }
 
-/** `First guaranteed: Rank 4`, or null when there is nothing to say. */
+/** `First guaranteed at Rank 4`, or null when there is nothing to say. */
 export function firstGuaranteedText(ctx: GameTextContext, guaranteed: FirstGuaranteed, abGroups: readonly string[]): string | null {
   switch (guaranteed.kind) {
     case 'freeCapsule':
-      return 'First guaranteed: First free capsule';
+      return 'First guaranteed in the first free capsule';
     case 'mission': {
       const rank = missionRank(ctx, guaranteed.mission, abGroups);
-      return rank === null ? `First guaranteed: ${guaranteed.text}` : `First guaranteed: Rank ${rank}`;
+      return rank === null ? `First guaranteed in ${guaranteed.text}` : `First guaranteed at Rank ${rank}`;
     }
     case 'none':
       return null;

@@ -110,6 +110,9 @@ export function SchedulePage() {
 
   const day = startOfDay(selected.getTime());
   const onDay = (entry: EventEntry) => overlapsDay(entry.start, entry.end, day);
+  // Only the event running right now has the red border, whatever day or event is selected.
+  const now = Date.now();
+  const runningNow = (entry: EventEntry) => entry.start <= now && now < entry.end;
   const chosen = entries.find((entry) => entry.key === chosenKey);
   const range = chosen ? { from: new Date(startOfDay(chosen.start)), to: new Date(startOfDay(Math.max(chosen.start, chosen.end - 1))) } : undefined;
 
@@ -172,7 +175,8 @@ export function SchedulePage() {
             <li
               key={entry.key}
               data-on-day={onDay(entry)}
-              className={`flex items-center gap-1 rounded-lg ${onDay(entry) ? 'ring-1 ring-accent' : ''} ${entry.key === chosenKey ? 'bg-accent-soft' : ''}`}
+              data-running={runningNow(entry)}
+              className={`flex items-center gap-1 rounded-lg ${runningNow(entry) ? 'ring-1 ring-accent' : ''} ${entry.key === chosenKey ? 'bg-accent-soft' : ''}`}
             >
               <button
                 type="button"

@@ -5,6 +5,7 @@ import { resourceName } from '@/domain/gameText';
 import { getIndustryTradeBreakdown } from '@/domain/trades';
 import { getTradeResearchers } from '@/domain/researchers';
 import { useSession } from '@/state/store';
+import { HelpTip } from '@/ui/HelpTip';
 import { inputClass } from '@/ui/inputStyles';
 import { ResearcherGrid } from './ResearcherGrid';
 import type { TradeFields } from './useTradeFields';
@@ -23,12 +24,17 @@ export function TradesPanel({ fields }: { fields: TradeFields }) {
 
   return (
     <div className="space-y-2">
-      <p className="flex items-center justify-center gap-2 text-center text-sm">
-        <img src={assets.active('shared/comrades_per_second.png')} alt="" className="size-5 object-contain" />
-        <span>
-          <strong data-testid="total-comrades">{bigNum(cps, powers)}</strong> {String(resourceName(ctx, 'comrade', cps !== 1))} per second
-        </span>
-      </p>
+      <div className="flex items-center justify-center gap-1">
+        <p className="flex items-center justify-center gap-2 text-center text-sm">
+          <img src={assets.active('shared/comrades_per_second.png')} alt="" className="size-5 object-contain" />
+          <span>
+            <strong data-testid="total-comrades">{bigNum(cps, powers)}</strong> {String(resourceName(ctx, 'comrade', cps !== 1))} per second
+          </span>
+        </p>
+        <HelpTip label="Trades" topic="trades">
+          <p>Enter what the next trade of each resource costs; the trades and the trade researchers add up to your comrades per second.</p>
+        </HelpTip>
+      </div>
 
       <ul className="grid gap-1.5 md:grid-cols-2 xl:grid-cols-3">
         {rows.map((row, index) => {
@@ -82,7 +88,9 @@ export function TradesPanel({ fields }: { fields: TradeFields }) {
         })}
       </ul>
 
-      <ResearcherGrid researchers={getTradeResearchers(ctx)} label="Trade researchers" />
+      <div data-testid="trade-researchers" className="pt-4">
+        <ResearcherGrid researchers={getTradeResearchers(ctx)} label="Trade researchers" />
+      </div>
     </div>
   );
 }

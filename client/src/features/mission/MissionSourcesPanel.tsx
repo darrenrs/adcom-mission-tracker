@@ -96,7 +96,7 @@ export function MissionSourcesPanel({ mission }: { mission: Mission }) {
           <Layers aria-hidden size={18} className="text-muted" />
           {sources.kind === 'cards' ? 'Where cards come from' : `Where ${science.name} comes from`}
         </h2>
-        <HelpTip label="About these sources">
+        <HelpTip label="About these sources" topic="capsules">
           <p>
             What each source gives at your current rank, worked out as on the Reference tab&apos;s Capsules table.
             {evergreen && ' Capsules include the capsule boosts at the levels on the Researchers tab.'} There is no time estimate: how fast these

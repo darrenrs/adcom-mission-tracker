@@ -24,7 +24,7 @@ async function openGame(page: Page) {
 
 test('is the default tab with comrades, science and gold boxes', async ({ page }) => {
   await page.goto('./');
-  await expect(page.getByRole('button', { name: 'Game View' })).toHaveAttribute('aria-current', 'page');
+  await expect(page.getByRole('button', { name: 'Game View', exact: true })).toHaveAttribute('aria-current', 'page');
   await expect(stocks(page).getByRole('textbox')).toHaveCount(3);
   await expect(page.getByText('RevRush schedule unavailable')).toBeVisible();
 });
@@ -246,15 +246,51 @@ test('the info panel lists costs, outputs, generates, modifiers and the automato
   await expect(farmers).not.toContainText('First guaranteed');
 });
 
-test('shows the generator notes only when they apply', async ({ page }) => {
+test('shows the crit note, and the progress-bar note only in the Generators help', async ({ page }) => {
   await openGame(page);
-  const progress = page.getByText(PROGRESS_NOTE);
-  await expect(progress).toHaveCount(0);
   await expect(page.getByText(/Each generators' visible output is the base value/)).toBeVisible();
   await expect(page.getByRole('img', { name: 'crits' })).toBeVisible();
+  await expect(page.getByText(PROGRESS_NOTE)).toHaveCount(0);
 
+  await page.getByRole('button', { name: 'Help: Generators' }).click();
+  await expect(page.getByText(PROGRESS_NOTE)).toBeVisible();
+  await page.keyboard.press('Escape');
   await raiseFarmersCard(page);
-  await expect(progress).toBeVisible();
+  await expect(page.getByText(PROGRESS_NOTE)).toHaveCount(0);
+});
+
+test('shows the researcher description in the automator card', async ({ page }) => {
+  await openGame(page);
+  const farmers = generators(page).getByRole('listitem').filter({ hasText: 'Farmers' });
+  await farmers.getByRole('button', { name: /Show card$/ }).click();
+  await expect(page.getByTestId('card-description')).toContainText(/\dx\/\dx\/\dx\/\.\.\./);
+});
+
+test('starts with a Game View header and orders the sections', async ({ page }) => {
+  await openGame(page);
+  await expect(page.getByRole('heading', { level: 1, name: 'Game View' })).toBeVisible();
+  const tops = async (names: string[]) =>
+    Promise.all(names.map(async (name) => (await page.getByRole('heading', { name, exact: true }).boundingBox())!.y));
+  const [header, missions, resources, boosts, generatorsTop] = (await tops(['Game View', 'Active Missions', 'Resources', 'Boosts', 'Generators'])) as [number, number, number, number, number];
+  const stocksTop = (await stocks(page).boundingBox())!.y;
+  expect(header).toBeLessThan(missions);
+  expect(missions).toBeLessThan(resources);
+  expect(resources).toBeLessThan(stocksTop);
+  expect(stocksTop).toBeLessThan(boosts);
+  expect(boosts).toBeLessThan(generatorsTop);
+  for (const name of ['Game View', 'Active Missions', 'Resources', 'Generators']) {
+    await expect(page.getByRole('button', { name: `Help: ${name}` })).toBeVisible();
+  }
+});
+
+test('shows generator pictures and count boxes at one size on every width', async ({ page }) => {
+  await openGame(page);
+  const row = generators(page).getByRole('listitem').first();
+  const input = (await row.getByRole('textbox').boundingBox())!;
+  const picture = (await row.locator('img').first().boundingBox())!;
+  expect(input.height).toBeGreaterThanOrEqual(44);
+  expect(picture.width).toBeCloseTo(44, 0);
+  expect(input.width).toBeCloseTo(112, 0);
 });
 
 test('titles each stock, with comrades per second muted at the bottom of the comrade box, and the comrade icon opens Trades', async ({ page }) => {
@@ -349,10 +385,8 @@ test('has an Active Missions heading with space above the missions', async ({ pa
   await openGame(page);
   const heading = page.getByRole('heading', { name: 'Active Missions' });
   await expect(heading).toBeVisible();
-  const stocksBox = (await stocks(page).boundingBox())!;
-  const headingBox = (await heading.boundingBox())!;
   const list = (await page.getByRole('list', { name: 'Current missions' }).boundingBox())!;
-  expect(headingBox.y - (stocksBox.y + stocksBox.height)).toBeGreaterThanOrEqual(8);
+  const headingBox = (await heading.boundingBox())!;
   expect(headingBox.y + headingBox.height).toBeLessThanOrEqual(list.y);
 });
 
@@ -412,12 +446,16 @@ test('uses the one shared field look in every Game View input', async ({ page })
       .filter((node) => node.getBoundingClientRect().width > 0)
       .map((node) => {
         const style = getComputedStyle(node);
-        return [style.height, style.borderTopWidth, style.backgroundColor, style.fontSize, style.paddingTop, style.borderRadius].join('|');
+        // Generator counts keep the 44px phone height on every width, so their height is left out.
+        return [node.closest('[aria-label=Generators]') ? 'generator' : style.height, style.borderTopWidth, style.backgroundColor, style.fontSize, style.paddingTop, style.borderRadius].join('|');
       })
   );
   expect(looks.length).toBeGreaterThan(5);
   // Stocks and counts only differ in side padding, so the rest must be identical.
-  expect(new Set(looks).size).toBe(1);
+  const [generatorLooks, otherLooks] = [looks.filter((look) => look.startsWith('generator')), looks.filter((look) => !look.startsWith('generator'))];
+  expect(new Set(otherLooks).size).toBe(1);
+  expect(new Set(generatorLooks.map((look) => look.replace('generator|', ''))).size).toBe(1);
+  expect(generatorLooks[0]!.replace('generator|', '')).toBe(otherLooks[0]!.split('|').slice(1).join('|'));
 });
 
 test('keeps completions, rank and researcher levels from a save made before this work', async ({ page }) => {
@@ -468,7 +506,7 @@ test('never scrolls sideways', async ({ page }) => {
   expect(overflow).toBeLessThanOrEqual(0);
 });
 
-test('generator rows: picture and bar match the mission bar, the second row lines up, and the timer always shows', async ({ page }) => {
+test('generator rows: picture and bar are 44px tall, the second row lines up, and the timer always shows', async ({ page }) => {
   await openGame(page);
   await expect(page.getByRole('heading', { level: 2, name: 'Generators' })).toBeVisible();
   const missionBar = await page.getByRole('list', { name: 'Current missions' }).getByRole('button', { name: /^Edit progress/ }).first().boundingBox();
@@ -479,7 +517,9 @@ test('generator rows: picture and bar match the mission bar, the second row line
     return { top: Math.round(box.top), height: Math.round(box.height), left: Math.round(box.left) };
   }));
   const [picture, bar, count, name, card] = rows as { top: number; height: number; left: number }[];
-  expect(picture!.height).toBe(Math.round(missionBar!.height));
+  // The picture and the count box keep the phone size (44px) on every width.
+  expect(picture!.height).toBe(44);
+  expect(missionBar!.height).toBeLessThanOrEqual(44);
   expect(bar!.height).toBe(picture!.height);
   expect(new Set([count!.top, name!.top, card!.top]).size).toBe(1);
   expect(new Set([count!.height, name!.height, card!.height]).size).toBe(1);

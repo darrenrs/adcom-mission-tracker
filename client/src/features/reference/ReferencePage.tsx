@@ -24,7 +24,7 @@ export function ReferencePage() {
     <div className="space-y-2">
       <div className="flex items-center gap-1">
         <h1 className="text-lg font-semibold">Reference</h1>
-        <HelpTip label="Reference">
+        <HelpTip label="Reference" topic="reference">
           <p>Facts about the event or Motherland on display, read from the game&apos;s data. Capsule contents use the researcher levels you set.</p>
         </HelpTip>
       </div>
@@ -36,7 +36,7 @@ export function ReferencePage() {
             Overview
           </Tabs.Trigger>
           <Tabs.Trigger value="airdrops" className={TAB_TRIGGER}>
-            <img src={assets.active('shared/gold.png')} alt="" className="size-5 object-contain" />
+            <img src={assets.iconUrl('comrade.png')} alt="" className="size-5 object-contain" />
             Airdrops
           </Tabs.Trigger>
           <Tabs.Trigger value="capsules" className={TAB_TRIGGER}>

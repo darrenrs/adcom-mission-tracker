@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { getEta } from '@/domain/format';
 import { getBasicLteName } from '@/domain/schedule';
 import { dateRange, lteFullName } from '@/features/schedule/eventLabels';
 import { useSession } from '@/state/store';
@@ -7,6 +8,11 @@ import { useSession } from '@/state/store';
 export function PageBanner() {
   const { text: ctx, assets, mode, lteInfo, title } = useSession();
   const [broken, setBroken] = useState<string | null>(null);
+  const [now, setNow] = useState(Date.now);
+  useEffect(() => {
+    const timer = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(timer);
+  }, []);
   const themeId = lteInfo?.ThemeId ?? '';
   const isEvent = mode === 'lte';
   const name = isEvent ? lteFullName(themeId, ctx.localization, title) : getBasicLteName('main', title);
@@ -15,7 +21,10 @@ export function PageBanner() {
   const icon = assets.iconUrl('banner.png');
   const url = icon.includes('/icon/banner.png') ? icon.replace('/icon/banner.png', '/banner.png') : '';
   const banner = url && broken !== url ? url : '';
-  const dates = isEvent && lteInfo && lteInfo.StartTimeMillis !== lteInfo.EndTimeMillis ? dateRange(lteInfo.StartTimeMillis, lteInfo.EndTimeMillis) : '';
+  let dates = isEvent && lteInfo && lteInfo.StartTimeMillis !== lteInfo.EndTimeMillis ? dateRange(lteInfo.StartTimeMillis, lteInfo.EndTimeMillis) : '';
+  if (dates && lteInfo && lteInfo.StartTimeMillis <= now && now < lteInfo.EndTimeMillis) {
+    dates += ` • (${getEta((lteInfo.EndTimeMillis - now) / 1000, title.powers)} left)`;
+  }
 
   if (!name) {
     return null;
@@ -44,7 +53,7 @@ export function PageBanner() {
             {name}
           </h1>
           {dates && (
-            <p data-testid="banner-dates" className="shrink-0 text-right text-xs font-semibold sm:text-sm">
+            <p data-testid="banner-dates" className="max-w-[45%] shrink-0 text-right text-xs font-semibold sm:text-sm">
               {dates}
             </p>
           )}

@@ -1,7 +1,8 @@
 import { resourceName } from '@/domain/gameText';
 import { airdropCycles, airdrops, referenceTimers, type AirdropType } from '@/domain/reference';
+import { Check } from 'lucide-react';
 import { useSession, type Session } from '@/state/store';
-import { box, IconLabel, scienceOf, sectionHeading, shortDuration } from './referenceShared';
+import { bodyCell, bodyRow, box, headCell, headRow, scienceOf, sectionHeading, shortDuration, tableClass } from './referenceShared';
 
 /** An airdrop type's name and icon, in the mode's words. */
 export function airdropLabel(session: Session, type: AirdropType): { name: string; iconUrl: string | null } {
@@ -32,11 +33,13 @@ function Row({ label, children }: { label: string; children: React.ReactNode }) 
 /** Timers and airdrops, the facts the old tracker's Balance Information pop-up kept. */
 export function OverviewPanel() {
   const session = useSession();
-  const { text: ctx } = session;
+  const { text: ctx, assets } = session;
   const timers = referenceTimers(ctx);
   const cycles = airdropCycles(ctx);
   const list = airdrops(ctx);
   const pass = ctx.localization['supreme.pass'] ?? 'Supreme Pass';
+  // The random resource is any industry's resource: the Nth resource belongs to the Nth industry.
+  const resourceIcons = (ctx.balance.Resources ?? []).slice(0, ctx.balance.Industries?.length ?? 0).map((resource) => assets.iconUrl(`${resource.Id}.png`));
 
   return (
     <div className="grid items-start gap-3 lg:grid-cols-2">
@@ -46,17 +49,15 @@ export function OverviewPanel() {
         </h2>
         <dl className="mt-1">
           {timers.warpCooldownSeconds !== null && (
-            <Row label="30m warp cooldown">
+            <Row label="Free warp cooldown">
               {timers.warpViews > 1 ? `${timers.warpViews} per ${shortDuration(timers.warpCooldownSeconds)}` : shortDuration(timers.warpCooldownSeconds)}
             </Row>
           )}
-          {timers.freeSeconds !== null && <Row label="Time between frees">{shortDuration(timers.freeSeconds)}</Row>}
-          {timers.freeStack !== null && (
-            <Row label="Frees stack">
-              {timers.freeStack} capsules
-              {timers.freeStackWithPass !== null && ` (${timers.freeStackWithPass} with ${pass})`}
-            </Row>
-          )}
+          {timers.freeSeconds !== null && <Row label="Time between free capsules">{shortDuration(timers.freeSeconds)}</Row>}
+          {timers.freeStack !== null && <Row label="Max stacked frees">{timers.freeStack}</Row>}
+          {timers.freeStackWithPass !== null && <Row label={`Max stacked frees (${pass})`}>{timers.freeStackWithPass}</Row>}
+          {cycles.claimSeconds !== null && <Row label="Airdrop cycle cooldown">{shortDuration(cycles.claimSeconds)}</Row>}
+          {cycles.adSeconds !== null && <Row label="Ad cycle cooldown">{shortDuration(cycles.adSeconds)}</Row>}
         </dl>
       </section>
 
@@ -64,34 +65,41 @@ export function OverviewPanel() {
         <h2 id="airdrops-overview-heading" className={sectionHeading}>
           Airdrops
         </h2>
-        <ul aria-label="Airdrop types" className="mt-1">
-          {list.map((airdrop, index) => {
-            const { name, iconUrl } = airdropLabel(session, airdrop.type);
-            return (
-              <li key={index} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-0.5 border-t border-line py-2 text-sm first:border-t-0">
-                <IconLabel src={iconUrl}>{name}</IconLabel>
-                <span className="text-muted tabular-nums">
-                  {airdrop.adsPerCycle !== null ? `${airdrop.adsPerCycle} ads per cycle` : 'No ad'} · {airdrop.weight}% weight
-                </span>
-              </li>
-            );
-          })}
-        </ul>
+        <table aria-label="Airdrop types" className={`mt-1 ${tableClass}`}>
+          <thead>
+            <tr className={headRow}>
+              <th className={headCell}>
+                <span className="sr-only">Icon</span>
+              </th>
+              <th className={headCell}>Name</th>
+              <th className={`${headCell} text-center`}>Ad</th>
+              <th className={`${headCell} text-right`}>Weight</th>
+            </tr>
+          </thead>
+          <tbody>
+            {list.map((airdrop, index) => {
+              const { name, iconUrl } = airdropLabel(session, airdrop.type);
+              const icons = airdrop.type === 'CoreResource' ? resourceIcons : iconUrl ? [iconUrl] : [];
+              return (
+                <tr key={index} className={`${bodyRow} align-middle`}>
+                  <td className={bodyCell}>
+                    <span className="flex flex-wrap items-center gap-0.5">
+                      {icons.map((src) => (
+                        <img key={src} src={src} alt="" width={20} height={20} loading="lazy" className="size-5 shrink-0 object-contain" />
+                      ))}
+                    </span>
+                  </td>
+                  <td className={bodyCell}>{name}</td>
+                  <td className={`${bodyCell} text-center`}>
+                    {airdrop.isAd && <Check aria-label="Ad airdrop" size={16} className="inline text-success" />}
+                  </td>
+                  <td className={`${bodyCell} text-right tabular-nums`}>{airdrop.weight}%</td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
       </section>
-
-      {/* The cycles sit in their own box, apart from the airdrop types (owner, 21 November). */}
-      {(cycles.claimSeconds !== null || cycles.adSeconds !== null || cycles.startRank > 1) && (
-        <section aria-labelledby="airdrop-cycles-heading" className={`p-3 ${box}`}>
-          <h2 id="airdrop-cycles-heading" className={sectionHeading}>
-            Airdrop cycles
-          </h2>
-          <dl className="mt-1">
-            {cycles.claimSeconds !== null && <Row label="Primary cycle">{shortDuration(cycles.claimSeconds)}</Row>}
-            {cycles.adSeconds !== null && <Row label="Ad cycle">{shortDuration(cycles.adSeconds)}</Row>}
-            {cycles.startRank > 1 && <Row label="First airdrops">Rank {cycles.startRank}</Row>}
-          </dl>
-        </section>
-      )}
     </div>
   );
 }

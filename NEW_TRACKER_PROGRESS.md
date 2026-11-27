@@ -1,11 +1,29 @@
 # New Tracker: Progress and Handoff
 
 **Status:** Every public-beta workstream is implemented or has only owner-supplied input/validation remaining. A/F/D/E/G are done for this brief; B/H/C are implementation-complete with the specific owner-only items listed below. Help prose and in-game scenario values are intentionally deferred. Historical phase notes are retained; dated public-beta sections and `PUBLIC_BETA_HANDOFF.md` take precedence.
-**Branch:** `public-beta`, from `new-tracker` at `23a2f8e`, plus the audit fixes on `claude/heuristic-cartwright-38153b` (see the next section). Neither `new-tracker` nor `master` has moved. Nothing has been pushed; the owner fast-forwards `new-tracker` after review.
+**Branch:** `new-tracker` is at `6a1d042` (public beta plus the audit fixes; `public-beta` was deleted on 26 November). Round 8 is committed on `claude/heuristic-cartwright-38153b` on top of it. `master` has not moved and nothing has been pushed; the owner fast-forwards `new-tracker` after review.
 **Beta:** https://azimuth.idlegametools.com/adcom-mission-tracker/, run from a separate VPS folder (see Beta deployment). The live tracker on `master` is untouched.
-**Last updated:** 21 November 2026.
+**Last updated:** 26 November 2026.
 
 Start here when picking the work up, then read `PUBLIC_BETA_HANDOFF.md` for the work before the public beta. The plan history is in `PLAN_HISTORY.md` in the repo; the newest section is at the top. `deploy.yml` only deploys `master`.
+
+## Round 8: standardising the pages (26 November 2026)
+
+The owner's review of the local build. The plan and the owner's four answers are the top section of `PLAN_HISTORY.md`. Four Sonnet agents built it in parallel, on separate files, and Opus reviewed and checked the result.
+
+- **Shared:** every main page starts with an `h1` and a `?`; every `?` popover ends with "More help…", which opens Help at its topic (`?view=help&topic=…`). Help is its own page: no event banner, no current tab, a Back link. New placeholder topics: Game View, Production, Reference. The Missions "How to use" card moved into the Missions Help topic as "Using the Missions page"; `howToUseVisible` stays in the save format, unused.
+- **Game View:** order is header, Active Missions, Resources, comrades/science/gold, Boosts, Generators. Generator pictures and count boxes are 44px on every width (desktop had been smaller because the control size drops to 2rem with a mouse). "Boosts" heading; the propaganda button is centred, not stretched. `?`s on Active Missions, Resources and Generators (Generators holds the progress-bar sentence). The automator popover shows the researcher's game description. The banner dates add " • (X left)" and wrap within 45% of the width so the title never collapses at 320px.
+- **RevRush:** the effect text is the game's own localisation (confirmed). One block per active RevRush: title, dates • (time left), standard effects with a fixed ticked box, then premium effects with one shared premium box per RevRush, muted when off, ending "(Premium)". No label, collapsible section or rank labels. "Next RevRush starts in …" when none is active. Ages says "There are no RevRushes in this game." and never fetches a schedule.
+- **Missions:** "All missions complete!" / "All missions complete, cheater!" (events). Completed event ranks get Details. Details shows "Missions: N" (every mission in that rank group, so rank 1 can exceed the balance's per-rank count because of choice missions), "Completion Reward(s)", "First Free Capsule" as reward tiles, and new researchers as portrait and name. Researcher popover: "First guaranteed at Rank N" / "in the first free capsule" / "in …".
+- **Production:** the custom propaganda value is gone and a saved one is ignored. Researchers lists every card (100 in AdCom Motherland), including science, gold and trade cards; Max all / Set all to 0 act on all of them. Space between trades and trade researchers. Scripted capsule researcher text centred.
+- **Custom Objective (owner answer 1):** a searchable, grouped picker with icons (combobox, anchored list, no modal; science and gold not offered), `?objective=<id>` preselects and saves a choice (removed from the URL once applied, so a reload keeps the player's later choice), and each generator's details has a "Custom objective" link.
+- **Reference:** Timers renamed as asked, with the airdrop and ad cycle cooldowns moved in and the "Airdrop cycles" box and "First airdrops" removed. "Max stacked frees (Supreme Pass)" shows only where the pass adds capsules (not in Motherland). Airdrops is a table (icons, name, ad tick, weight %). The Airdrops tab uses the comrades icon and the calculator's clock format. Scripted shows each researcher's rarity.
+- **Schedule (owner answer 3):** the red border marks only the event running now; the chosen event keeps the red background.
+- **Settings:** Help, Theme, Save Management (Export/Import row, reset row), About (links on one line, © below), Debug (title@data version, leaderboard status and event count, RevRush status and entry count, build). The server now adds `DataVersion` to `api/data` from the asset service's status (validated, optional), so Debug reads e.g. `6bf5@6.59` once the Docker app is rebuilt.
+- **Local asset data (not a code problem):** AdCom's local data was regenerated on 26 November by an `adcom-assets` container built on 3 November, before palette export existed, so AdCom has no `palette.json` files and the six In-Game theme tests fail locally. Ages still has its palettes. Rebuild `adcom-assets` and run the AdCom update again to restore them; check the production asset service is on a build with palette export.
+- Checks: typecheck and build pass; 968 units pass; browser suite 380 passed, 23 skipped, 7 failed (the six theme tests above, and `game.spec.ts:165`, which times out only under full-suite load and passed 156 of 156 in a desktop stress run of Game View and Production).
+
+Owner decision (26 November 2026): no other tool uses `StyleConfig` or `activeTitle`, so the migration may delete them.
 
 ## Audit fixes after the public-beta run (21 November 2026)
 
@@ -20,7 +38,7 @@ An audit of the eight public-beta commits reran everything: typecheck, build, 96
 - README: `TRUST_PROXY`, and that `ADCOM_ASSETS_DATA` is needed outside the main checkout.
 - Checks: typecheck and build pass; all 966 units and all 346 browser tests pass (22 width-specific skips).
 
-Owner decision (21 November 2026): do not delete `PlayerId` or `playerId` at this time. The migration still copies the player ID but leaves both keys, with or without the `adcom-mission-tracker:` prefix, so they are the one exception to "zero old keys". Still to confirm: the migration deletes the generic old keys `StyleConfig` and `activeTitle`; other tools on idlegametools.com share that browser storage, so check none of them uses those names before the migration runs there.
+Owner decision (21 November 2026): do not delete `PlayerId` or `playerId` at this time. The migration still copies the player ID but leaves both keys, with or without the `adcom-mission-tracker:` prefix, so they are the one exception to "zero old keys". The owner confirmed on 26 November that no other tool uses `StyleConfig` or `activeTitle`.
 
 ## Public beta G — in-game scenario worksheets and final audit (21 November 2026)
 

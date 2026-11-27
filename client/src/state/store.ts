@@ -344,7 +344,8 @@ export function createTrackerStore(deps: TrackerDeps): StoreApi<TrackerState> {
     };
 
     const loadRushes = async (title: TitleConfig) => {
-      if (!deps.loadRevRushEvents || loadingRushes.has(title.key)) return;
+      // AdVenture Ages has no RevRushes, so the server is never asked.
+      if (title.isAges || !deps.loadRevRushEvents || loadingRushes.has(title.key)) return;
       const cached = rushFeeds.get(title.key);
       if (cached && deps.now() - cached.fetchedAt < 600_000) return;
       loadingRushes.add(title.key);
