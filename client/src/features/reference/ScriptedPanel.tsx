@@ -1,6 +1,6 @@
 import * as Tabs from '@radix-ui/react-tabs';
 import { useMemo } from 'react';
-import { describeMission, researcherName } from '@/domain/gameText';
+import { describeMission, getResearcherBasicDetails, researcherName, researcherRarityName } from '@/domain/gameText';
 import { missionIconUrl } from '@/domain/missionView';
 import { scriptedByResearcher, scriptedSources, type ScriptedSource } from '@/domain/reference';
 import { useSession } from '@/state/store';
@@ -87,12 +87,15 @@ export function ScriptedPanel() {
               <tr key={researcher.Id} className={bodyRow}>
                 <td className={bodyCell}>
                   {/* The portrait at the generator panel's automator size; it opens the researcher popup. */}
-                  <ResearcherPopover researcher={researcher} className="flex items-center gap-2 rounded-lg p-1 text-center hover:bg-raised data-[state=open]:bg-raised">
+                  <ResearcherPopover researcher={researcher} className="flex items-center gap-2 rounded-lg p-1 text-left hover:bg-raised data-[state=open]:bg-raised">
                     <img src={assets.iconUrl(`${researcher.Id}.png`)} alt="" loading="lazy" className="aspect-[3/4] h-20 shrink-0 rounded-lg object-fill" />
-                    <span className="text-center">
+                    <span className="text-left">
                       <span className="block font-medium">{researcherName(ctx, researcher)}</span>
                       <span className="block text-xs text-muted" data-testid="scripted-rarity">
-                        {ctx.localization[`researcher.rarity.${(researcher.Rarity ?? '').toLowerCase()}.name`] ?? researcher.Rarity}
+                        {researcherRarityName(ctx, researcher)}
+                      </span>
+                      <span className="block max-w-36 text-xs sm:max-w-56 text-muted" data-testid="scripted-description">
+                        {getResearcherBasicDetails(ctx, researcher)}
                       </span>
                     </span>
                   </ResearcherPopover>

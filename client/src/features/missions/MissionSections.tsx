@@ -175,7 +175,15 @@ function DetailsPanel({ details, count, assets }: { details: LteRankDetails; cou
                   className="flex items-center gap-2 rounded-lg p-1 text-left hover:bg-raised data-[state=open]:bg-raised"
                 >
                   <img src={assets.iconUrl(`${researcher.id}.png`)} alt="" loading="lazy" className="aspect-[3/4] h-20 shrink-0 rounded-lg object-fill" />
-                  <span className="font-medium">{researcher.name}</span>
+                  <span className="text-left">
+                    <span className="block font-medium">{researcher.name}</span>
+                    <span className="block text-xs text-muted" data-testid="rank-researcher-rarity">
+                      {researcher.rarity}
+                    </span>
+                    <span className="block max-w-56 text-xs text-muted" data-testid="rank-researcher-description">
+                      {researcher.description}
+                    </span>
+                  </span>
                 </ResearcherPopover>
               </li>
             ))}

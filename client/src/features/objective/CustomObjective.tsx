@@ -15,8 +15,8 @@ export function CustomObjective() {
   // `?objective=` (the generator's "Custom objective" link) preselects a choice, and is saved like a manual one.
   const linked = useSearchParam('objective');
   const linkedId = choices.find((choice) => choice.id === linked)?.id;
-  const [id, setId] = useState(() =>
-    linkedId ?? (choices.some((choice) => choice.id === saved?.id) ? String(saved!.id) : (choices[0]?.id ?? ''))
+  const [id, setId] = useState(
+    () => linkedId ?? (choices.some((choice) => choice.id === saved?.id) ? String(saved!.id) : (choices[0]?.id ?? ''))
   );
   const [text, setText] = useState(() => (typeof saved?.amount === 'string' ? saved.amount : ''));
   const choice = choices.find((value) => value.id === id);

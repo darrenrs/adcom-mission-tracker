@@ -88,7 +88,10 @@ export function ProductionPage() {
             <div className="flex flex-wrap items-center gap-1.5">
               <ResearcherBulkActions researchers={researchers} word={researchersWord} />
               <HelpTip label={researchersWord} topic="researchers">
-                <p>Every researcher in this game. Set the levels you own; the mission calculators use them. Cards that do not change production keep their level too.</p>
+                <p>
+                  Every researcher in this game. Set the levels you own; the mission calculators use them. Cards that do not change
+                  production keep their level too.
+                </p>
               </HelpTip>
             </div>
             <ResearcherGrid researchers={researchers} propaganda label={researchersWord} />

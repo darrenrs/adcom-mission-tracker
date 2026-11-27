@@ -21,7 +21,8 @@ export function CompleteEarlierDialog({ session, missionId, onClose }: CompleteE
     return null;
   }
 
-  const count = earlier.length;
+  // The chosen mission is completed with the earlier ones.
+  const count = earlier.length + 1;
   const missions = `${count} mission${count === 1 ? '' : 's'}`;
 
   return (
@@ -29,9 +30,9 @@ export function CompleteEarlierDialog({ session, missionId, onClose }: CompleteE
       <Dialog.Portal>
         <Dialog.Overlay className="fixed inset-0 z-40 bg-black/40" />
         <Dialog.Content className="fixed top-1/2 left-1/2 z-50 w-[calc(100%-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 space-y-4 rounded-xl border border-line bg-surface p-5 shadow-xl">
-          <Dialog.Title className="text-base font-semibold">Mark all previous missions as complete?</Dialog.Title>
+          <Dialog.Title className="text-base font-semibold">Mark all missions up to this as complete?</Dialog.Title>
           <Dialog.Description className="text-sm text-muted">
-            This completes the {missions} before <strong className="text-ink">{describeMission(text, target).text}</strong>.
+            This completes the {missions} before and including <strong className="text-ink">{describeMission(text, target).text}</strong>.
             You can undo any of them from Completed.
           </Dialog.Description>
           <div className="flex flex-wrap justify-end gap-2">

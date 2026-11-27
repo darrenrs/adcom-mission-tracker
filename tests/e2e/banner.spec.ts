@@ -35,7 +35,12 @@ test('the title is upper case in the Oswald font', async ({ page }) => {
 test('an event shows its dates in the banner, and Motherland does not', async ({ page }) => {
   await page.goto('?title=adcom&mode=lte');
   await expect(page.getByTestId('banner-dates')).toBeVisible();
-  await expect(page.getByTestId('banner-dates')).toHaveText(/ • \(.+ left\)$/);
+  // The time left is on its own line under the dates, without a bullet.
+  await expect(page.getByTestId('banner-dates')).not.toContainText('•');
+  await expect(page.getByTestId('banner-left')).toHaveText(/^\(.+ left\)$/);
+  const left = (await page.getByTestId('banner-left').boundingBox())!;
+  const dates = (await page.getByTestId('banner-dates').boundingBox())!;
+  expect(left.y).toBeGreaterThan(dates.y + 8);
   await page.goto('?title=adcom&mode=evergreen');
   await expect(page.getByTestId('banner-title')).toBeVisible();
   await expect(page.getByTestId('banner-dates')).toHaveCount(0);

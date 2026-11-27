@@ -299,9 +299,16 @@ export function missionsBefore(board: MissionBoard, missionId: string): BoardMis
   return [...board.current, ...upcoming].filter((m) => m.Index < target.Index).sort(byIndex);
 }
 
-/** Completes everything before an upcoming mission, which then moves up into Current. */
-export function completeMissionsBefore(board: MissionBoard, missionId: string): BoardMission[] {
+/**
+ * Completes everything before an upcoming mission, which then moves up into Current. With `includeTarget` the mission
+ * itself is completed too, and the next one moves up instead.
+ */
+export function completeMissionsBefore(board: MissionBoard, missionId: string, includeTarget = false): BoardMission[] {
   const earlier = missionsBefore(board, missionId);
+  const target = upcomingMissions(board).find((m) => m.Id === missionId);
+  if (includeTarget && target) {
+    earlier.push(target);
+  }
   const ids = new Set(earlier.map((m) => m.Id));
   const keepLater = (list: BoardMission[]) => list.filter((m) => !ids.has(m.Id));
 

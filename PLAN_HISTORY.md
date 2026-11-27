@@ -1,3 +1,17 @@
+## Round 9: last fixes before release (26 November 2026)
+
+From the owner's review of Round 8. No open questions; each item is the owner's exact instruction.
+
+1. Schedule calendar: the red border marks every day of the event running now, not only today.
+2. Researcher rarity and game description (e.g. "Speeds up Coblins by 3x/9x/27x/...") also appear for each new researcher in a rank's Details, and in the Reference Scripted capsule table's researcher cells. That text is left-aligned.
+3. Game View generator details: the "Custom objective" link sits inside the centred details container.
+4. Future-mission confirmation: title "Mark all missions up to this as complete?"; text "This completes the N missions before and including [mission]." where N counts the chosen mission too; the action now completes the chosen mission as well.
+5. Reference: "Max stacked frees" rows leave Timers. The Capsules tab's free capsule cycle box moves its current explanation into a `?`: "Free capsules appear in this order and then loop around to the beginning. The first free capsule is always a scripted capsule and is not listed here." It gains the sentence "You can stack up to N free capsules at once (M with [game's Supreme Pass name].)", without the brackets where the pass adds none.
+6. Airdrops never start before rank 2, in any mode (Motherland rank 1 showed airdrop rewards the game never gives). Hard-coded in the airdrop start rank, so the Airdrops tab and the science sources follow it.
+7. Date ranges with time left drop the bullet: "Nov 26, 9:00 AM – Dec 3, 8:59 AM (6d 14h 41m 29s left)". In the event banner the time left goes on its own line instead.
+8. Reward amounts have no trailing "x" for science, dark science and gold; every other reward keeps "{icon} {number}x".
+9. Tests updated; typecheck, units, build and the full browser suite; record in `NEW_TRACKER_PROGRESS.md`; commit; ask before fast-forwarding `new-tracker`.
+
 ## Round 8: standardising the pages before release (26 November 2026)
 
 From the owner's review of the local build on 26 November. Global hints (shown once on every page, then only on Help) come after this round, once every page follows the same pattern. Answers to the questions at the end are recorded under them before building.

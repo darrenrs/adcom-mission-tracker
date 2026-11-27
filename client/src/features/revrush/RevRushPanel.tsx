@@ -31,7 +31,7 @@ function RushBlock({ event, now }: { event: RevRushEvent; now: number }) {
     >
       <h3 className="font-semibold">{rushWords(session.localization, event.titleKey) || event.name}</h3>
       <p data-testid="rush-dates" className="text-xs text-muted">
-        {dateRange(event.start, event.end)} • ({getEta((event.end - now) / 1000, powers)} left)
+        {dateRange(event.start, event.end)} ({getEta((event.end - now) / 1000, powers)} left)
       </p>
       <ul className="mt-1">
         {effectLines(event, 'free', words).map((line) => (

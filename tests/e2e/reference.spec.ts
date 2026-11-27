@@ -12,7 +12,7 @@ test('Reference has the four provisional sub-tabs, with timers and airdrops on O
   const timers = page.getByRole('region', { name: 'Timers' });
   await expect(timers.getByText('Free warp cooldown', { exact: true })).toBeVisible();
   await expect(timers.getByText('Time between free capsules', { exact: true })).toBeVisible();
-  await expect(timers.getByText('Max stacked frees', { exact: true })).toBeVisible();
+  await expect(page.getByText(/Max stacked frees/)).toHaveCount(0);
   await expect(timers.getByText('Airdrop cycle cooldown', { exact: true })).toBeVisible();
   await expect(timers.getByText('Ad cycle cooldown', { exact: true })).toBeVisible();
   await expect(page.getByText(/30m warp cooldown|Frees stack|Time between frees|Primary cycle|First airdrops/)).toHaveCount(0);
@@ -42,8 +42,12 @@ test('the Airdrops tab uses the comrades icon and the calculator clock format', 
 test('the airdrop table covers every rank and marks the current one', async ({ page }) => {
   await page.goto(`${REFERENCE}&tab=airdrops`);
   const rows = page.locator('table tbody tr');
-  await expect(rows).toHaveCount(187);
-  await expect(page.locator('table tbody tr[aria-current="true"]')).toContainText(/^1/);
+  // Airdrops never start before rank 2, so rank 1 has no row and nothing is highlighted at rank 1.
+  await expect(rows).toHaveCount(186);
+  await expect(rows.first().locator('td').first()).toHaveText('2');
+  await expect(page.locator('table tbody tr[aria-current="true"]')).toHaveCount(0);
+  await page.goto(`${REFERENCE}&tab=airdrops&rank=3`);
+  await expect(page.locator('table tbody tr[aria-current="true"]')).toContainText(/^3/);
 });
 
 test('the capsule table lists every count with its chance, and follows the rank and the boost cards', async ({ page }) => {
@@ -81,7 +85,7 @@ test('scripted capsules show by capsule and by researcher', async ({ page }) => 
   const science = first.locator('[data-reward="science"]');
   expect((await science.locator('img').boundingBox())!.height).toBeGreaterThanOrEqual(48);
   const pictureBottom = await science.locator('img').evaluate((node) => node.getBoundingClientRect().bottom);
-  const amountTop = await science.getByText(/^\d+x$/).evaluate((node) => node.getBoundingClientRect().top);
+  const amountTop = await science.getByText(/^\d+$/).evaluate((node) => node.getBoundingClientRect().top);
   expect(amountTop).toBeGreaterThanOrEqual(pictureBottom - 1);
   // A researcher tile opens the researcher popup.
   await byCapsule.locator('tbody tr').nth(1).getByRole('button', { name: /Ringo Ringlet: details$/ }).click();
@@ -97,10 +101,30 @@ test('scripted capsules show by capsule and by researcher', async ({ page }) => 
   await expect(ringo.getByTestId('scripted-rarity')).toHaveClass(/text-muted/);
   // The portrait at the generator panel's automator size, and "· Rank 2" centred on its label's line.
   expect((await ringo.locator('img').first().boundingBox())!.height).toBe(80);
+  // The game's description sits under the rarity, and rarity and description are left-aligned.
+  await expect(ringo.getByTestId('scripted-description')).toHaveText(/\S/);
+  await expect(ringo.getByTestId('scripted-description')).toHaveClass(/text-muted/);
+  for (const id of ['scripted-rarity', 'scripted-description']) {
+    expect(await ringo.getByTestId(id).evaluate((node) => getComputedStyle(node.parentElement!).textAlign), id).toBe('left');
+  }
   const source = ringo.getByRole('listitem').first();
   const label = (await source.getByText('Own Farmers (25)').boundingBox())!;
   const rank = (await source.getByText('· Rank 2').boundingBox())!;
-  expect(Math.abs(label.y + label.height / 2 - (rank.y + rank.height / 2))).toBeLessThan(2);
+  // On a narrow screen the rank may wrap under the label, since the description widens the researcher column.
+  if (rank.y < label.y + label.height - 2) {
+    expect(Math.abs(label.y + label.height / 2 - (rank.y + rank.height / 2))).toBeLessThan(2);
+  }
+});
+
+test('the free capsule cycle explains itself in a help tip and gives the stack size', async ({ page }) => {
+  await page.goto(`${REFERENCE}&tab=capsules`);
+  const section = page.getByRole('region', { name: 'Free capsule cycle' });
+  await expect(section.getByText(/The free capsules come in this order/)).toHaveCount(0);
+  await expect(section.getByTestId('free-stack')).toHaveText(/^You can stack up to [\d,.]+ free capsules at once( \([\d,.]+ with .+\.\))?\.?$/);
+  await section.getByRole('button', { name: 'Help: Free capsule cycle' }).click();
+  await expect(page.getByRole('dialog').getByText(
+    'Free capsules appear in this order and then loop around to the beginning. The first free capsule is always a scripted capsule and is not listed here.'
+  )).toBeVisible();
 });
 
 test('the free capsule cycle spans the page with each place numbered', async ({ page }) => {

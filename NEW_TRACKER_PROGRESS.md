@@ -1,11 +1,27 @@
 # New Tracker: Progress and Handoff
 
 **Status:** Every public-beta workstream is implemented or has only owner-supplied input/validation remaining. A/F/D/E/G are done for this brief; B/H/C are implementation-complete with the specific owner-only items listed below. Help prose and in-game scenario values are intentionally deferred. Historical phase notes are retained; dated public-beta sections and `PUBLIC_BETA_HANDOFF.md` take precedence.
-**Branch:** `new-tracker` is at `6a1d042` (public beta plus the audit fixes; `public-beta` was deleted on 26 November). Round 8 is committed on `claude/heuristic-cartwright-38153b` on top of it. `master` has not moved and nothing has been pushed; the owner fast-forwards `new-tracker` after review.
+**Branch:** `new-tracker` is at `1d9c639` (public beta plus the audit fixes; `public-beta` was deleted on 26 November). Rounds 8 and 9 are committed on `claude/heuristic-cartwright-38153b`; Round 8 was fast-forwarded into `new-tracker` (`1d9c639`) and Round 9 sits on top. `master` has not moved and nothing has been pushed; the owner fast-forwards `new-tracker` after review.
 **Beta:** https://azimuth.idlegametools.com/adcom-mission-tracker/, run from a separate VPS folder (see Beta deployment). The live tracker on `master` is untouched.
 **Last updated:** 26 November 2026.
 
 Start here when picking the work up, then read `PUBLIC_BETA_HANDOFF.md` for the work before the public beta. The plan history is in `PLAN_HISTORY.md` in the repo; the newest section is at the top. `deploy.yml` only deploys `master`.
+
+## Round 9: last fixes before release (26 November 2026)
+
+The plan is the top section of `PLAN_HISTORY.md`; one Sonnet agent built it and Opus checked it.
+
+- **Calendar:** every day of the event running now has the red border (not just today); no running event, no border.
+- **Researchers:** rarity and game description, left-aligned, for each new researcher in a rank's Details and in Reference → Scripted (both views). In the Scripted table the whole text block, name included, is now left-aligned.
+- **Generator details:** the "Custom objective" link is inside the centred block.
+- **Future missions:** "Mark all missions up to this as complete?" / "This completes the N missions before and including …", and the chosen mission is completed too (`completeMissionsBefore(board, id, includeTarget)`).
+- **Capsules:** "Max stacked frees" left Timers. The free capsule cycle box has the owner's explanation in a `?` and "You can stack up to N free capsules at once (M with Supreme Pass.)", without the brackets where the pass adds none (Motherland).
+- **Airdrops** never start before rank 2 in any mode (`airdropCycles`), so the Airdrops table and science sources no longer show rank 1.
+- **Dates:** no bullet before "(X left)"; in the event banner the time left is its own line.
+- **Rewards:** science, dark science and gold amounts have no trailing "x" (`rewardAmountText` in `inputSteps.ts`; `scientist` counts as science); everything else keeps it.
+- Files the last two rounds had left unformatted (six) are formatted; older unformatted files are untouched.
+- The owner rebuilt `adcom-assets` and AdCom has its palettes again, so the In-Game theme tests pass. The rarity test now expects Motherland's fifth colour (the five Event cards), since Researchers lists every card.
+- Checks: typecheck and build pass; 971 units pass; browser suite 393 passed, 25 skipped, 2 failed (that rarity test, phone and desktop), then fixed and `theme.spec.ts` rerun: 8 of 8 pass.
 
 ## Round 8: standardising the pages (26 November 2026)
 
@@ -20,7 +36,7 @@ The owner's review of the local build. The plan and the owner's four answers are
 - **Reference:** Timers renamed as asked, with the airdrop and ad cycle cooldowns moved in and the "Airdrop cycles" box and "First airdrops" removed. "Max stacked frees (Supreme Pass)" shows only where the pass adds capsules (not in Motherland). Airdrops is a table (icons, name, ad tick, weight %). The Airdrops tab uses the comrades icon and the calculator's clock format. Scripted shows each researcher's rarity.
 - **Schedule (owner answer 3):** the red border marks only the event running now; the chosen event keeps the red background.
 - **Settings:** Help, Theme, Save Management (Export/Import row, reset row), About (links on one line, © below), Debug (title@data version, leaderboard status and event count, RevRush status and entry count, build). The server now adds `DataVersion` to `api/data` from the asset service's status (validated, optional), so Debug reads e.g. `6bf5@6.59` once the Docker app is rebuilt.
-- **Local asset data (not a code problem):** AdCom's local data was regenerated on 26 November by an `adcom-assets` container built on 3 November, before palette export existed, so AdCom has no `palette.json` files and the six In-Game theme tests fail locally. Ages still has its palettes. Rebuild `adcom-assets` and run the AdCom update again to restore them; check the production asset service is on a build with palette export.
+- **Local asset data (not a code problem; fixed by the owner the same day):** AdCom's local data was regenerated on 26 November by an `adcom-assets` container built on 3 November, before palette export existed, so AdCom has no `palette.json` files and the six In-Game theme tests fail locally. Ages still has its palettes. Rebuild `adcom-assets` and run the AdCom update again to restore them; check the production asset service is on a build with palette export.
 - Checks: typecheck and build pass; 968 units pass; browser suite 380 passed, 23 skipped, 7 failed (the six theme tests above, and `game.spec.ts:165`, which times out only under full-suite load and passed 156 of 156 in a desktop stress run of Game View and Production).
 
 Owner decision (26 November 2026): no other tool uses `StyleConfig` or `activeTitle`, so the migration may delete them.

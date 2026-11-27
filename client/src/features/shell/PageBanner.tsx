@@ -22,9 +22,10 @@ export function PageBanner() {
   const url = icon.includes('/icon/banner.png') ? icon.replace('/icon/banner.png', '/banner.png') : '';
   const banner = url && broken !== url ? url : '';
   let dates = isEvent && lteInfo && lteInfo.StartTimeMillis !== lteInfo.EndTimeMillis ? dateRange(lteInfo.StartTimeMillis, lteInfo.EndTimeMillis) : '';
-  if (dates && lteInfo && lteInfo.StartTimeMillis <= now && now < lteInfo.EndTimeMillis) {
-    dates += ` • (${getEta((lteInfo.EndTimeMillis - now) / 1000, title.powers)} left)`;
-  }
+  const left =
+    dates && lteInfo && lteInfo.StartTimeMillis <= now && now < lteInfo.EndTimeMillis
+      ? `(${getEta((lteInfo.EndTimeMillis - now) / 1000, title.powers)} left)`
+      : '';
 
   if (!name) {
     return null;
@@ -55,6 +56,12 @@ export function PageBanner() {
           {dates && (
             <p data-testid="banner-dates" className="max-w-[45%] shrink-0 text-right text-xs font-semibold sm:text-sm">
               {dates}
+              {left && (
+                <>
+                  <br />
+                  <span data-testid="banner-left">{left}</span>
+                </>
+              )}
             </p>
           )}
         </div>

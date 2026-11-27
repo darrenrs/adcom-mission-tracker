@@ -152,6 +152,11 @@ export function getValueForResearcherLevel(researcher: Researcher, level: number
   return exponentialTotal + quadraticTotal;
 }
 
+/** The game's name for a researcher's rarity, such as "Rare". */
+export function researcherRarityName(ctx: GameTextContext, researcher: Researcher): string {
+  return ctx.localization[`researcher.rarity.${(researcher.Rarity ?? '').toLowerCase()}.name`] ?? researcher.Rarity ?? '';
+}
+
 /** One line describing a researcher's effect at levels 1, 2 and 3. */
 export function getResearcherBasicDetails(ctx: GameTextContext, researcher: Researcher): string {
   const { localization } = ctx;

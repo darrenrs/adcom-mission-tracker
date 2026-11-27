@@ -94,6 +94,7 @@ export interface TrackerState {
   boot(): Promise<void>;
   syncLocation(): void;
   clickMission(missionId: string): void;
+  /** Completes every mission before the chosen upcoming one, and the chosen mission as well. */
   completeMissionsBefore(missionId: string): void;
   switchAbGroup(missionId: string): void;
   updateForm(change: (form: FormValues) => void): void;
@@ -467,7 +468,7 @@ export function createTrackerStore(deps: TrackerDeps): StoreApi<TrackerState> {
           return;
         }
         const board = cloneBoard(session.board);
-        const completed = completeMissionsBefore(board, missionId);
+        const completed = completeMissionsBefore(board, missionId, true);
         const now = deps.now();
         const completionTimes = { ...session.completionTimes, ...Object.fromEntries(completed.map((m) => [m.Id, now])) };
 

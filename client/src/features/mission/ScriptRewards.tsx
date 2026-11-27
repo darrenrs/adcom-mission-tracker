@@ -1,5 +1,5 @@
 import { researcherName, resourceName } from '@/domain/gameText';
-import { formatAmount } from '@/domain/inputSteps';
+import { formatAmount, rewardAmountText } from '@/domain/inputSteps';
 import type { GachaScript, Researcher } from '@/domain/types';
 import { findResearcher, ResearcherPopover } from '@/features/calculator/ResearcherPopover';
 import { scienceOf } from '@/features/reference/referenceShared';
@@ -8,7 +8,7 @@ import { useSession } from '@/state/store';
 interface RewardEntry {
   key: string;
   iconUrl: string;
-  /** "3x", as every reward reads "{icon} {number}x" (owner, 9 November). */
+  /** "3x" (no "x" for science and gold), as every reward reads "{icon} {number}x" (owner, 9 November). */
   amount: string;
   name: string;
   researcher?: Researcher;
@@ -19,13 +19,13 @@ function useScriptEntries(script: GachaScript): RewardEntry[] {
   const session = useSession();
   const { text: ctx, assets, title } = session;
   const science = scienceOf(session);
-  const amount = (value: number) => `${formatAmount(value, title.powers)}x`;
+  const amount = (value: number, resourceId?: string) => rewardAmountText(formatAmount(value, title.powers), resourceId);
   const entries: RewardEntry[] = [];
   if (script.Gold) {
-    entries.push({ key: 'gold', iconUrl: assets.active('shared/gold.png'), amount: amount(script.Gold), name: String(resourceName(ctx, 'gold') ?? 'Gold') });
+    entries.push({ key: 'gold', iconUrl: assets.active('shared/gold.png'), amount: amount(script.Gold, 'gold'), name: String(resourceName(ctx, 'gold') ?? 'Gold') });
   }
   if (script.Science) {
-    entries.push({ key: 'science', iconUrl: science.iconUrl, amount: amount(script.Science), name: science.name });
+    entries.push({ key: 'science', iconUrl: science.iconUrl, amount: amount(script.Science, 'science'), name: science.name });
   }
   if (script.Trophy) {
     entries.push({ key: 'trophy', iconUrl: assets.active('shared/trophy.png'), amount: amount(script.Trophy), name: String(resourceName(ctx, 'trophy') ?? 'Trophies') });

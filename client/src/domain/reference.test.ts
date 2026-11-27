@@ -28,10 +28,12 @@ describe('airdrops', () => {
     expect(airdropIsDuration('HardCurrency')).toBe(false);
   });
 
-  it('starts at the RankReached rank, else at rank 1', () => {
+  it('starts at the RankReached rank, never before rank 2', () => {
     const config = (StartCondition: object) => ctx({ AirDropsConfig: [{ ClaimCountResetInterval: 5400, AdCountResetInterval: 43_200, StartCondition }] });
     expect(airdropCycles(config({ ConditionType: 'RankReached', Threshold: 2 }))).toEqual({ claimSeconds: 5400, adSeconds: 43_200, startRank: 2 });
-    expect(airdropCycles(config({ ConditionType: 'TutorialCompleted' })).startRank).toBe(1);
+    expect(airdropCycles(config({ ConditionType: 'TutorialCompleted' })).startRank).toBe(2);
+    expect(airdropCycles(config({ ConditionType: 'RankReached', Threshold: 1 })).startRank).toBe(2);
+    expect(airdropCycles(config({ ConditionType: 'RankReached', Threshold: 5 })).startRank).toBe(5);
   });
 });
 

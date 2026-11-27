@@ -13,7 +13,8 @@ test('applies free and purchased propaganda, and remembers the purchase', async 
   const boost = page.getByRole('button', { name: 'Propaganda Boost', exact: true });
   await expect(boost).toHaveText('x3');
   const rush = page.getByTestId('rush-dates').locator('..');
-  await expect(page.getByTestId('rush-dates')).toContainText(/ • \(.+ left\)$/);
+  await expect(page.getByTestId('rush-dates')).toHaveText(/[AP]M \(.+ left\)$/);
+  await expect(page.getByTestId('rush-dates')).not.toContainText('•');
   await expect(rush.getByRole('heading')).toBeVisible();
   await expect(page.getByText('Revolutionary Rush')).toHaveCount(0);
   await expect(page.getByText('Premium purchased')).toHaveCount(0);

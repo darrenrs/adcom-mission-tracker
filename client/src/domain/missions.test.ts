@@ -6,6 +6,7 @@ import {
   boardSections,
   clickMission,
   createBoard,
+  completeMissionsBefore,
   missionsBefore,
   missionsForGroups,
   nextAbGroups,
@@ -180,5 +181,21 @@ describe('completeMissionsBefore', () => {
 
     expect(missionsBefore(board, 'c').map((m) => m.Id)).toEqual(['a', 'b']);
     expect(missionsBefore(board, 'r1')).toEqual([]);
+  });
+
+  it('completes the chosen mission too when asked', () => {
+    const motherland: Balance = {
+      Missions: ['a', 'b', 'c', 'd'].map((id) => ({ ...mission(id), Rank: 2 })),
+      Ranks: [rankInfo(1, 0), { ...rankInfo(2, 0), ActiveMissionCount: 1 }]
+    };
+    const without = createBoard('evergreen', motherland, [], 2);
+    completeMissionsBefore(without, 'c');
+    expect(without.completed.map((m) => m.Id)).toEqual(['a', 'b']);
+    expect(without.current.map((m) => m.Id)).toEqual(['c']);
+
+    const including = createBoard('evergreen', motherland, [], 2);
+    completeMissionsBefore(including, 'c', true);
+    expect(including.completed.map((m) => m.Id)).toEqual(['a', 'b', 'c']);
+    expect(including.current.map((m) => m.Id)).toEqual(['d']);
   });
 });

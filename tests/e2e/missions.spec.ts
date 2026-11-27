@@ -143,6 +143,29 @@ test('completed and upcoming event ranks both offer Details, with the missions c
   await expect(completed.getByRole('list', { name: 'Rewards' }).first()).toBeVisible();
 });
 
+test('a new researcher in a rank Details shows its rarity and description, left-aligned', async ({ page }) => {
+  await page.goto('?view=missions&mode=lte');
+  const region = page.getByRole('region', { name: /^Upcoming in Rank/ });
+  const buttons = region.getByRole('button', { name: /^Rank \d+ details$/ });
+  const count = await buttons.count();
+  let found = false;
+  for (let index = 0; index < count && !found; index++) {
+    await buttons.nth(index).click();
+    const rarity = region.getByTestId('rank-researcher-rarity').first();
+    if (await rarity.isVisible()) {
+      found = true;
+      await expect(rarity).toHaveText(/\S/);
+      await expect(rarity).toHaveClass(/text-muted/);
+      const description = region.getByTestId('rank-researcher-description').first();
+      await expect(description).toHaveText(/\S/);
+      for (const node of [rarity, description]) {
+        expect(await node.evaluate((element) => getComputedStyle(element.parentElement!).textAlign)).toBe('left');
+      }
+    }
+  }
+  test.skip(!found, 'no upcoming rank in this event introduces a researcher');
+});
+
 test('a future mission asks before completing everything ahead of it', async ({ page }) => {
   await page.goto('?view=missions&mode=lte');
   const target = page.getByRole('button', { name: /^Upcoming mission/ }).nth(5);
@@ -151,16 +174,22 @@ test('a future mission asks before completing everything ahead of it', async ({ 
   await target.click();
   const dialog = page.getByRole('dialog');
   await expect(dialog).toContainText(name);
+  await expect(dialog.getByRole('heading', { name: 'Mark all missions up to this as complete?' })).toBeVisible();
+  await expect(dialog).toContainText(/This completes the \d+ missions before and including /);
+  const total = Number(/the (\d+) missions/.exec(await dialog.innerText())![1]);
+  await expect(dialog.getByRole('button', { name: `Mark ${total} missions complete` })).toBeVisible();
   await dialog.getByRole('button', { name: 'Cancel' }).click();
   await expect(missionButtons(page, 'Undo completed')).toHaveCount(0);
 
   await target.click();
   await page.getByRole('dialog').getByRole('button', { name: /^Mark \d+ missions? complete$/ }).click();
-  await expect(missionButtons(page, 'Complete').filter({ hasText: name })).toHaveCount(1);
   await expect(page.getByRole('dialog')).toHaveCount(0);
+  // The chosen mission is completed too, so it is under Completed rather than waiting in Current.
+  await expect(missionButtons(page, 'Undo completed').filter({ hasText: name })).toHaveCount(1);
+  await expect(missionButtons(page, 'Undo completed')).toHaveCount(total);
 
   await page.reload();
-  await expect(missionButtons(page, 'Complete').filter({ hasText: name })).toHaveCount(1);
+  await expect(missionButtons(page, 'Undo completed').filter({ hasText: name })).toHaveCount(1);
 });
 
 test('a future mission still opens its calculator page', async ({ page }) => {

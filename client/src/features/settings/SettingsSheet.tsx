@@ -213,7 +213,9 @@ function Debug() {
   return (
     <Group title="Debug">
       <ul className="space-y-0.5 text-xs text-muted">
-        <li>Title: {title.titleId}@{session.data.dataVersion ?? 'unknown'}</li>
+        <li>
+          Title: {title.titleId}@{session.data.dataVersion ?? 'unknown'}
+        </li>
         <li>Leaderboard: {leaderboard}</li>
         <li>RevRush: {rush}</li>
         <li>Build: {build || 'unknown'}</li>

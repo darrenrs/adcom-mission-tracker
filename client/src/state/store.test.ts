@@ -260,7 +260,7 @@ describe('saved calculation timing', () => {
     await store.getState().boot();
     store.getState().saveEta('m1', 60);
     store.getState().completeMissionsBefore('m4');
-    expect(store.getState().session?.completionTimes).toMatchObject({ m1: 1000, m2: 1000, m3: 1000 });
+    expect(store.getState().session?.completionTimes).toMatchObject({ m1: 1000, m2: 1000, m3: 1000, m4: 1000 });
     expect(store.getState().session?.etas.m1).toBeUndefined();
   });
 });

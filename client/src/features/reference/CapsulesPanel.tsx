@@ -3,6 +3,7 @@ import { capsuleName, capsuleRarities, capsuleRows, formatOutcomes, rarityName, 
 import { getValueForResearcherLevel, researcherName, resourceName } from '@/domain/gameText';
 import { formatAmount } from '@/domain/inputSteps';
 import { rankProgress } from '@/domain/missionView';
+import { referenceTimers } from '@/domain/reference';
 import { useSession } from '@/state/store';
 import { HelpTip } from '@/ui/HelpTip';
 import { bodyCell, bodyRow, box, headCell, headRow, IconLabel, RankSelect, scienceOf, sectionHeading, tableClass } from './referenceShared';
@@ -29,6 +30,9 @@ export function CapsulesPanel() {
   const anyPoints = rows.some((row) => row.points !== null);
   const pointsLabel = mode === 'evergreen' ? 'Points' : String(resourceName(ctx, 'trophy') ?? 'Trophies');
 
+  const timers = referenceTimers(ctx);
+  const pass = ctx.localization['supreme.pass'] ?? 'Supreme Pass';
+  const stack = (count: number) => formatAmount(count, title.powers);
   const cycle = ((ctx.balance.GachaFreeCycle?.[0]?.['Cycle'] ?? []) as string[]).filter(Boolean);
   const boosters = (ctx.balance.Researchers ?? []).filter((researcher) => researcher.ModType === 'GachaCardsPayoutMultiplier' || researcher.ModType === 'GachaSciencePayoutMultiplier');
 
@@ -104,12 +108,24 @@ export function CapsulesPanel() {
       {/* Full width, each capsule with its place in the cycle under it (owner, 21 November). */}
       {cycle.length > 0 && (
         <section aria-labelledby="free-cycle-heading" className={`p-3 ${box}`}>
-          <h2 id="free-cycle-heading" className={sectionHeading}>
-            Free capsule cycle
-          </h2>
-          <p className="mt-0.5 text-sm text-muted">
-            The free capsules come in this order, {cycle.length} long, then start again. The first one of an event is scripted.
-          </p>
+          <div className="flex items-center gap-1">
+            <h2 id="free-cycle-heading" className={sectionHeading}>
+              Free capsule cycle
+            </h2>
+            <HelpTip label="Free capsule cycle" topic="capsules">
+              <p>
+                Free capsules appear in this order and then loop around to the beginning. The first free capsule is always a scripted capsule and is not
+                listed here.
+              </p>
+            </HelpTip>
+          </div>
+          {timers.freeStack !== null && (
+            <p data-testid="free-stack" className="mt-0.5 text-sm text-muted">
+              You can stack up to {stack(timers.freeStack)} free capsules at once
+              {timers.freeStackWithPass !== null && ` (${stack(timers.freeStackWithPass)} with ${pass}.)`}
+              {timers.freeStackWithPass === null && '.'}
+            </p>
+          )}
           <ol aria-label="Free capsule cycle" className="mt-2 grid grid-cols-[repeat(auto-fill,minmax(2.25rem,1fr))] gap-x-1 gap-y-2">
             {cycle.map((capsule, index) => (
               <li key={index} title={`${index + 1}. ${capsuleName(ctx, capsule)}`} className="flex flex-col items-center">

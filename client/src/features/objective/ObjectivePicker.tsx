@@ -29,7 +29,15 @@ function groupChoices(choices: readonly ObjectiveChoice[], labelOf: (industryId:
  * A searchable list of objectives: an input that filters, with a small list anchored under it (not a modal), grouped
  * by industry and with each option's icon. Arrows move, Enter chooses, Escape closes.
  */
-export function ObjectivePicker({ choices, value, onChange }: { choices: readonly ObjectiveChoice[]; value: string; onChange: (id: string) => void }) {
+export function ObjectivePicker({
+  choices,
+  value,
+  onChange
+}: {
+  choices: readonly ObjectiveChoice[];
+  value: string;
+  onChange: (id: string) => void;
+}) {
   const { text: ctx, assets } = useSession();
   const base = useId();
   const listId = `${base}-list`;
@@ -53,7 +61,12 @@ export function ObjectivePicker({ choices, value, onChange }: { choices: readonl
     if (!open) {
       setOpen(true);
       setQuery('');
-      setActive(Math.max(0, choices.findIndex((choice) => choice.id === value)));
+      setActive(
+        Math.max(
+          0,
+          choices.findIndex((choice) => choice.id === value)
+        )
+      );
     }
   };
   const close = () => {

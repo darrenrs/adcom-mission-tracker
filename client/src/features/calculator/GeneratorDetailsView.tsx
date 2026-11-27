@@ -24,7 +24,7 @@ function Item({ iconUrl, name, children }: { iconUrl: string; name: string; chil
  * only as wide as its figures need without wrapping, centred where it sits (owner, 21 November); the description wraps
  * inside that width instead of setting it.
  */
-export function GeneratorDetailsView({ details }: { details: GeneratorDetails }) {
+export function GeneratorDetailsView({ details, children }: { details: GeneratorDetails; children?: ReactNode }) {
   const { text: ctx, assets, form, title } = useSession();
   const { powers } = title;
   const shared = (file: string) => assets.active(`shared/${file}`);
@@ -129,6 +129,7 @@ export function GeneratorDetailsView({ details }: { details: GeneratorDetails })
           </div>
         </section>
       )}
+      {children}
     </div>
   );
 }

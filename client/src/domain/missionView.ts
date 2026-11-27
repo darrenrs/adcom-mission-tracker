@@ -4,10 +4,12 @@
 
 import type { AssetResolver } from './assets';
 import { bigNum } from './format';
-import { amountValue } from './inputSteps';
+import { amountValue, rewardAmountText } from './inputSteps';
 import {
   resourceName,
   researcherName,
+  researcherRarityName,
+  getResearcherBasicDetails,
   type GameTextContext,
   type MissionDescription
 } from './gameText';
@@ -181,7 +183,7 @@ export function describeScheduleReward(
       // Some values arrive as text with a thousands comma.
       const value = parseInt(String(reward.Value).replace(',', ''));
       const name = resourceName(ctx, reward.RewardId, plural) ?? reward.RewardId;
-      return { iconUrl, text: `${bigNum(value, ctx.title.powers)}x ${name}` };
+      return { iconUrl, text: `${rewardAmountText(bigNum(value, ctx.title.powers), reward.RewardId)} ${name}` };
     }
 
     case 'Gacha': {
@@ -217,6 +219,9 @@ export function describeScheduleReward(
 export interface RankResearcher {
   id: string;
   name: string;
+  /** The game's rarity name and one-line description, shown under the name. */
+  rarity: string;
+  description: string;
   researcher: Researcher;
 }
 
@@ -292,6 +297,8 @@ export function lteRankDetails(rank: number, source: LteRankSource): LteRankDeta
     .map((researcher) => ({
       id: researcher.Id,
       name: researcherName(ctx, researcher),
+      rarity: researcherRarityName(ctx, researcher),
+      description: getResearcherBasicDetails(ctx, researcher),
       researcher
     }));
 

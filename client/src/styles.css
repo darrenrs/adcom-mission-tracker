@@ -160,3 +160,8 @@ a {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Schedule calendar: every day of the event running now has the red border. */
+.rdp-root .tracker-running-day .rdp-day_button {
+  border: 2px solid var(--accent);
+}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { amountValue, formatAmount, parseAmount, roundAmount, settleAmount, stepAmount } from './inputSteps';
+import { amountValue, formatAmount, rewardAmountText, parseAmount, roundAmount, settleAmount, stepAmount } from './inputSteps';
 import { TITLES } from './titles';
 import { isInvalidAmount } from '@/features/calculator/fields';
 
@@ -161,5 +161,21 @@ describe('validation', () => {
     const { isInvalidAmount } = await import('@/features/calculator/fields');
     expect(isInvalidAmount('2.5', powers)).toBe(false);
     expect(isInvalidAmount('1.25 AAAA', powers)).toBe(false);
+  });
+});
+
+describe('rewardAmountText', () => {
+  it('has no trailing x for science, dark science and gold, whatever the case', () => {
+    expect(rewardAmountText('5', 'science')).toBe('5');
+    expect(rewardAmountText('5', 'darkscience')).toBe('5');
+    expect(rewardAmountText('1.5 K', 'Gold')).toBe('1.5 K');
+    expect(rewardAmountText(7, 'DarkScience')).toBe('7');
+  });
+
+  it('keeps the x for every other reward', () => {
+    expect(rewardAmountText('3', 'card')).toBe('3x');
+    expect(rewardAmountText('3', 'trophy')).toBe('3x');
+    expect(rewardAmountText(3)).toBe('3x');
+    expect(rewardAmountText('3', null)).toBe('3x');
   });
 });

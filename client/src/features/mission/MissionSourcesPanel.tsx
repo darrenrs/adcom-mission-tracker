@@ -2,7 +2,7 @@ import { Layers } from 'lucide-react';
 import { useId, useMemo, type ReactNode } from 'react';
 import type { AmountRange } from '@/domain/capsules';
 import { capsuleName } from '@/domain/capsules';
-import { formatAmount } from '@/domain/inputSteps';
+import { formatAmount, rewardAmountText } from '@/domain/inputSteps';
 import { missionSources, type SourceItem } from '@/domain/missionSources';
 import type { Mission } from '@/domain/types';
 import { AmountInput } from '@/features/game/AmountInput';
@@ -63,13 +63,15 @@ export function MissionSourcesPanel({ mission }: { mission: Mission }) {
 
   const science = scienceOf(session);
   const kindIcon = sources.kind === 'cards' ? assets.active('shared/card.png') : science.iconUrl;
+  // Science has no trailing "x"; cards keep it.
+  const kindResource = sources.kind === 'cards' ? 'card' : 'science';
   const kindName = sources.kind === 'cards' ? 'cards' : science.name;
   const number = (value: number) => formatAmount(value, powers);
   const range = (value: AmountRange, times = 1) =>
     value.min === value.max ? number(value.min * times) : `${number(value.min * times)}–${number(value.max * times)}`;
   /** An amount as every reward reads: "{icon} {number}x" (owner, 9 November). */
   const amountOf = (value: AmountRange, times = 1) => (
-    <IconLabel src={kindIcon}>{`${range(value, times)}x`}</IconLabel>
+    <IconLabel src={kindIcon}>{rewardAmountText(range(value, times), kindResource)}</IconLabel>
   );
   const itemLabel = (item: SourceItem) => {
     switch (item.kind) {
@@ -140,7 +142,7 @@ export function MissionSourcesPanel({ mission }: { mission: Mission }) {
                     label={label}
                     note={group.missionIds.length > 1 ? `${group.missionIds.length} missions` : undefined}
                     amount={amountOf(group.item.amount, group.quantity)}
-                    each={group.quantity > 1 ? `${range(group.item.amount)}x each` : undefined}
+                    each={group.quantity > 1 ? `${rewardAmountText(range(group.item.amount), kindResource)} each` : undefined}
                   />
                 );
               })}

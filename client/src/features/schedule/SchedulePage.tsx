@@ -114,6 +114,10 @@ export function SchedulePage() {
   const now = Date.now();
   const runningNow = (entry: EventEntry) => entry.start <= now && now < entry.end;
   const chosen = entries.find((entry) => entry.key === chosenKey);
+  // Every day of the event running now gets the red border; with no event running, no day does.
+  const runningDays = entries
+    .filter(runningNow)
+    .map((entry) => ({ from: new Date(startOfDay(entry.start)), to: new Date(startOfDay(Math.max(entry.start, entry.end - 1))) }));
   const range = chosen ? { from: new Date(startOfDay(chosen.start)), to: new Date(startOfDay(Math.max(chosen.start, chosen.end - 1))) } : undefined;
 
   // Opening the page or picking a day puts that day's first event at the top of the list. Only the list scrolls,
@@ -151,8 +155,8 @@ export function SchedulePage() {
               onSelect={(date) => pickDay(date)}
               month={month}
               onMonthChange={setMonth}
-              modifiers={{ chosen: range ?? [] }}
-              modifiersClassNames={{ chosen: 'bg-accent-soft' }}
+              modifiers={{ chosen: range ?? [], running: runningDays }}
+              modifiersClassNames={{ chosen: 'bg-accent-soft', running: 'tracker-running-day' }}
               components={{ DayButton, Nav }}
               className="w-full"
               classNames={{ months: 'w-full', month: 'w-full', month_caption: 'rdp-month_caption pl-3', month_grid: 'w-full table-fixed', today: 'font-bold text-accent' }}
@@ -160,6 +164,7 @@ export function SchedulePage() {
                 {
                   '--rdp-accent-color': 'var(--accent)',
                   '--rdp-accent-background-color': 'var(--accent-soft)',
+                  '--rdp-selected-border': '2px solid transparent',
                   '--rdp-day-width': 'auto',
                   '--rdp-day-height': '4.5rem',
                   '--rdp-day_button-width': '100%',

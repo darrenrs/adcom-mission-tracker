@@ -2,7 +2,16 @@ import { expect, it } from 'vitest';
 import raw from '../../../tests/fixtures/revrush/events.json';
 // @ts-expect-error The server parser is plain ESM JavaScript, tested directly as the API boundary.
 import { parseRevRushEvents } from '../../../server/revrush/parse.js';
-import { activeRushes, applyRushEffects, nextRush, upcomingRush, rushWords, selectedRushEffects, type AppliedRushEffect, type RevRushEvent } from './revrush';
+import {
+  activeRushes,
+  applyRushEffects,
+  nextRush,
+  upcomingRush,
+  rushWords,
+  selectedRushEffects,
+  type AppliedRushEffect,
+  type RevRushEvent
+} from './revrush';
 import { propagandaPower, derivedValues, emptyFormValues } from '@/engine/model';
 import { airdrops, referenceTimers } from './reference';
 import { missionSources } from './missionSources';

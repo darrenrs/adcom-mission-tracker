@@ -37,7 +37,6 @@ export function OverviewPanel() {
   const timers = referenceTimers(ctx);
   const cycles = airdropCycles(ctx);
   const list = airdrops(ctx);
-  const pass = ctx.localization['supreme.pass'] ?? 'Supreme Pass';
   // The random resource is any industry's resource: the Nth resource belongs to the Nth industry.
   const resourceIcons = (ctx.balance.Resources ?? []).slice(0, ctx.balance.Industries?.length ?? 0).map((resource) => assets.iconUrl(`${resource.Id}.png`));
 
@@ -54,8 +53,6 @@ export function OverviewPanel() {
             </Row>
           )}
           {timers.freeSeconds !== null && <Row label="Time between free capsules">{shortDuration(timers.freeSeconds)}</Row>}
-          {timers.freeStack !== null && <Row label="Max stacked frees">{timers.freeStack}</Row>}
-          {timers.freeStackWithPass !== null && <Row label={`Max stacked frees (${pass})`}>{timers.freeStackWithPass}</Row>}
           {cycles.claimSeconds !== null && <Row label="Airdrop cycle cooldown">{shortDuration(cycles.claimSeconds)}</Row>}
           {cycles.adSeconds !== null && <Row label="Ad cycle cooldown">{shortDuration(cycles.adSeconds)}</Row>}
         </dl>

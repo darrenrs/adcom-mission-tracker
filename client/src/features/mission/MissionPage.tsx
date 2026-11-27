@@ -1,6 +1,7 @@
 import { ArrowLeft, Gift } from 'lucide-react';
 import { useMemo } from 'react';
 import { getTimeStampLocaleString } from '@/domain/format';
+import { rewardAmountText } from '@/domain/inputSteps';
 import { describeMission, describeReward, type RewardPart } from '@/domain/gameText';
 import type { BoardMission, MissionBoard } from '@/domain/missions';
 import { missionIconUrl, missionRewardIcon, missionTone } from '@/domain/missionView';
@@ -109,7 +110,7 @@ export function RewardView({ parts, mode, assets }: { parts: RewardPart[]; mode:
           {items.map((part, index) => (
             <li key={index} className="flex items-center gap-2">
               {/* Every reward reads "{icon} {number}x" (owner, 9 November), then its name. */}
-              <PartIcon src={partIconUrl(part, mode, assets)} /> {part.kind === 'card' ? part.value : part.amount}x {part.name}
+              <PartIcon src={partIconUrl(part, mode, assets)} /> {part.kind === 'card' ? `${part.value}x` : rewardAmountText(part.amount ?? '', part.id)} {part.name}
             </li>
           ))}
         </ul>

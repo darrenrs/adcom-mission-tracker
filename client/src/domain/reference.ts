@@ -88,7 +88,8 @@ export function airdropCycles(ctx: GameTextContext): AirdropCycles {
   return {
     claimSeconds: (config?.['ClaimCountResetInterval'] as number | undefined) ?? null,
     adSeconds: (config?.['AdCountResetInterval'] as number | undefined) ?? null,
-    startRank: condition?.ConditionType === 'RankReached' && condition.Threshold ? condition.Threshold : 1
+    // Airdrops never start before rank 2, whatever the condition says (owner, 26 November).
+    startRank: Math.max(2, condition?.ConditionType === 'RankReached' && condition.Threshold ? condition.Threshold : 1)
   };
 }
 

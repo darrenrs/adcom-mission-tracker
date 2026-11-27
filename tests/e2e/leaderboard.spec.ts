@@ -320,7 +320,9 @@ test('rewards read icon, then the number and x', async ({ page }) => {
   const parts = page.getByRole('region', { name: 'Global Leaderboard' }).getByTestId('reward-part');
   await expect(parts.first()).toBeVisible();
   for (const part of await parts.all()) {
-    await expect(part).toHaveText(/^[\d.,]+( [A-Z]+)?x$/);
+    // Science, dark science and gold read as a plain number; every other reward has the trailing x.
+    const plain = /science|gold/i.test((await part.locator('img').getAttribute('title')) ?? '');
+    await expect(part).toHaveText(plain ? /^[\d.,]+( [A-Z]+)?$/ : /^[\d.,]+( [A-Z]+)?x$/);
     expect(await part.evaluate((node) => node.firstElementChild?.tagName)).toBe('IMG');
   }
 });

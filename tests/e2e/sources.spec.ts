@@ -71,10 +71,12 @@ test('Collect Science adds the science airdrops, and science amounts are ranges'
   await page.goto(COLLECT_SCIENCE);
   await expect(page.getByRole('region', { name: 'Where Science comes from' })).toBeVisible();
   // Wood holds 45–55 × 0.6 science at rank 6.
-  await expect(item(page, 'missions', 'wood')).toContainText('27–33x each');
-  await expect(item(page, 'rankup', 'sc_r06')).toContainText('133x');
+  await expect(item(page, 'missions', 'wood')).toContainText('27–33 each');
+  await expect(item(page, 'rankup', 'sc_r06')).toContainText('133');
+  await expect(item(page, 'rankup', 'sc_r06')).not.toContainText('133x');
   await expect(page.locator('[data-source-group="airdrops"] [data-source-item^="airdrop-"]')).toHaveCount(2);
-  await expect(item(page, 'airdrops', 'rank-airdrop')).toContainText('10x');
+  await expect(item(page, 'airdrops', 'rank-airdrop')).toContainText('10');
+  await expect(item(page, 'airdrops', 'rank-airdrop')).not.toContainText('x');
   // Epic and Supreme free capsules hold no science, and Motherland has no science ad.
   await expect(item(page, 'free', 'epic')).toHaveCount(0);
   await expect(page.locator('[data-source-group="ads"]')).toHaveCount(0);

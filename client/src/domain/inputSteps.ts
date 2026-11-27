@@ -42,6 +42,14 @@ export function formatAmount(value: number, powers: readonly string[]): string {
   return value < 0 && shown !== '0' ? `-${shown}` : shown;
 }
 
+/** Rewards of these resources read as a plain number; every other reward is "{number}x" (owner, 26 November). */
+const PLAIN_REWARD_RESOURCES = new Set(['science', 'scientist', 'darkscience', 'gold']);
+
+/** A reward amount as shown, such as `3x`: science, dark science and gold have no trailing "x". Ids compare case-insensitively. */
+export function rewardAmountText(amount: string | number, resourceId?: string | null): string {
+  return PLAIN_REWARD_RESOURCES.has((resourceId ?? '').toLowerCase()) ? String(amount) : `${amount}x`;
+}
+
 /** The value `formatAmount` shows, so what a field saves is what it shows: `12.5` gives 13, `1,234,567` gives 1,230,000. */
 export function roundAmount(value: number, powers: readonly string[]): number {
   const rounded = parseAmount(formatAmount(value, powers), powers);

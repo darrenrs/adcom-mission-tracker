@@ -111,6 +111,43 @@ test('only the event running now has the red border; the chosen event has the re
   await expect(list.locator('li.ring-accent')).toHaveAttribute('data-running', 'true');
 });
 
+test('the red border marks every day of the event running now, and no day when none runs', async ({ page }) => {
+  await page.goto('?title=adcom&mode=evergreen&view=schedule');
+  const list = page.getByRole('list', { name: 'Events' });
+  await expect(list.locator('[data-running="true"]')).toHaveCount(1);
+  const days = page.getByRole('grid').locator('td.tracker-running-day:has(button)');
+  await expect(days.first()).toBeVisible();
+  // Every day of the running event shows the border, and a day outside the event does not, selected or not.
+  const borders = await days.evaluateAll((cells) =>
+    cells.map((cell) => {
+      const style = getComputedStyle(cell.querySelector('button')!);
+      return `${style.borderTopWidth} ${style.borderTopColor}`;
+    })
+  );
+  expect(borders.length).toBeGreaterThan(0);
+  expect(new Set(borders).size).toBe(1);
+  expect(borders[0]).toMatch(/^2px /);
+  expect(borders[0]).not.toContain('rgba(0, 0, 0, 0)');
+  const plain = page.getByRole('grid').locator('td:not(.tracker-running-day):not(.rdp-outside)').first();
+  expect(await plain.locator('button').first().evaluate((node) => getComputedStyle(node).borderTopColor)).toBe('rgba(0, 0, 0, 0)');
+  // Today is not marked unless the event covers it.
+  const todayCell = page.getByRole('grid').locator('td.rdp-today');
+  if ((await todayCell.count()) > 0 && !(await todayCell.evaluate((node) => node.classList.contains('tracker-running-day')))) {
+    expect(await todayCell.locator('button').first().evaluate((node) => getComputedStyle(node).borderTopColor)).toBe('rgba(0, 0, 0, 0)');
+  }
+});
+
+test('with no event running, no day has the red border', async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2090-01-01T12:00:00Z'));
+  await page.goto('?title=adcom&mode=evergreen&view=schedule');
+  await expect(page.getByRole('grid')).toBeVisible();
+  await expect(page.getByRole('list', { name: 'Events' }).locator('[data-running="true"]')).toHaveCount(0);
+  await expect(page.getByRole('grid').locator('td.tracker-running-day')).toHaveCount(0);
+  await expect(page.getByRole('grid').locator('button[aria-selected="true"], td[aria-selected="true"] button').first()).toBeVisible();
+  const widths = await page.getByRole('grid').locator('td button').evaluateAll((nodes) => nodes.map((node) => getComputedStyle(node).borderTopColor));
+  expect(widths.every((color) => color === 'rgba(0, 0, 0, 0)')).toBe(true);
+});
+
 test('the event list shows the year', async ({ page }) => {
   await page.goto('?title=adcom&mode=evergreen&view=schedule');
   const rows = page.getByRole('list', { name: 'Events' }).getByRole('listitem');

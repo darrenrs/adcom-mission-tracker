@@ -13,8 +13,8 @@ export function RevRushCalculationNote({ onOpenPlanner }: { onOpenPlanner: () =>
   const end = Math.min(...effects.map((effect) => effect.end));
   return (
     <p data-testid="revrush-calculation-note" className="text-xs text-muted">
-      Applied propaganda: {formatAmount(propagandaPower(session.balance, session.form), session.title.powers)}x
-      . RevRush ends {getTimeStampLocaleString(end)}. This ETA holds the current multiplier constant; a run crossing the window boundary can take longer.{' '}
+      Applied propaganda: {formatAmount(propagandaPower(session.balance, session.form), session.title.powers)}x . RevRush ends{' '}
+      {getTimeStampLocaleString(end)}. This ETA holds the current multiplier constant; a run crossing the window boundary can take longer.{' '}
       <button type="button" className="underline" onClick={onOpenPlanner}>
         Open Planner
       </button>

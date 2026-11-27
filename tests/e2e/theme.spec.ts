@@ -69,11 +69,12 @@ test('researcher cards use the game rarity colours, whatever the theme', async (
 
   await page.goto('?title=adcom&mode=evergreen&view=production&tab=researchers');
   await expect(page.getByTestId('researcher-portrait').first()).toBeVisible();
-  // Motherland's Common, Rare, Epic and Supreme, from the shared rarity colours.
+  // Motherland's Common, Rare, Epic, Supreme and Event (the Researchers tab lists every card), from the shared rarity colours.
   expect((await portraitColours(page)).sort()).toEqual([
     'rgb(197, 61, 242)',
     'rgb(224, 14, 28)',
     'rgb(236, 224, 223)',
+    'rgb(255, 105, 0)',
     'rgb(255, 185, 27)'
   ]);
 });

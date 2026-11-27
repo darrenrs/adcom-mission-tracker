@@ -8,16 +8,17 @@ import { GeneratorDetailsView } from './GeneratorDetailsView';
 export function GeneratorInfo({ generator }: { generator: Generator }) {
   const { text: ctx, assets, form, abGroups } = useSession();
   return (
-    <div className="space-y-2">
-      <GeneratorDetailsView details={generatorDetails(ctx, assets, generator, form, abGroups)} />
-      <button
-        type="button"
-        data-testid="custom-objective-link"
-        className="min-h-control text-sm font-medium text-accent underline-offset-2 hover:underline"
-        onClick={() => navigate({ view: 'production', tab: 'objective', objective: generator.Id, mission: null })}
-      >
-        Custom objective
-      </button>
-    </div>
+    <GeneratorDetailsView details={generatorDetails(ctx, assets, generator, form, abGroups)}>
+      <div className="text-center">
+        <button
+          type="button"
+          data-testid="custom-objective-link"
+          className="min-h-control text-sm font-medium text-accent underline-offset-2 hover:underline"
+          onClick={() => navigate({ view: 'production', tab: 'objective', objective: generator.Id, mission: null })}
+        >
+          Custom objective
+        </button>
+      </div>
+    </GeneratorDetailsView>
   );
 }

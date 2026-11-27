@@ -19,7 +19,7 @@ import {
 } from '@/domain/leaderboardView';
 import type { MissionReward } from '@/domain/types';
 import { partIconUrl } from '@/features/mission/MissionPage';
-import { formatAmount } from '@/domain/inputSteps';
+import { formatAmount, rewardAmountText } from '@/domain/inputSteps';
 import { inputClass } from '@/ui/inputStyles';
 import { PLAYER_ID, useSession, useTracker } from '@/state/store';
 import { RankDistribution } from './RankChart';
@@ -183,7 +183,7 @@ function Reward({ reward }: { reward: MissionReward | null }) {
         return (
           <span key={index} className="inline-flex items-center gap-1 whitespace-nowrap" data-testid="reward-part">
             <img src={partIconUrl(part, mode, assets)} alt={rewardName(part)} title={rewardName(part)} width={24} height={24} loading="lazy" className="size-6 object-contain" />
-            {count}x
+            {part.kind === 'resource' ? rewardAmountText(count ?? '', part.id) : `${count}x`}
           </span>
         );
       })}

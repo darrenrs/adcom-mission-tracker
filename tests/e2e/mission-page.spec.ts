@@ -30,7 +30,7 @@ test('a random capsule reward reads its name, and an upcoming mission says Upcom
 test('a scripted reward lists what it holds, and a researcher opens its popup', async ({ page }) => {
   await page.goto(SCRIPTED);
   const rewards = page.getByRole('list', { name: 'Rewards' });
-  await expect(rewards.locator('[data-reward="science"]')).toHaveText('24x Science');
+  await expect(rewards.locator('[data-reward="science"]')).toHaveText('24 Science');
   await expect(page.getByText(/Scripted/)).toHaveCount(0);
   // The researcher shows its own portrait, not the generic card icon.
   const ringo = rewards.getByRole('button', { name: '2x Ringo Ringlet: details' });

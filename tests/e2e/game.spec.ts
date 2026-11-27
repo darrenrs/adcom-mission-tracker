@@ -544,6 +544,22 @@ test('the active resource shows its own name beside its icon', async ({ page }) 
   await expect(page.getByTestId('active-resource-name')).toHaveText('Land');
 });
 
+test('the Custom objective link sits inside the centred details container', async ({ page, isMobile }) => {
+  await openGame(page);
+  const farmers = generators(page).getByRole('listitem').filter({ hasText: 'Farmers' });
+  await farmers.getByRole('button', { name: 'Farmers - Tier 1 details' }).click();
+  const panel = farmers.getByTestId('generator-details');
+  const link = panel.getByTestId('custom-objective-link');
+  await expect(link).toBeVisible();
+  const box = (await panel.boundingBox())!;
+  const at = (await link.boundingBox())!;
+  expect(at.x).toBeGreaterThanOrEqual(box.x - 1);
+  expect(at.x + at.width).toBeLessThanOrEqual(box.x + box.width + 1);
+  // Centred in the same block as the other details.
+  expect(Math.abs(at.x - box.x - (box.x + box.width - (at.x + at.width)))).toBeLessThan(4);
+  expect(at.height).toBeGreaterThanOrEqual(isMobile ? 44 : 32);
+});
+
 test('the info panel is only as wide as its figures, with the quote centred and muted', async ({ page }) => {
   await openGame(page);
   const farmers = generators(page).getByRole('listitem').filter({ hasText: 'Farmers' });
