@@ -1,11 +1,21 @@
 # New Tracker: Progress and Handoff
 
 **Status:** Every public-beta workstream is implemented or has only owner-supplied input/validation remaining. A/F/D/E/G are done for this brief; B/H/C are implementation-complete with the specific owner-only items listed below. Help prose and in-game scenario values are intentionally deferred. Historical phase notes are retained; dated public-beta sections and `PUBLIC_BETA_HANDOFF.md` take precedence.
-**Branch:** `new-tracker` is at `7a2dde2` (public beta plus the audit fixes; `public-beta` was deleted on 26 November). Rounds 8 and 9 are committed on `claude/heuristic-cartwright-38153b`; both were fast-forwarded into `new-tracker`. `master` has not moved and nothing has been pushed; the owner fast-forwards `new-tracker` after review.
+**Branch:** `new-tracker` is at `cdc54dc` (public beta plus the audit fixes; `public-beta` was deleted on 26 November). Rounds 8 and 9, the Help page and the bubble text are in it; the Planner layout is on `claude/heuristic-cartwright-38153b`. `master` has not moved and nothing has been pushed; the owner fast-forwards `new-tracker` after review.
 **Beta:** https://azimuth.idlegametools.com/adcom-mission-tracker/, run from a separate VPS folder (see Beta deployment). The live tracker on `master` is untouched.
 **Last updated:** 23 December 2026.
 
 Start here when picking the work up, then read `PUBLIC_BETA_HANDOFF.md` for the work before the public beta. The plan history is in `PLAN_HISTORY.md` in the repo; the newest section is at the top. `deploy.yml` only deploys `master`.
+
+## Planner layout (23 December 2026)
+
+The plan is the top section of `PLAN_HISTORY.md`. The calculations did not change.
+
+- Steps have two rows, Play and Then, in fixed columns; choosing another option never moves the other controls. Phones use two columns in the same order.
+- Planner times: `8:30` is hours:minutes, and a line under each box writes out how it was read or gives both formats. The calculator's Time left keeps `5:30` as minutes:seconds and writes it out while typed.
+- "Run plan" replaces Calculate while the Planner is open, with its answer right below; Find best split shows its answer under its own button. The saved ETA is hidden meanwhile, never changed.
+- The Planner's limits moved into a help bubble (new, wording not from the owner).
+- Checks: typecheck and build pass; 977 units pass; browser suite 401 passed, 25 skipped.
 
 ## Help bubble text (23 December 2026)
 
@@ -21,7 +31,6 @@ Start here when picking the work up, then read `PUBLIC_BETA_HANDOFF.md` for the 
 - Help lists only topics whose file no longer contains `OWNER_HELP_PLACEHOLDER`, and says "Coming soon" while there are none (all 16 today). Finishing a topic's file publishes it with no code change. "Using the Missions page" is hidden with its unfinished topic.
 - The owner confirmed that old saves are still deleted once the migration has verified the new ones, so putting the old tracker back would not bring back players' progress.
 - Checks: typecheck and build pass; 971 units pass; browser suite 394 passed, 25 skipped, 1 load-only timeout (`game.spec.ts:217`, then 10 of 10 alone).
-- Still with the owner: the Planner's presentation.
 
 ## Round 9: last fixes before release (26 November 2026)
 

@@ -74,10 +74,12 @@ export function readPlan(value: unknown): PlanDraft {
       return fallback;
   return structuredClone(plan);
 }
+export const DURATION_FORMATS = '8h 30m or 8:30 (hours:minutes)';
+/** Plan times read `8:30` as hours:minutes, unlike the calculator's "Time left", which copies a generator's timer. */
 export function durationSeconds(text: string): number {
-  const parsed = parseTimeLeft(text);
+  const parsed = parseTimeLeft(text, 'hours');
   if ('error' in parsed || parsed.seconds === null || !Number.isFinite(parsed.seconds) || parsed.seconds < 0)
-    throw new Error('Use a duration such as 30m or 1h 5m.');
+    throw new Error(`Use a time such as ${DURATION_FORMATS}.`);
   return parsed.seconds;
 }
 export function planGoal(target: string, qty: number): Goal {
@@ -109,7 +111,8 @@ export interface WelcomeData {
 export function welcomeData(balance: GameBalance): WelcomeData | null {
   const raw = (
     balance.WelcomeBackAdWatchData as
-      { FatigueTime?: number; AdsPerDay?: number; SessionLength?: number; Sessions?: { Id: number; Multiplier: number }[] }[] | undefined
+      | { FatigueTime?: number; AdsPerDay?: number; SessionLength?: number; Sessions?: { Id: number; Multiplier: number }[] }[]
+      | undefined
   )?.[0];
   if (
     !raw ||

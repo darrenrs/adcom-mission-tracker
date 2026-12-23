@@ -19,6 +19,15 @@ test('keeps the basic mission calculator unchanged until advanced options are op
   await expect(calc.getByRole('radio', { name: 'Online' })).toBeDisabled();
   await expect(calc.getByRole('checkbox', { name: 'Auto-buy deepest generator' })).toBeDisabled();
   await expect(calc.getByTestId('planner-options-note')).toBeVisible();
+  // One answer at a time: the ordinary ETA steps aside while the Planner is open, and comes back untouched.
+  await expect(calc.getByText(/^ETA:/)).toHaveCount(0);
+  await expect(calc.getByRole('button', { name: 'Calculate', exact: true })).toHaveCount(0);
+  await calc.getByRole('button', { name: 'Run plan', exact: true }).click();
+  await expect(calc.getByRole('status', { name: 'Planner result' })).toContainText(/Target (reached|not reached)/);
+  await calc.getByText('For power users', { exact: true }).click();
+  await expect(calc.getByText(/^ETA:/)).toBeVisible();
+  await expect(calc.getByText('Inputs have changed since this calculation.')).toHaveCount(0);
+  await expect(calc.getByRole('button', { name: 'Calculate', exact: true })).toBeVisible();
   await page.reload();
   await expect(calc.getByLabel('Step 1 duration', { exact: true })).toHaveCount(0);
 });
@@ -82,7 +91,7 @@ test('runs saved offline-buy-offline steps inline and spends the real costs', as
   await calc.getByLabel('Step 1 buy up to', { exact: true }).fill('25');
   await calc.getByRole('button', { name: 'Add step' }).click();
   await calc.getByLabel('Step 2 duration', { exact: true }).fill('1h');
-  await calc.getByRole('button', { name: 'Calculate', exact: true }).click();
+  await calc.getByRole('button', { name: 'Run plan', exact: true }).click();
   const result = calc.getByRole('status', { name: 'Planner result' });
   await expect(result).toContainText('Bought 15 Farmers');
   await expect(result).toContainText('Target reached after 30m');
@@ -107,7 +116,7 @@ test('finds and shows a constrained split in a Custom Objective calculator', asy
   await calc.getByLabel('Number of log-ins', { exact: true }).fill('2');
   await calc.getByLabel('Best split action', { exact: true }).selectOption('nothing');
   await calc.getByRole('button', { name: 'Find best plan' }).click();
-  const result = calc.getByRole('status', { name: 'Planner result' });
+  const result = calc.getByRole('status', { name: 'Best split result' });
   await expect(result).toContainText('Best plan found');
   await expect(result).toContainText('Step 2:');
   await page.screenshot({ path: testInfo.outputPath('custom-best-split.png'), fullPage: true });
@@ -125,9 +134,57 @@ test('stops at a comrade amount and includes only the opted-in welcome-back bonu
   await calc.getByLabel('Step 1 stop', { exact: true }).selectOption('target');
   await calc.getByLabel('Step 1 target', { exact: true }).selectOption('comrades');
   await calc.getByLabel('Step 1 amount', { exact: true }).fill('2700');
-  await calc.getByRole('checkbox', { name: 'Welcome-back ad at this log-in', exact: true }).check();
-  await calc.getByRole('button', { name: 'Calculate', exact: true }).click();
+  await calc.getByRole('checkbox', { name: 'Watch the welcome-back ad at this log-in', exact: true }).check();
+  await calc.getByRole('button', { name: 'Run plan', exact: true }).click();
   const result = calc.getByRole('status', { name: 'Planner result' });
   await expect(result).toContainText('Target reached after 30m');
   await expect(result).toContainText('Welcome-back bonus: 900');
+});
+
+test('every plan time says how it was read, with 8:30 as hours and minutes', async ({ page }) => {
+  await page.goto(own);
+  const calc = page.getByRole('region', { name: 'Calculator' });
+  await calc.getByText('For power users', { exact: true }).click();
+  const box = calc.getByLabel('Step 1 duration', { exact: true });
+  const read = calc.getByRole('group', { name: 'Step 1' }).getByTestId('duration-read');
+  for (const [typed, shown] of [
+    ['8:30', '= 8 hours 30 minutes'],
+    ['1d 2h 15m', '= 1 day 2 hours 15 minutes'],
+    ['0:05:30', '= 5 minutes 30 seconds'],
+    ['8', '= 8 minutes'],
+    ['', 'Use 8h 30m or 8:30 (hours:minutes)'],
+    ['soon', 'Use 8h 30m or 8:30 (hours:minutes)']
+  ] as const) {
+    await box.fill(typed);
+    await expect(read).toHaveText(shown);
+  }
+  await expect(box).toHaveAttribute('aria-invalid', 'true');
+  await calc.getByRole('button', { name: 'Run plan', exact: true }).click();
+  await expect(calc.getByRole('status', { name: 'Planner result' })).toContainText('Use a time such as 8h 30m or 8:30');
+  await box.fill('8:30');
+  await calc.getByRole('button', { name: 'Run plan', exact: true }).click();
+  await expect(calc.getByRole('status', { name: 'Planner result' })).toContainText('Step 1: 8h 30m 00s');
+});
+
+test('step controls keep their places whichever options are chosen', async ({ page }) => {
+  await page.goto(own);
+  const calc = page.getByRole('region', { name: 'Calculator' });
+  await calc.getByText('For power users', { exact: true }).click();
+  await calc.getByRole('button', { name: 'Add step' }).click();
+  const at = async (label: string) => {
+    const box = (await calc.getByLabel(label, { exact: true }).boundingBox())!;
+    return { x: Math.round(box.x), width: Math.round(box.width) };
+  };
+  const before = await at('Step 1 action');
+  await calc.getByLabel('Step 1 stop', { exact: true }).selectOption('target');
+  await calc.getByLabel('Step 1 action', { exact: true }).selectOption('count');
+  expect(await at('Step 1 action')).toEqual(before);
+  expect(await at('Step 2 action')).toEqual(before);
+  // Numbers share one column and the things they count share the next.
+  expect((await at('Step 1 amount')).x).toBe((await at('Step 1 buy up to')).x);
+  expect((await at('Step 1 target')).x).toBe((await at('Step 1 generator')).x);
+  expect((await at('Step 1 amount')).x).toBe((await at('Step 2 duration')).x);
+  await calc.getByRole('button', { name: 'Remove step 2' }).click();
+  await expect(calc.getByRole('group', { name: 'Step 2' })).toHaveCount(0);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(1);
 });

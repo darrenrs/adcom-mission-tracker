@@ -2,14 +2,16 @@ import { getEta } from '@/domain/format';
 import { resourceName } from '@/domain/gameText';
 import { useSession } from '@/state/store';
 import { HelpTip } from '@/ui/HelpTip';
-import { cycleProgress } from './timeLeft';
+import { cycleProgress, durationWords, parseTimeLeft } from './timeLeft';
 import { NumberField } from './NumberField';
 import type { GameTextContext } from '@/domain/gameText';
 import type { Tier } from '@/engine/model';
 
 /** Generators worth asking about: the deepest owned ones with a long enough cycle to matter. */
 export function timeLeftCandidates(tiers: readonly Tier[], owned: (index: number) => boolean): number[] {
-  const long = tiers.flatMap((tier, index) => (owned(index) && tier.cycleSeconds >= 60 && Number.isFinite(tier.cycleSeconds) ? [index] : []));
+  const long = tiers.flatMap((tier, index) =>
+    owned(index) && tier.cycleSeconds >= 60 && Number.isFinite(tier.cycleSeconds) ? [index] : []
+  );
   return long.slice(-2);
 }
 
@@ -41,21 +43,30 @@ export function TimeLeftFields({ ctx, tiers, candidates, texts, onChange, onFocu
           const tier = tiers[index] as Tier;
           const text = texts[tier.id] ?? '';
           const { error } = cycleProgress(text, tier.cycleSeconds);
+          // `5:30` and `10` do not say their own units; leaving the field spells them out, so this shows while typing.
+          const parsed = parseTimeLeft(text);
+          const unclear = error === null && /^[\d:.\s]+$/.test(text.trim()) && 'seconds' in parsed && parsed.seconds !== null;
           return (
-            <NumberField
-              key={tier.id}
-              label={`Time left on ${String(resourceName(ctx, tier.id))}`}
-              iconUrl={assets.iconUrl(`${tier.id}.png`)}
-              value={text}
-              onChange={(next) => onChange(tier.id, next)}
-              invalid={error !== null}
-              error={error ?? undefined}
-              placeholder={`Time left, up to ${getEta(tier.cycleSeconds, ctx.title.powers)}`}
-              settleOnBlur={false}
-              onFocus={() => onFocus?.(tier.id)}
-              onBlur={() => onBlur?.(tier.id)}
-              inputMode="text"
-            />
+            <div key={tier.id} className="min-w-0">
+              <NumberField
+                label={`Time left on ${String(resourceName(ctx, tier.id))}`}
+                iconUrl={assets.iconUrl(`${tier.id}.png`)}
+                value={text}
+                onChange={(next) => onChange(tier.id, next)}
+                invalid={error !== null}
+                error={error ?? undefined}
+                placeholder={`Time left, up to ${getEta(tier.cycleSeconds, ctx.title.powers)}`}
+                settleOnBlur={false}
+                onFocus={() => onFocus?.(tier.id)}
+                onBlur={() => onBlur?.(tier.id)}
+                inputMode="text"
+              />
+              {unclear && (
+                <p data-testid="time-left-read" className="pt-1 pl-[1.875rem] text-xs text-muted">
+                  = {durationWords(parsed.seconds as number)}
+                </p>
+              )}
+            </div>
           );
         })}
       </div>

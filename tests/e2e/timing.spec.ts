@@ -58,7 +58,11 @@ test('a stored cycle end counts down across reload and clears after it passes', 
     .getByRole('textbox', { name: /^Time left on/ })
     .last();
   await expect(field).toBeVisible();
+  // A generator's timer reads minutes:seconds, unlike the Planner, and the field says so.
+  await field.fill('1:30');
+  await expect(calc(page).getByTestId('time-left-read')).toHaveText('= 1 minute 30 seconds');
   await field.fill('2m');
+  await expect(calc(page).getByTestId('time-left-read')).toHaveCount(0);
   await field.press('Tab');
   const key = await page.evaluate(
     () => Object.keys(JSON.parse(localStorage.getItem('adcom-mission-tracker:v2:adcom')!).motherland.cycleEnds)[0]

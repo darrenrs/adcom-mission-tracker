@@ -22,6 +22,7 @@ import type { SavedResult } from '@/storage/documents';
 import { CALCULATION_DEBOUNCE_MS, calculatorFingerprint, cycleEndInstant, cycleRemainingText } from './timing';
 import type { EtaRange } from '@/engine/simulate';
 import { useSession, useTracker } from '@/state/store';
+import { primaryButton } from '@/ui/buttonStyles';
 import { HelpTip } from '@/ui/HelpTip';
 import { CalculatorOptions, type OptionsState } from './CalculatorOptions';
 import { COMRADES_KEY, CPS_KEY, generatorKey, PROGRESS_KEY, RESOURCE_KEY, isInvalidAmount } from './fields';
@@ -45,8 +46,8 @@ type Outcome =
   | { kind: 'tradeLimit' }
   | { kind: 'failed'; message: string };
 
-const primaryButton =
-  'inline-flex min-h-control items-center justify-center gap-2 rounded-lg bg-accent px-5 text-sm font-medium text-white enabled:hover:opacity-90 disabled:opacity-50 dark:text-black';
+/** Outcomes about the inputs themselves, which stop a plan as well as an ordinary calculation. */
+const INPUT_PROBLEMS: ReadonlySet<Outcome['kind']> = new Set(['fix', 'unsupported', 'tradeLimit']);
 const NO_CALCULATOR = 'There is no calculator for this kind of mission.';
 
 export function MissionCalculator({ mission }: { mission: Mission }) {
@@ -387,15 +388,19 @@ function CalculatorBody({ mission, industryId, resourceId }: BodyProps) {
         />
       </CalculatorOptions>
 
-      <div className="flex flex-wrap items-center gap-2">
-        <button type="submit" disabled={running} className={primaryButton}>
-          {running ? 'Calculating…' : 'Calculate'}
-        </button>
-      </div>
+      {/* The Planner has its own "Run plan" button, with the plan's result under it. */}
+      {!plannerOpen && (
+        <div className="flex flex-wrap items-center gap-2">
+          <button type="submit" disabled={running} className={primaryButton}>
+            {running ? 'Calculating…' : 'Calculate'}
+          </button>
+        </div>
+      )}
 
       <RevRushCalculationNote onOpenPlanner={() => setPlannerOpen(true)} />
       <div role="status" aria-live="polite" className="min-h-5 text-sm">
-        {session.saved.results[mission.Id] && (
+        {/* One answer at a time: the ordinary ETA is kept, but hidden while the Planner is open. */}
+        {!plannerOpen && session.saved.results[mission.Id] && (
           <SavedOutcome
             result={session.saved.results[mission.Id]!}
             powers={powers}
@@ -404,7 +409,7 @@ function CalculatorBody({ mission, industryId, resourceId }: BodyProps) {
             eventEnd={session.mode === 'lte' ? session.lteInfo?.EndTimeMillis : undefined}
           />
         )}
-        {outcome && !(outcome.kind === 'done' && session.saved.results[mission.Id]) && (
+        {outcome && (plannerOpen ? INPUT_PROBLEMS.has(outcome.kind) : !(outcome.kind === 'done' && session.saved.results[mission.Id])) && (
           <OutcomeText outcome={outcome} powers={powers} researchers={researchersWord.toLowerCase()} comrades={comrade.toLowerCase()} />
         )}
       </div>

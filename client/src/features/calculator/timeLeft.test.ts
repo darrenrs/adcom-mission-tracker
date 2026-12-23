@@ -1,7 +1,23 @@
 import { describe, expect, it } from 'vitest';
-import { cycleProgress, parseTimeLeft } from './timeLeft';
+import { cycleProgress, durationWords, parseTimeLeft } from './timeLeft';
+
+describe('durationWords', () => {
+  it.each([
+    [30600, '8 hours 30 minutes'],
+    [90061, '1 day 1 hour 1 minute 1 second'],
+    [330, '5 minutes 30 seconds'],
+    [59.6, '1 minute'],
+    [0, '0 seconds']
+  ])('writes %s', (seconds, words) => expect(durationWords(seconds)).toBe(words));
+});
 
 describe('parseTimeLeft', () => {
+  it('reads a clock time as hours:minutes only when asked', () => {
+    expect(parseTimeLeft('8:30')).toEqual({ seconds: 510 });
+    expect(parseTimeLeft('8:30', 'hours')).toEqual({ seconds: 30600 });
+    expect(parseTimeLeft('8:75', 'hours')).toHaveProperty('error');
+  });
+
   it.each([
     ['24m', 1440],
     ['1h 5m', 3900],

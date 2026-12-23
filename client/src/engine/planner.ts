@@ -187,7 +187,7 @@ export function runPlan(input: PlannerInput): PlanResult {
               goalsMet([segment.stop.kind === 'target' ? segment.stop.goal : { kind: 'resource', qty: Infinity }], advance(time).state),
             MAX_PLAN_SECONDS - elapsed
           );
-    if (!validAmount(seconds) || elapsed + seconds > MAX_PLAN_SECONDS) throw new Error('A segment cannot reach its stop within one year.');
+    if (!validAmount(seconds) || elapsed + seconds > MAX_PLAN_SECONDS) throw new Error('A step cannot reach its amount within one year.');
     const next = advance(seconds);
     state = next.state;
     if (![...state.counts, state.earned, state.comrades].every(Number.isFinite))

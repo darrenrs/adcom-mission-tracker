@@ -29,6 +29,10 @@ it('round-trips a draft and translates time text, targets and real purchase acti
     action: { kind: 'count', tier: 1, qty: 5000 }
   });
   expect(durationSeconds('1h 5m')).toBe(3900);
+  expect(durationSeconds('8:30')).toBe(30600);
+  expect(durationSeconds('8:30:15')).toBe(30615);
+  expect(() => durationSeconds('8:75')).toThrow('hours:minutes');
+  expect(() => durationSeconds('')).toThrow('hours:minutes');
 });
 it('reads balance bonus rules and selects the player-provided session and reset', () => {
   const draft = defaultPlan();

@@ -1,3 +1,14 @@
+## Planner layout (23 December 2026)
+
+From the owner's test of the Planner: boxes sat wherever they fitted, and nothing said whether `xx:xx` is hh:mm or mm:ss. Approved from a mockup ("Build it"). The calculations do not change.
+
+1. Each step has two rows in fixed columns: "Play [mode] [for a set time / until I have] [number] [thing]" and "Then [action] [number] [thing]". Numbers and things always sit in the same columns. Phones stack the same order in two columns.
+2. Planner times read `8:30` as hours:minutes (`8:30:00` still works). A line under every Planner time box spells out how it was read, or gives both formats when it cannot be read.
+3. The same time box for Total time and Time until ad reset, with fixed rows in both sections.
+4. One answer at a time: while the Planner is open its "Run plan" button replaces Calculate and the ordinary ETA is hidden (not deleted). It returns when the Planner closes.
+5. The limits paragraph moves into a help bubble.
+6. The calculator's "Time left" keeps `5:30` as minutes:seconds, like the game's timers, and says so in words while such a time is typed.
+
 ## Round 9: last fixes before release (26 November 2026)
 
 From the owner's review of Round 8. No open questions; each item is the owner's exact instruction.
