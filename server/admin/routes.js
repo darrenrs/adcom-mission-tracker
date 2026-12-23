@@ -10,7 +10,7 @@ const safeEqual = (a, b) =>
   timingSafeEqual(Buffer.from(a), Buffer.from(b));
 
 /** Injected dependencies exist for direct handler tests; production has no stub-login switch. */
-export function registerAdminRoutes(app, { env = process.env, fetchImpl = fetch, now = Date.now } = {}) {
+export function registerAdminRoutes(app, { env = process.env, fetchImpl = fetch, now = Date.now, logger = console } = {}) {
   const secret = env.ADMIN_SESSION_SECRET || '';
   const ids = new Set(
     (env.ADMIN_DISCORD_IDS || '')
@@ -99,22 +99,50 @@ export function registerAdminRoutes(app, { env = process.env, fetchImpl = fetch,
     });
     res.redirect(`https://discord.com/oauth2/authorize?${params}`);
   });
+  // Each cause has its own message, so a failed sign-in can be fixed without guessing. Logs name the cause, never a value.
+  const refuse = (res, status, cause, message) => {
+    logger.warn?.(`[admin] sign-in refused: ${cause}`);
+    res
+      .status(status)
+      .type('html')
+      .send(`<!doctype html><title>Sign-in failed</title><p>${message}</p><p><a href="${adminPage}">Back to the admin page</a></p>`);
+  };
   app.get('/api/admin/auth/callback', oauthLimit, async (req, res) => {
-    const payload = verify(cookies(req).adcom_admin_state);
+    const stateCookie = cookies(req).adcom_admin_state;
+    const payload = verify(stateCookie);
     cookie(res, 'adcom_admin_state', '', 0);
     const state = typeof req.query.state === 'string' ? req.query.state : '';
     const expiry = pending.get(state);
     pending.delete(state);
-    if (
-      !configured ||
-      payload?.kind !== 'state' ||
-      !safeEqual(payload.state, state) ||
-      !expiry ||
-      expiry <= now() ||
-      typeof req.query.code !== 'string' ||
-      (req.query.iss && req.query.iss !== 'https://discord.com')
-    )
-      return res.status(400).send('Invalid or expired sign-in. Try again.');
+    const problem = !configured
+      ? [503, 'not configured', 'Discord admin sign-in is not configured.']
+      : req.query.error === 'access_denied'
+        ? [400, 'cancelled on Discord', 'Sign-in was cancelled on the Discord page.']
+        : req.query.error
+          ? [400, 'Discord returned an error', 'Discord returned an error instead of signing you in.']
+          : !stateCookie
+            ? [
+                400,
+                'no cookie',
+                'This browser did not send the sign-in cookie. Start and finish in the same browser, with cookies allowed.'
+              ]
+            : payload?.kind !== 'state'
+              ? [400, 'cookie expired or not valid', 'The sign-in took longer than 10 minutes, or its cookie is not valid.']
+              : !safeEqual(payload.state, state)
+                ? [400, 'cookie from another attempt', 'This sign-in does not match the latest one started in this browser.']
+                : !expiry || expiry <= now()
+                  ? [400, 'already used or server restarted', 'This sign-in was already used, or the server restarted after it began.']
+                  : req.query.iss && req.query.iss !== 'https://discord.com'
+                    ? [400, 'unexpected issuer', 'The reply did not come from the expected Discord address.']
+                    : typeof req.query.code !== 'string'
+                      ? [400, 'no code', 'Discord did not send a sign-in code.']
+                      : null;
+    if (problem) {
+      // A repeated return from Discord (a reload, or a browser that loads the page twice) finds the session already made.
+      if (session(req)) return res.redirect(adminPage);
+      return refuse(res, ...problem);
+    }
+    let step = 'code check';
     try {
       const tokenResponse = await fetchImpl('https://discord.com/api/oauth2/token', {
         method: 'POST',
@@ -128,16 +156,20 @@ export function registerAdminRoutes(app, { env = process.env, fetchImpl = fetch,
         }),
         signal: AbortSignal.timeout(10_000)
       });
-      if (!tokenResponse.ok) throw new Error('oauth');
+      if (!tokenResponse.ok) {
+        step = `code check, status ${tokenResponse.status}`;
+        throw new Error('oauth');
+      }
       const token = await tokenResponse.json();
       if (typeof token.access_token !== 'string') throw new Error('oauth');
+      step = 'account lookup';
       const profileResponse = await fetchImpl('https://discord.com/api/users/@me', {
         headers: { Authorization: `Bearer ${token.access_token}` },
         signal: AbortSignal.timeout(10_000)
       });
       if (!profileResponse.ok) throw new Error('oauth');
       const profile = await profileResponse.json();
-      if (!ids.has(profile.id)) return res.status(403).send('This Discord account is not an admin.');
+      if (!ids.has(profile.id)) return refuse(res, 403, 'account not on the admin list', 'This Discord account is not an admin.');
       cookie(
         res,
         'adcom_admin',
@@ -146,7 +178,8 @@ export function registerAdminRoutes(app, { env = process.env, fetchImpl = fetch,
       );
       res.redirect(adminPage);
     } catch {
-      res.status(502).send('Discord sign-in failed. Try again.');
+      // Not 502: Cloudflare replaces that page with its own, which hides this message.
+      refuse(res, 500, step, `Discord did not confirm the sign-in (${step}).`);
     }
   });
   app.post('/api/admin/logout', requireAdmin, requireCsrf, (_req, res) => {

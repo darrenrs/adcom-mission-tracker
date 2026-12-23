@@ -18,7 +18,7 @@ afterEach(() => {
   while (servers.length) servers.pop().close();
 });
 const response = (data, status = 200) => new Response(JSON.stringify(data), { status, headers: { 'Content-Type': 'application/json' } });
-async function setup({ overrides = {}, user = '123456789', clock = () => 1000, upstream, trustProxy } = {}) {
+async function setup({ overrides = {}, user = '123456789', clock = () => 1000, upstream, trustProxy, logger = { warn: vi.fn() } } = {}) {
   const fetchImpl = vi.fn(
     upstream ||
       (async (url) =>
@@ -33,7 +33,7 @@ async function setup({ overrides = {}, user = '123456789', clock = () => 1000, u
   const app = express();
   if (trustProxy !== undefined) app.set('trust proxy', trustProxy);
   app.use(express.json());
-  registerAdminRoutes(app, { env: { ...env, ...overrides }, fetchImpl, now: clock });
+  registerAdminRoutes(app, { env: { ...env, ...overrides }, fetchImpl, now: clock, logger });
   const server = await new Promise((resolve) => {
     const s = app.listen(0, '127.0.0.1', () => resolve(s));
   });
@@ -54,7 +54,7 @@ async function setup({ overrides = {}, user = '123456789', clock = () => 1000, u
     const s = await get('/session', { headers: { Cookie: cookie } });
     return { cookie, csrf: (await s.json()).csrf, r };
   };
-  return { get, begin, login, fetchImpl };
+  return { get, begin, login, fetchImpl, logger };
 }
 it('protects both routes and exposes no controls when signed out', async () => {
   const { get, fetchImpl } = await setup();
@@ -232,6 +232,59 @@ it('does not leak Discord failure details', async () => {
   });
   const b = await begin();
   const r = await get(`/auth/callback?code=c&state=${b.state}`, { headers: { Cookie: b.cookie } });
-  expect(r.status).toBe(502);
+  expect(r.status).toBe(500);
   expect(await r.text()).not.toContain('private token');
+});
+it('names the cause of a refused sign-in without echoing or logging any value', async () => {
+  let now = 1000;
+  const { begin, get, fetchImpl, logger } = await setup({ clock: () => now });
+  const attempt = async (query: (state: string) => string, cookie: (own: string) => string = (own) => own, wait = 0) => {
+    const b = await begin();
+    now += wait;
+    const r = await get(`/auth/callback?${query(b.state)}`, { headers: { Cookie: cookie(b.cookie) } });
+    const text = await r.text();
+    expect(r.status).toBe(400);
+    expect(text).not.toContain(b.state);
+    expect(text).not.toContain('<script');
+    return text;
+  };
+  expect(await attempt((s) => `error=access_denied&state=${s}`)).toContain('cancelled');
+  expect(await attempt((s) => `error=%3Cscript%3E&state=${s}`)).toContain('returned an error');
+  expect(
+    await attempt(
+      (s) => `code=secret-code&state=${s}`,
+      () => ''
+    )
+  ).toContain('did not send the sign-in cookie');
+  now += 900001;
+  expect(await attempt(() => 'code=secret-code&state=other')).toContain('does not match');
+  expect(await attempt((s) => `state=${s}`)).toContain('did not send a sign-in code');
+  expect(await attempt((s) => `code=secret-code&state=${s}`, undefined, 600001)).toContain('10 minutes');
+  expect(fetchImpl).not.toHaveBeenCalled();
+  expect(logger.warn).toHaveBeenCalledTimes(6);
+  expect(JSON.stringify(logger.warn.mock.calls)).not.toMatch(/secret-code|script|adcom_admin/);
+});
+it('sends a repeated return from Discord to the admin page when already signed in', async () => {
+  const { begin, get, fetchImpl } = await setup();
+  const b = await begin();
+  const url = `/auth/callback?code=c&state=${b.state}`;
+  const first = await get(url, { headers: { Cookie: b.cookie } });
+  const sessionCookie = first.headers
+    .getSetCookie()
+    .find((c) => c.startsWith('adcom_admin='))
+    .split(';')[0];
+  const calls = fetchImpl.mock.calls.length;
+  const again = await get(url, { headers: { Cookie: `${b.cookie}; ${sessionCookie}` } });
+  expect(again.status).toBe(302);
+  expect(again.headers.get('location')).toBe('/admin.html');
+  expect(fetchImpl.mock.calls.length).toBe(calls);
+  const signedOut = await get(url, { headers: { Cookie: b.cookie } });
+  expect(await signedOut.text()).toContain('already used');
+});
+it('says which Discord step failed, with its status only', async () => {
+  const { begin, get } = await setup({ upstream: async () => response({ error: 'invalid_grant', detail: 'private' }, 400) });
+  const b = await begin();
+  const text = await (await get(`/auth/callback?code=c&state=${b.state}`, { headers: { Cookie: b.cookie } })).text();
+  expect(text).toContain('code check, status 400');
+  expect(text).not.toContain('private');
 });
