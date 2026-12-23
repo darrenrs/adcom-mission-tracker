@@ -7,6 +7,12 @@
 
 Start here when picking the work up, then read `PUBLIC_BETA_HANDOFF.md` for the work before the public beta. The plan history is in `PLAN_HISTORY.md` in the repo; the newest section is at the top. `deploy.yml` only deploys `master`.
 
+## Dependency update (23 December 2026)
+
+- `npm audit fix` cleared the 7 production warnings (axios, body-parser, follow-redirects, form-data, path-to-regexp, proxy-addr, qs), and Vite went from 8.3.5 to 8.4.5 for a critical development-server fix. `npm audit` reports 0.
+- A clean production install (`npm ci --omit=dev`) starts and serves the pages, data and admin session route.
+- Checks: typecheck and build pass; 977 units pass; browser suite 395 passed, 25 skipped, 6 failed because two test servers rebuilt the shared Vite cache at once right after the upgrade; with the cache rebuilt by one server, all Help and Game View tests pass (repeated 4 times). After changing Vite, run one test server first.
+
 ## Planner layout (23 December 2026)
 
 The plan is the top section of `PLAN_HISTORY.md`. The calculations did not change.
