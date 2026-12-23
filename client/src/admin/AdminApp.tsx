@@ -178,7 +178,6 @@ export function AdminApp() {
                 Data version
                 <input
                   className={inputClass}
-                  placeholder="6.59"
                   pattern="[0-9]+(\.[0-9]+){1,3}"
                   value={version}
                   onChange={(event) => setVersion(event.target.value)}
