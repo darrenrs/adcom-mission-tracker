@@ -1,7 +1,7 @@
 #!/bin/bash
 
 # Automatically retrieve the latest commit hash
-export COMMIT_HASH=$(git rev-parse --short=8 HEAD)
+export COMMIT_HASH=$(git rev-parse --short=7 HEAD)
 
 docker network inspect adcom-sites >/dev/null 2>&1 || docker network create adcom-sites
 
