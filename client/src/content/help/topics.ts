@@ -23,3 +23,5 @@ export const helpTopics = order.map((id) => {
   if (!markdown) throw new Error(`Missing Help topic: ${id}`);
   return { id, title: markdown.split('\n')[0]!.replace(/^#\s+/, ''), markdown };
 });
+/** Topics without the owner's placeholder marker. Only these are shown to players. */
+export const finishedHelpTopics = helpTopics.filter((topic) => !topic.markdown.includes(HELP_PLACEHOLDER));

@@ -1,25 +1,17 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 const helpFolder = fileURLToPath(new URL('../../client/src/content/help/', import.meta.url));
-const pendingTopics = readdirSync(helpFolder).filter(
-  (name) => name.endsWith('.md') && readFileSync(helpFolder + name, 'utf8').includes('OWNER_HELP_PLACEHOLDER')
-).length;
+const finishedTopics = readdirSync(helpFolder).filter(
+  (name) => name.endsWith('.md') && !readFileSync(helpFolder + name, 'utf8').includes('OWNER_HELP_PLACEHOLDER')
+);
 import { expect, test } from '@playwright/test';
-test('renders the Markdown Help scaffold with topic anchors at every width', async ({ page }, testInfo) => {
+test('shows only finished Help topics, and Coming soon while there are none', async ({ page }) => {
   await page.goto('?title=adcom&mode=evergreen&view=help');
   await expect(page.getByRole('heading', { name: 'Help', exact: true })).toBeVisible();
-  const index = page.getByRole('navigation', { name: 'Help topics' });
-  await expect(index.getByRole('link')).toHaveCount(16);
-  await expect(page.locator('[data-help-placeholder="true"]')).toHaveCount(pendingTopics);
-  await expect(page.getByText('OWNER_HELP_PLACEHOLDER: owner to write.', { exact: true })).toHaveCount(pendingTopics);
-  await index.getByRole('link', { name: 'Custom Objective', exact: true }).click();
-  await expect(page).toHaveURL(/#help-custom-objective$/);
-  const section = page.locator('#help-custom-objective');
-  await expect(section.getByRole('heading', { name: 'Custom Objective', exact: true })).toBeVisible();
-  if (pendingTopics)
-    await expect(page.locator('[data-help-placeholder="true"]').first().locator('blockquote')).toHaveCSS('border-style', 'dashed');
+  await expect(page.getByText('OWNER_HELP_PLACEHOLDER')).toHaveCount(0);
+  await expect(page.getByTestId('help-coming-soon')).toHaveCount(finishedTopics.length ? 0 : 1);
+  await expect(page.locator('section[id^="help-"]')).toHaveCount(finishedTopics.length);
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(1);
-  await page.screenshot({ path: testInfo.outputPath('help-placeholder.png'), fullPage: true });
 });
 test('opens Help from Settings without changing the primary tab list', async ({ page }) => {
   await page.goto('?title=adcom&mode=evergreen&rank=2');
@@ -50,10 +42,10 @@ test('Back goes to Game View when Help was opened directly', async ({ page }) =>
   await expect(page.getByRole('navigation', { name: 'Main' }).locator('[aria-current="page"]')).toHaveText('Game View');
 });
 
-test('More help opens the Help page at the topic', async ({ page }) => {
+test('More help opens the Help page with the topic in the URL', async ({ page }) => {
   await page.goto('?title=adcom&mode=evergreen&view=missions');
   await page.getByRole('button', { name: 'Help: Missions' }).click();
   await page.getByTestId('more-help').click();
   await expect(page).toHaveURL(/view=help.*topic=missions|topic=missions.*view=help/);
-  await expect(page.locator('#help-missions')).toBeInViewport();
+  await expect(page.getByRole('heading', { name: 'Help', exact: true })).toBeVisible();
 });

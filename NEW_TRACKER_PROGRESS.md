@@ -1,11 +1,18 @@
 # New Tracker: Progress and Handoff
 
 **Status:** Every public-beta workstream is implemented or has only owner-supplied input/validation remaining. A/F/D/E/G are done for this brief; B/H/C are implementation-complete with the specific owner-only items listed below. Help prose and in-game scenario values are intentionally deferred. Historical phase notes are retained; dated public-beta sections and `PUBLIC_BETA_HANDOFF.md` take precedence.
-**Branch:** `new-tracker` is at `1d9c639` (public beta plus the audit fixes; `public-beta` was deleted on 26 November). Rounds 8 and 9 are committed on `claude/heuristic-cartwright-38153b`; Round 8 was fast-forwarded into `new-tracker` (`1d9c639`) and Round 9 sits on top. `master` has not moved and nothing has been pushed; the owner fast-forwards `new-tracker` after review.
+**Branch:** `new-tracker` is at `7a2dde2` (public beta plus the audit fixes; `public-beta` was deleted on 26 November). Rounds 8 and 9 are committed on `claude/heuristic-cartwright-38153b`; both were fast-forwarded into `new-tracker`. `master` has not moved and nothing has been pushed; the owner fast-forwards `new-tracker` after review.
 **Beta:** https://azimuth.idlegametools.com/adcom-mission-tracker/, run from a separate VPS folder (see Beta deployment). The live tracker on `master` is untouched.
-**Last updated:** 26 November 2026.
+**Last updated:** 22 December 2026.
 
 Start here when picking the work up, then read `PUBLIC_BETA_HANDOFF.md` for the work before the public beta. The plan history is in `PLAN_HISTORY.md` in the repo; the newest section is at the top. `deploy.yml` only deploys `master`.
+
+## Help shows "Coming soon" (22 December 2026)
+
+- Help lists only topics whose file no longer contains `OWNER_HELP_PLACEHOLDER`, and says "Coming soon" while there are none (all 16 today). Finishing a topic's file publishes it with no code change. "Using the Missions page" is hidden with its unfinished topic.
+- The owner confirmed that old saves are still deleted once the migration has verified the new ones, so putting the old tracker back would not bring back players' progress.
+- Checks: typecheck and build pass; 971 units pass; browser suite 394 passed, 25 skipped, 1 load-only timeout (`game.spec.ts:217`, then 10 of 10 alone).
+- Still with the owner: the `?` bubble texts (four are placeholders) and the Planner's presentation.
 
 ## Round 9: last fixes before release (26 November 2026)
 

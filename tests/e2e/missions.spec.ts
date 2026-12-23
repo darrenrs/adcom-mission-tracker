@@ -98,8 +98,6 @@ test('the Missions page has a header with Help, and no How to use card', async (
   await expect(page.getByText('Placeholder: help text to come.')).toBeVisible();
   await page.getByTestId('more-help').click();
   await expect(page).toHaveURL(/view=help.*topic=missions/);
-  await expect(page.getByRole('heading', { name: 'Using the Missions page' })).toBeInViewport();
-  await expect(page.getByText('Tap a Current mission to complete it.')).toBeVisible();
 });
 
 test('Current says so when every mission is complete', async ({ page }) => {
