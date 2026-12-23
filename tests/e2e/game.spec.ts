@@ -5,7 +5,7 @@ const OPEN = '?title=adcom&mode=evergreen&rank=2';
 const generators = (page: Page) => page.getByRole('list', { name: 'Generators' });
 const stocks = (page: Page) => page.getByRole('region', { name: 'Stocks' });
 const resourcesBox = (page: Page) => page.getByRole('list', { name: 'Industries' });
-const PROGRESS_NOTE = 'Generator progress bars do not update values; only manual updating is supported.';
+const PROGRESS_NOTE = /simulate running it \(values do not actually change\)/;
 
 /** Raises Ringo Ringlet's card, the Farmers automator, through the card popover. */
 async function raiseFarmersCard(page: Page, times = 1) {
@@ -278,7 +278,7 @@ test('starts with a Game View header and orders the sections', async ({ page }) 
   expect(resources).toBeLessThan(stocksTop);
   expect(stocksTop).toBeLessThan(boosts);
   expect(boosts).toBeLessThan(generatorsTop);
-  for (const name of ['Game View', 'Active Missions', 'Resources', 'Generators']) {
+  for (const name of ['Game View', 'Active Missions', 'Resources', 'Boosts', 'Generators']) {
     await expect(page.getByRole('button', { name: `Help: ${name}` })).toBeVisible();
   }
 });
@@ -550,7 +550,7 @@ test('the Custom objective link sits inside the centred details container', asyn
   await farmers.getByRole('button', { name: 'Farmers - Tier 1 details' }).click();
   const panel = farmers.getByTestId('generator-details');
   const link = panel.getByTestId('custom-objective-link');
-  await expect(link).toBeVisible();
+  await expect(link).toHaveText('Click to set custom objective');
   const box = (await panel.boundingBox())!;
   const at = (await link.boundingBox())!;
   expect(at.x).toBeGreaterThanOrEqual(box.x - 1);

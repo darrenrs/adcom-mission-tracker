@@ -52,6 +52,23 @@ test('custom resource, generator and comrade objectives share counts and remembe
   await expect(page.getByLabel('Target amount', { exact: true })).toHaveValue('200');
   await expect(calc.getByLabel('# of Comrades', { exact: true })).toHaveValue('50');
 });
+test('the target amount explains itself and takes both number forms', async ({ page }) => {
+  await page.goto(custom);
+  await page.getByRole('button', { name: 'Help: Target amount' }).click();
+  await expect(page.getByText('Enter any positive number (e.g., 12.34 AA or 1.234e16).')).toBeVisible();
+  await page.keyboard.press('Escape');
+  const target = page.getByLabel('Target amount', { exact: true });
+  await expect(page.getByRole('region', { name: 'Calculator' })).toHaveCount(0);
+  for (const [typed, shown] of [
+    ['12.34 AA', '12.34 AA'],
+    ['1.234e16', '12.34 AA']
+  ] as const) {
+    await target.fill(typed);
+    await target.blur();
+    await expect(target).toHaveValue(shown);
+    await expect(page.getByRole('region', { name: 'Calculator' })).toBeVisible();
+  }
+});
 test('runs saved offline-buy-offline steps inline and spends the real costs', async ({ page }, testInfo) => {
   await page.goto(own);
   const calc = page.getByRole('region', { name: 'Calculator' });

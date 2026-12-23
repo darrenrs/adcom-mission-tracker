@@ -23,7 +23,7 @@ export function MissionsPage() {
       <div className="flex items-center gap-1">
         <h1 className="text-lg font-semibold">Missions</h1>
         <HelpTip label="Missions" topic="missions">
-          <p>Placeholder: help text to come.</p>
+          <p>View every mission in one page. Completing a future mission will retroactively complete all previous missions.</p>
         </HelpTip>
       </div>
       <Banners session={session} />

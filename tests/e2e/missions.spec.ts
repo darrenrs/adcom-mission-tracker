@@ -95,7 +95,7 @@ test('the Missions page has a header with Help, and no How to use card', async (
   await expect(page.getByText('Tap a')).toHaveCount(0);
 
   await page.getByRole('button', { name: 'Help: Missions' }).click();
-  await expect(page.getByText('Placeholder: help text to come.')).toBeVisible();
+  await expect(page.getByText(/^View every mission in one page\./)).toBeVisible();
   await page.getByTestId('more-help').click();
   await expect(page).toHaveURL(/view=help.*topic=missions/);
 });

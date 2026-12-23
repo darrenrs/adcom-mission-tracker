@@ -87,6 +87,9 @@ test('looks up a PlayFab ID, remembers it, and shows the results', async ({ page
   await page.goto('?title=adcom&mode=lte');
   await page.getByRole('button', { name: 'Leaderboard' }).click();
   await expect(page).toHaveURL(/view=leaderboard/);
+  await page.getByRole('button', { name: 'Help: Leaderboard' }).click();
+  await expect(page.getByText(/^View the global leaderboard for any event/)).toBeVisible();
+  await page.keyboard.press('Escape');
 
   const field = page.getByLabel('PlayFab ID');
   await field.fill('abc123');

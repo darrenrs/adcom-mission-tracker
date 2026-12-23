@@ -40,10 +40,9 @@ export function AirdropsPanel() {
             Airdrop rewards by rank
           </h2>
           <HelpTip label="Airdrops" topic="airdrops">
-            <p>What each airdrop gives at each rank. Resource and comrade airdrops give production time; the others give an amount.</p>
+            <p>Resources are given in online time. Declined airdrop ads may reappear during the current cycle.</p>
           </HelpTip>
         </div>
-        <p className="text-sm text-muted">Resource and comrade airdrops give that much production time; the others give the amount shown.</p>
       </div>
       <div data-scroll-box className={`max-h-[70dvh] overflow-auto ${box}`}>
         <table className={tableClass}>

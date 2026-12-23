@@ -242,12 +242,13 @@ function SectionHeading({ id, title, topic, children }: { id: string; title: str
   );
 }
 
-const HELP_PLACEHOLDER = <p>Placeholder: help text to come.</p>;
-
 function MissionsHeading() {
   return (
     <SectionHeading id="missions-heading" title="Active Missions" topic="missions">
-      {HELP_PLACEHOLDER}
+      <p>
+        Click a mission to mark it complete. You can also get to the calculator by clicking the reward icon or change the current progress by
+        typing a number into the progress bar.
+      </p>
     </SectionHeading>
   );
 }
@@ -315,7 +316,7 @@ function Resources({ activeId }: { activeId: string }) {
   return (
     <section aria-labelledby="resources-heading" className="mt-3">
       <SectionHeading id="resources-heading" title="Resources" topic="game-view">
-        {HELP_PLACEHOLDER}
+        <p>Click a resource name to switch to that resource on the page.</p>
       </SectionHeading>
       {/* Industries stay in the game's order; the active one widens to hold its amount, so the field moves with it. */}
       <ul aria-label="Industries" className={`flex items-center gap-0.5 p-1 ${box}`}>
@@ -352,9 +353,9 @@ function BoostRow() {
 
   return (
     <section aria-labelledby="boosts-heading" className="mt-3">
-      <h2 id="boosts-heading" className={HEADING}>
-        Boosts
-      </h2>
+      <SectionHeading id="boosts-heading" title="Boosts" topic="game-view">
+        <p>View the current RevRush and propaganda boost.</p>
+      </SectionHeading>
       <div className="flex items-center gap-2">
         <RevRushPanel />
         {boost && (
@@ -651,7 +652,7 @@ function Generators({ industryId }: { industryId: string }) {
   return (
     <section aria-labelledby="generators-heading" className="mt-3 space-y-1.5">
       <SectionHeading id="generators-heading" title="Generators" topic="game-view">
-        <p>Generator progress bars do not update values; only manual updating is supported.</p>
+        <p>Quickly edit your generator numbers, or click the generator icon to simulate running it (values do not actually change).</p>
       </SectionHeading>
       {anyCrits && (
         <div className="space-y-1 text-xs text-muted">
@@ -687,7 +688,7 @@ export function GameViewPage() {
       <div className="flex items-center gap-1">
         <h1 className="text-lg font-semibold">Game View</h1>
         <HelpTip label="Game View" topic="game-view">
-          <p>Placeholder: help text to come.</p>
+          <p>View your active missions, resources, generators, just like how they appear in-game.</p>
         </HelpTip>
       </div>
       <Banners session={session} />

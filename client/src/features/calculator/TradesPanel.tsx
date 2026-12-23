@@ -32,7 +32,7 @@ export function TradesPanel({ fields }: { fields: TradeFields }) {
           </span>
         </p>
         <HelpTip label="Trades" topic="trades">
-          <p>Enter what the next trade of each resource costs; the trades and the trade researchers add up to your comrades per second.</p>
+          <p>Enter the value of the next trade as displayed in-game as well as your trade researchers.</p>
         </HelpTip>
       </div>
 

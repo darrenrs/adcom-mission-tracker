@@ -25,7 +25,7 @@ export function ReferencePage() {
       <div className="flex items-center gap-1">
         <h1 className="text-lg font-semibold">Reference</h1>
         <HelpTip label="Reference" topic="reference">
-          <p>Facts about the event or Motherland on display, read from the game&apos;s data. Capsule contents use the researcher levels you set.</p>
+          <p>Statistics and information about the current balance.</p>
         </HelpTip>
       </div>
 

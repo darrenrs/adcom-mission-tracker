@@ -16,7 +16,7 @@ export function GeneratorInfo({ generator }: { generator: Generator }) {
           className="min-h-control text-sm font-medium text-accent underline-offset-2 hover:underline"
           onClick={() => navigate({ view: 'production', tab: 'objective', objective: generator.Id, mission: null })}
         >
-          Custom objective
+          Click to set custom objective
         </button>
       </div>
     </GeneratorDetailsView>

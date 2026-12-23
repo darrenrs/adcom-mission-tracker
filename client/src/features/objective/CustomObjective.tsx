@@ -45,19 +45,19 @@ export function CustomObjective() {
   }
   return (
     <div className="space-y-3">
-      <div className="flex items-center gap-1">
-        <p className="text-sm text-muted">Choose an amount to own; your counts and researchers are shared with mission calculators.</p>
-        <HelpTip label="Custom Objective" topic="custom-objective">
-          <p>Pick any resource, generator count or comrades, and a target amount, to get an ETA outside the mission list.</p>
-        </HelpTip>
-      </div>
-      <div className="grid gap-2 rounded-xl border border-line bg-surface p-3 sm:grid-cols-2">
+      <p className="text-sm text-muted">Enter any value with any generator or resource type to calculate a custom objective.</p>
+      <div className="grid gap-2 rounded-xl border border-line bg-surface p-3 sm:grid-cols-2 sm:items-end">
         <div className="grid min-w-0 gap-1 text-sm">
           <span>Objective</span>
           <ObjectivePicker choices={choices} value={id} onChange={(next) => save(next, text)} />
         </div>
-        <label className="grid min-w-0 gap-1 text-sm">
-          Target amount
+        <div className="grid min-w-0 text-sm">
+          <div className="flex items-center gap-1">
+            <span>Target amount</span>
+            <HelpTip label="Target amount" topic="custom-objective">
+              <p>Enter any positive number (e.g., 12.34 AA or 1.234e16).</p>
+            </HelpTip>
+          </div>
           <input
             aria-label="Target amount"
             className="min-h-control min-w-0 rounded-lg border border-line bg-raised px-2 font-mono"
@@ -69,13 +69,9 @@ export function CustomObjective() {
               if (mission) save(id, formatAmount(amount, session.title.powers));
             }}
           />
-        </label>
+        </div>
       </div>
-      {mission ? (
-        <MissionCalculator mission={mission} />
-      ) : (
-        <p className="text-sm text-muted">Enter a positive target amount to open the calculator.</p>
-      )}
+      {mission && <MissionCalculator mission={mission} />}
     </div>
   );
 }

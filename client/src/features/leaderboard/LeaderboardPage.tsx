@@ -20,6 +20,7 @@ import {
 import type { MissionReward } from '@/domain/types';
 import { partIconUrl } from '@/features/mission/MissionPage';
 import { formatAmount, rewardAmountText } from '@/domain/inputSteps';
+import { HelpTip } from '@/ui/HelpTip';
 import { inputClass } from '@/ui/inputStyles';
 import { PLAYER_ID, useSession, useTracker } from '@/state/store';
 import { RankDistribution } from './RankChart';
@@ -522,7 +523,12 @@ export function LeaderboardPage() {
 
   return (
     <div className="mx-auto max-w-7xl space-y-4">
-      <h1 className="text-lg font-semibold">Leaderboard</h1>
+      <div className="flex items-center gap-1">
+        <h1 className="text-lg font-semibold">Leaderboard</h1>
+        <HelpTip label="Leaderboard" topic="leaderboard">
+          <p>View the global leaderboard for any event and shortboard statistics for recent events. Data update every few minutes.</p>
+        </HelpTip>
+      </div>
       <PlayerIdForm busy={lookup.state === 'loading' || refreshing} onShow={() => setRequest((n) => n + 1)} />
       {(lookup.state === 'loading' || refreshing) && <p role="status" className="text-sm text-muted">Loading results…</p>}
       {lookup.state === 'missing' && <p role="status" className="text-sm">No results for this PlayFab ID in this event. Check the ID, or join the event in the game first.</p>}

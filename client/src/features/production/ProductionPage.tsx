@@ -57,7 +57,7 @@ export function ProductionPage() {
       <div className="flex items-center gap-1">
         <h1 className="text-lg font-semibold">Production</h1>
         <HelpTip label="Production" topic="production">
-          <p>Every generator, researcher and trade in one place. Levels you set here are the same ones the mission calculators use.</p>
+          <p>View all generators, researchers, trades in one page, and simulate a custom objective.</p>
         </HelpTip>
       </div>
 
@@ -88,10 +88,7 @@ export function ProductionPage() {
             <div className="flex flex-wrap items-center gap-1.5">
               <ResearcherBulkActions researchers={researchers} word={researchersWord} />
               <HelpTip label={researchersWord} topic="researchers">
-                <p>
-                  Every researcher in this game. Set the levels you own; the mission calculators use them. Cards that do not change
-                  production keep their level too.
-                </p>
+                <p>View all researchers and set their levels.</p>
               </HelpTip>
             </div>
             <ResearcherGrid researchers={researchers} propaganda label={researchersWord} />
