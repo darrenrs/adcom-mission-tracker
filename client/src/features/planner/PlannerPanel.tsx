@@ -237,7 +237,7 @@ export function PlannerPanel({ ref, missionId, resourceId, industryId, fingerpri
     </>
   );
   return (
-    <details open={open} onToggle={(event) => onOpen(event.currentTarget.open)} className="w-full border-t border-line py-1">
+    <details open={open} onToggle={(event) => onOpen(event.currentTarget.open)} className="w-full py-1">
       <summary className="cursor-pointer py-2 text-sm font-medium">For power users</summary>
       {open && (
         <div className="space-y-3" aria-label="Planner">
@@ -458,7 +458,7 @@ export function PlannerPanel({ ref, missionId, resourceId, industryId, fingerpri
                 Watch the welcome-back ad at each eligible log-in
               </label>
             )}
-            <button type="button" disabled={busy} className={`${button} mt-2`} onClick={() => void run(true)}>
+            <button type="button" disabled={busy} className={`${primaryButton} mt-2`} onClick={() => void run(true)}>
               Find best plan
             </button>
             <div role="status" aria-label="Best split result" className="mt-2 space-y-2 text-sm">
