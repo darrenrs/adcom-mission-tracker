@@ -288,3 +288,59 @@ it('says which Discord step failed, with its status only', async () => {
   expect(text).toContain('code check, status 400');
   expect(text).not.toContain('private');
 });
+/** Signed in, with the asset server answering every request with this body and status. */
+async function withAssets(body: unknown, status = 200) {
+  const { get, login } = await setup({
+    upstream: async (url) =>
+      url.includes('/token')
+        ? response({ access_token: 'test' })
+        : url.includes('/@me')
+          ? response({ id: '123456789' })
+          : response(body, status)
+  });
+  const { cookie, csrf } = await login();
+  const headers = { Cookie: cookie, 'X-Admin-CSRF': csrf, 'Content-Type': 'application/json' };
+  return {
+    status: async () => (await get('/status', { headers })).json(),
+    update: () =>
+      get('/data-file', {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({ title: '6bf5', version: '6.60', password: 'x', allowDowngrade: false })
+      })
+  };
+}
+it('says an update has started when the asset server runs it in the background', async () => {
+  const r = await (await withAssets({ ok: true }, 202)).update();
+  expect(r.status).toBe(202);
+  expect(await r.json()).toEqual({ message: 'Update started.' });
+});
+it.each([
+  ['INVALID_PASSWORD_ERROR', 400, 'password is wrong'],
+  ['VERSION_DOWNGRADE_ERROR', 409, 'older than the live one'],
+  ['JOB_IN_PROGRESS_ERROR', 409, 'already running'],
+  ['constructor', 500, 'The asset update failed']
+])('explains %s in its own words', async (code, status, text) => {
+  const r = await (await withAssets({ code, status: 'private upstream text' }, status)).update();
+  expect(r.status).toBe(status);
+  const { message } = await r.json();
+  expect(message).toContain(text);
+  expect(message).not.toContain('private');
+});
+it('reports the progress of a running update and the reason one failed, without private text', async () => {
+  const job = { state: 'running', dataVersion: '6.60', currentStep: 'extract_uab', progress: { done: 14, total: 36 }, code: null };
+  const failed = { ...job, state: 'failed', dataVersion: '/private', currentStep: '/private', progress: null, code: '/private' };
+  const assets = await withAssets({ titles: { '6bf5': { dataVersion: '6.59' } }, jobs: { '6bf5': job, dc4bb: failed } });
+  const { titles } = await assets.status();
+  expect(titles[0]).toMatchObject({
+    dataVersion: '6.59',
+    job: { state: 'running', version: '6.60', step: 'extract_uab', progress: { done: 14, total: 36 }, problem: null }
+  });
+  expect(titles[1].job).toMatchObject({ state: 'failed', version: null, step: null, progress: null });
+  expect(titles[1].job.problem).toContain('live data was not changed');
+  expect(JSON.stringify(titles)).not.toContain('/private');
+});
+it('reports no update for an asset server that has none', async () => {
+  const { titles } = await (await withAssets({ titles: { '6bf5': { dataVersion: '6.59' } } })).status();
+  expect(titles[0].job).toBeNull();
+});

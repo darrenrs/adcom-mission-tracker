@@ -7,3 +7,6 @@ docker network inspect adcom-sites >/dev/null 2>&1 || docker network create adco
 
 # Run Docker Compose with the build argument
 docker compose up --build -d
+
+# Remove the image this build replaced. Only untagged images go, never one in use.
+docker image prune -f

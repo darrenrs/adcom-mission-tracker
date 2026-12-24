@@ -9,6 +9,35 @@ const safeEqual = (a, b) =>
   Buffer.byteLength(a) === Buffer.byteLength(b) &&
   timingSafeEqual(Buffer.from(a), Buffer.from(b));
 
+// The asset server's own text can hold private paths, so only these messages reach the browser.
+const ASSET_PROBLEMS = {
+  INVALID_PASSWORD_ERROR: 'The asset server password is wrong.',
+  VERSION_DOWNGRADE_ERROR: 'That version is older than the live one. Tick Allow downgrade to use it anyway.',
+  JOB_IN_PROGRESS_ERROR: 'An update is already running. Wait for it to finish.',
+  INVALID_VERSION_ERROR: 'The game has no data for that version.',
+  OUT_OF_MEMORY: 'The server ran out of memory while unpacking. The live data was not changed.',
+  INTERRUPTED: 'The asset server restarted during the update. Start it again.'
+};
+const assetProblem = (code, fallback) => (Object.hasOwn(ASSET_PROBLEMS, code) ? ASSET_PROBLEMS[code] : fallback);
+const JOB_STATES = ['running', 'done', 'failed', 'interrupted'];
+const JOB_STEPS = ['auth', 'manifest', 'parse_json', 'parse_uab', 'extract_uab', 'finalize'];
+const VERSION = /^\d+(?:\.\d+){1,3}$/;
+
+/** The latest update of one title, or null when the asset server has none to report. */
+const jobView = (job) => {
+  if (!JOB_STATES.includes(job?.state)) return null;
+  const { done, total } = job.progress || {};
+  return {
+    state: job.state,
+    version: VERSION.test(job.dataVersion) ? job.dataVersion : null,
+    step: JOB_STEPS.includes(job.currentStep) ? job.currentStep : null,
+    progress: Number.isInteger(done) && Number.isInteger(total) ? { done, total } : null,
+    problem: ['failed', 'interrupted'].includes(job.state)
+      ? assetProblem(job.code, 'The update failed. The live data was not changed. The asset server’s status.json has the reason.')
+      : null
+  };
+};
+
 /** Injected dependencies exist for direct handler tests; production has no stub-login switch. */
 export function registerAdminRoutes(app, { env = process.env, fetchImpl = fetch, now = Date.now, logger = console } = {}) {
   const secret = env.ADMIN_SESSION_SECRET || '';
@@ -198,7 +227,8 @@ export function registerAdminRoutes(app, { env = process.env, fetchImpl = fetch,
           key,
           id,
           dataVersion: data.titles?.[id]?.dataVersion || 'Unknown',
-          jobCompleteAt: data.titles?.[id]?.jobCompleteAt || null
+          jobCompleteAt: data.titles?.[id]?.jobCompleteAt || null,
+          job: jobView(data.jobs?.[id])
         }))
       });
     } catch {
@@ -210,7 +240,7 @@ export function registerAdminRoutes(app, { env = process.env, fetchImpl = fetch,
     if (
       !Object.values(titles).filter(Boolean).includes(title) ||
       typeof version !== 'string' ||
-      !/^\d+(?:\.\d+){1,3}$/.test(version) ||
+      !VERSION.test(version) ||
       typeof password !== 'string' ||
       !password ||
       password.length > 1024 ||
@@ -227,10 +257,14 @@ export function registerAdminRoutes(app, { env = process.env, fetchImpl = fetch,
       });
       if ([408, 504, 524].includes(response.status))
         return res.status(504).json({ message: 'Timed out; the update may still be running in the background.' });
-      if (!response.ok)
+      if (!response.ok) {
+        const { code } = await response.json().catch(() => ({}));
         return res
           .status(response.status === 401 ? 400 : response.status >= 400 && response.status <= 599 ? response.status : 502)
-          .json({ message: 'The asset update failed. Check the version and asset password, then refresh status.' });
+          .json({ message: assetProblem(code, 'The asset update failed. Check the version and asset password, then refresh status.') });
+      }
+      // 202: it runs in the background, and /api/admin/status follows it.
+      if (response.status === 202) return res.status(202).json({ message: 'Update started.' });
       res.json({ message: 'Update finished.' });
     } catch (error) {
       if (error?.name === 'TimeoutError' || error?.name === 'AbortError')

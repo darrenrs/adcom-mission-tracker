@@ -1,10 +1,56 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { inputClass } from '../ui/inputStyles';
 import { formatAmount } from '../domain/inputSteps';
 import { TITLES } from '../domain/titles';
 
 type Auth = { authenticated: boolean; configured?: boolean; csrf?: string };
-type TitleStatus = { key: 'adcom' | 'ages'; id: string; dataVersion: string; jobCompleteAt: string | null };
+type Job = {
+  state: 'running' | 'done' | 'failed' | 'interrupted';
+  version: string | null;
+  step: string | null;
+  progress: { done: number; total: number } | null;
+  problem: string | null;
+};
+type TitleStatus = { key: 'adcom' | 'ages'; id: string; dataVersion: string; jobCompleteAt: string | null; job?: Job | null };
+
+const POLL_MS = 2000;
+const REFRESH_FAILED = 'Could not refresh asset status. Try again.';
+const START_FAILED = 'The asset update failed. Check the version and asset password, then try again.';
+const STEPS: Record<string, string> = {
+  auth: 'Signing in to the game',
+  manifest: 'Finding the version',
+  parse_json: 'Downloading game data',
+  parse_uab: 'Downloading images',
+  extract_uab: 'Unpacking images',
+  finalize: 'Publishing'
+};
+
+const gameName = (key: TitleStatus['key']) => (key === 'adcom' ? 'AdVenture Communist' : 'AdVenture Ages');
+const showVersion = (version: string) =>
+  version
+    .split('.')
+    .map((n) => (/^\d+$/.test(n) ? formatAmount(Number(n), TITLES.adcom.powers) : n))
+    .join('.');
+
+function JobLine({ job }: { job: Job }) {
+  if (job.state === 'done') return null;
+  if (job.state !== 'running') return <p className="text-sm text-muted">{job.problem}</p>;
+  const step = (job.step && STEPS[job.step]) || 'Starting';
+  const { done, total } = job.progress ?? {};
+  return (
+    <div className="space-y-1 pt-1">
+      <p className="text-sm">
+        Updating{job.version ? ` to ${showVersion(job.version)}` : ''}: {step}
+        {total ? ` (${done} of ${total})` : '…'}
+      </p>
+      {total ? (
+        <div role="progressbar" aria-label={step} aria-valuenow={done} aria-valuemax={total} className="h-1.5 rounded-full bg-line">
+          <div className="h-full rounded-full bg-accent" style={{ width: `${((done ?? 0) / total) * 100}%` }} />
+        </div>
+      ) : null}
+    </div>
+  );
+}
 const button = 'min-h-control rounded-lg bg-accent px-4 py-2 font-semibold text-white disabled:opacity-50';
 
 export function AdminApp() {
@@ -17,8 +63,18 @@ export function AdminApp() {
   const [version, setVersion] = useState('');
   const [password, setPassword] = useState('');
   const [downgrade, setDowngrade] = useState(false);
-  async function refreshStatus() {
-    setRefreshing(true);
+  const watched = useRef(new Set<string>());
+  const running = titles.some((item) => item.job?.state === 'running');
+  /** Says once how an update ended, if this page saw it running. */
+  function announceEnded(latest: TitleStatus[]) {
+    for (const { id, key, job, dataVersion } of latest) {
+      if (job?.state === 'running') watched.current.add(id);
+      else if (watched.current.delete(id))
+        setMessage(job?.problem ? `${gameName(key)}: ${job.problem}` : `${gameName(key)} is now on version ${showVersion(dataVersion)}.`);
+    }
+  }
+  async function refreshStatus({ quiet = false } = {}) {
+    if (!quiet) setRefreshing(true);
     try {
       const response = await fetch('api/admin/status');
       if (response.status === 401) {
@@ -30,10 +86,12 @@ export function AdminApp() {
       const data = (await response.json()) as { titles: TitleStatus[] };
       setTitles(data.titles);
       setTitle((current) => current || data.titles[0]?.id || '');
+      setMessage((current) => (current === REFRESH_FAILED ? '' : current));
+      announceEnded(data.titles);
     } catch {
-      setMessage('Could not refresh asset status. Try again.');
+      setMessage(REFRESH_FAILED);
     } finally {
-      setRefreshing(false);
+      if (!quiet) setRefreshing(false);
     }
   }
   useEffect(() => {
@@ -56,10 +114,15 @@ export function AdminApp() {
   useEffect(() => {
     if (auth?.authenticated) void refreshStatus();
   }, [auth?.authenticated]);
+  useEffect(() => {
+    if (!running) return;
+    const timer = setInterval(() => void refreshStatus({ quiet: true }), POLL_MS);
+    return () => clearInterval(timer);
+  }, [running]);
   async function update(event: FormEvent) {
     event.preventDefault();
     setBusy(true);
-    setMessage('Updating data…');
+    setMessage('Starting the update…');
     try {
       const response = await fetch('api/admin/data-file', {
         method: 'POST',
@@ -75,7 +138,11 @@ export function AdminApp() {
       }
       if ([408, 504, 524].includes(response.status))
         setMessage('Timed out; the update may still be running in the background. Refresh status to check.');
-      else setMessage(response.ok ? 'Update finished.' : 'The asset update failed. Check the version and asset password, then try again.');
+      else {
+        const reply = (await response.json().catch(() => ({}))) as { message?: string };
+        if (response.status === 202) watched.current.add(title);
+        setMessage(reply.message || (response.ok ? 'Update finished.' : START_FAILED));
+      }
     } catch (error) {
       setMessage(
         error instanceof Error && ['TimeoutError', 'AbortError'].includes(error.name)
@@ -143,20 +210,15 @@ export function AdminApp() {
             <div className="grid gap-3 sm:grid-cols-2">
               {titles.map((item) => (
                 <article key={item.key} className="space-y-1 rounded-xl border border-line bg-surface p-4">
-                  <h3 className="font-semibold">{item.key === 'adcom' ? 'AdVenture Communist' : 'AdVenture Ages'}</h3>
-                  <p>
-                    Version{' '}
-                    {item.dataVersion
-                      .split('.')
-                      .map((n) => (/^\d+$/.test(n) ? formatAmount(Number(n), TITLES.adcom.powers) : n))
-                      .join('.')}
-                  </p>
+                  <h3 className="font-semibold">{gameName(item.key)}</h3>
+                  <p>Version {showVersion(item.dataVersion)}</p>
                   <p className="text-sm text-muted">
                     Last update:{' '}
                     {item.jobCompleteAt && Number.isFinite(Date.parse(item.jobCompleteAt))
                       ? new Date(item.jobCompleteAt).toLocaleString()
                       : 'Unknown'}
                   </p>
+                  {item.job && <JobLine job={item.job} />}
                 </article>
               ))}
             </div>
@@ -166,10 +228,16 @@ export function AdminApp() {
             <form onSubmit={(event) => void update(event)} className="grid gap-4">
               <label className="grid gap-1">
                 Game
-                <select className={inputClass} value={title} onChange={(event) => setTitle(event.target.value)} required disabled={busy}>
+                <select
+                  className={inputClass}
+                  value={title}
+                  onChange={(event) => setTitle(event.target.value)}
+                  required
+                  disabled={busy || running}
+                >
                   {titles.map((item) => (
                     <option key={item.id} value={item.id}>
-                      {item.key === 'adcom' ? 'AdVenture Communist' : 'AdVenture Ages'}
+                      {gameName(item.key)}
                     </option>
                   ))}
                 </select>
@@ -182,7 +250,7 @@ export function AdminApp() {
                   value={version}
                   onChange={(event) => setVersion(event.target.value)}
                   required
-                  disabled={busy}
+                  disabled={busy || running}
                 />
               </label>
               <label className="grid gap-1">
@@ -195,15 +263,20 @@ export function AdminApp() {
                   value={password}
                   onChange={(event) => setPassword(event.target.value)}
                   required
-                  disabled={busy}
+                  disabled={busy || running}
                 />
               </label>
               <label className="flex min-h-control items-center gap-2">
-                <input type="checkbox" checked={downgrade} onChange={(event) => setDowngrade(event.target.checked)} disabled={busy} />
+                <input
+                  type="checkbox"
+                  checked={downgrade}
+                  onChange={(event) => setDowngrade(event.target.checked)}
+                  disabled={busy || running}
+                />
                 Allow downgrade
               </label>
-              <button className={button} disabled={busy || !titles.length}>
-                {busy ? 'Updating…' : 'Update data'}
+              <button className={button} disabled={busy || running || !titles.length}>
+                {busy || running ? 'Updating…' : 'Update data'}
               </button>
             </form>
           </section>

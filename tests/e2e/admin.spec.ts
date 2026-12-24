@@ -51,3 +51,45 @@ test('shows an update failure inline', async ({ page }) => {
   await expect(page.getByRole('status')).toContainText('asset update failed');
   await expect(page.getByRole('dialog')).toHaveCount(0);
 });
+
+/** Answers the status page with each job in turn, then keeps repeating the last one. */
+async function reportJobs(page: import('@playwright/test').Page, jobs: ({ state: string } & Record<string, unknown>)[]) {
+  let turn = 0;
+  await page.route('**/api/admin/status', (route) => {
+    const job = jobs[Math.min(turn++, jobs.length - 1)];
+    const dataVersion = job?.state === 'done' ? '6.60' : '6.59';
+    return route.fulfill({ json: { titles: [{ key: 'adcom', id: '6bf5', dataVersion, jobCompleteAt: null, job }] } });
+  });
+}
+const running = (step: string, progress: object | null = null) => ({ state: 'running', version: '6.60', step, progress, problem: null });
+
+test('follows an update that is already running through to its new version', async ({ page }, info) => {
+  await reportJobs(page, [
+    running('extract_uab', { done: 14, total: 36 }),
+    running('finalize'),
+    { state: 'done', version: '6.60', step: 'finalize', progress: null, problem: null }
+  ]);
+  await signIn(page);
+  await expect(page.getByText('Updating to 6.60: Unpacking images (14 of 36)')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Updating…' })).toBeDisabled();
+  await page.screenshot({ path: info.outputPath('admin-updating.png'), fullPage: true });
+  await expect(page.getByText('Updating to 6.60: Publishing…')).toBeVisible();
+  await expect(page.getByRole('status')).toHaveText('AdVenture Communist is now on version 6.60.');
+  await expect(page.getByText('Version 6.60', { exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Update data', exact: true })).toBeEnabled();
+});
+test('starts a background update and says why it failed', async ({ page }) => {
+  await reportJobs(page, [
+    { state: 'done', version: '6.59', step: 'finalize', progress: null, problem: null },
+    running('auth'),
+    { state: 'failed', version: '6.60', step: 'manifest', progress: null, problem: 'The game has no data for that version.' }
+  ]);
+  await page.route('**/api/admin/data-file', (route) => route.fulfill({ status: 202, json: { message: 'Update started.' } }));
+  await signIn(page);
+  await page.getByLabel('Data version').fill('6.60');
+  await page.getByLabel('Asset server password').fill('test-only');
+  await page.getByRole('button', { name: 'Update data', exact: true }).click();
+  await expect(page.getByRole('status')).toHaveText('Update started.');
+  await expect(page.getByRole('status')).toHaveText('AdVenture Communist: The game has no data for that version.');
+  await expect(page.getByRole('button', { name: 'Update data', exact: true })).toBeEnabled();
+});
