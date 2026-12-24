@@ -1,12 +1,12 @@
 import { expect, test } from '@playwright/test';
 
 async function signIn(page: import('@playwright/test').Page) {
-  await page.goto('admin.html');
+  await page.goto('admin');
   await page.getByRole('link', { name: 'Sign in with Discord' }).click();
   await expect(page.getByRole('heading', { name: 'Update game data' })).toBeVisible();
 }
 test('admin is a separate entry and only sign-in is visible before authentication', async ({ page }, info) => {
-  await page.goto('admin.html');
+  await page.goto('admin');
   await expect(page.getByRole('heading', { name: 'Admin sign-in' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Update game data' })).toHaveCount(0);
   expect((await page.request.get('/api/admin/status')).status()).toBe(401);

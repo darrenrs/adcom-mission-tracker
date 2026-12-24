@@ -18,7 +18,7 @@ export function adminStub(): Plugin {
         if (path === '/auth/start') {
           response.setHeader('Set-Cookie', 'adcom_admin_test=1; Path=/; HttpOnly; SameSite=Lax');
           response.statusCode = 302;
-          response.setHeader('Location', '/admin.html');
+          response.setHeader('Location', '/admin');
           response.end();
           return;
         }

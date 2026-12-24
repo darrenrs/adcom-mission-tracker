@@ -27,7 +27,7 @@ export function registerAdminRoutes(app, { env = process.env, fetchImpl = fetch,
   const configured = Boolean(env.DISCORD_CLIENT_ID && env.DISCORD_CLIENT_SECRET && redirect && ids.size && secret.length >= 32);
   const secure = redirect?.protocol === 'https:';
   const mount = redirect?.pathname.replace(/api\/admin\/auth\/callback$/, '') || '/';
-  const adminPage = `${mount}admin.html`;
+  const adminPage = `${mount}admin`;
   const sign = (payload) => {
     const body = Buffer.from(JSON.stringify(payload)).toString('base64url');
     return `${body}.${createHmac('sha256', secret).update(body).digest('base64url')}`;

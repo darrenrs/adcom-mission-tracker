@@ -127,7 +127,7 @@ it('uses Secure cookies on HTTPS and preserves a deployment mount path', async (
   const { r } = await login();
   expect(r.headers.get('set-cookie')).toContain('; Secure');
   expect(r.headers.get('set-cookie')).toContain('Path=/tracker/');
-  expect(r.headers.get('location')).toBe('/tracker/admin.html');
+  expect(r.headers.get('location')).toBe('/tracker/admin');
 });
 it('rate limits sign-in', async () => {
   const { get } = await setup();
@@ -276,7 +276,7 @@ it('sends a repeated return from Discord to the admin page when already signed i
   const calls = fetchImpl.mock.calls.length;
   const again = await get(url, { headers: { Cookie: `${b.cookie}; ${sessionCookie}` } });
   expect(again.status).toBe(302);
-  expect(again.headers.get('location')).toBe('/admin.html');
+  expect(again.headers.get('location')).toBe('/admin');
   expect(fetchImpl.mock.calls.length).toBe(calls);
   const signedOut = await get(url, { headers: { Cookie: b.cookie } });
   expect(await signedOut.text()).toContain('already used');
