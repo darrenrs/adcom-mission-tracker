@@ -102,15 +102,9 @@ The unit suite includes independent regressions, committed golden traces/frozen 
 
 For an owner-authorized local container update, `./build.sh` creates the network if needed, sets the commit identifier and builds/starts Compose. Do not run it against someone else's running environment as part of frontend checks. To run a built app outside Docker, use `npm run build` then `npm start` with a backend-reachable asset base and an available port.
 
-The beta uses a separate VPS checkout, port and Compose project, with its own domain/reverse proxy. After reviewing the local branch, the owner fast-forwards `new-tracker`, updates the beta checkout and runs the deployment there:
+Pushing `master` deploys the live site: the repository's workflow connects to the VPS and rebuilds the container there.
 
-```sh
-COMMIT_HASH=$(git rev-parse --short HEAD) docker compose -p adcom-mission-tracker-beta up -d --build
-```
-
-This command is deployment documentation, not an instruction to execute during an autonomous rebuild. Nothing is pushed or deployed by the public-beta work. The repository's deploy workflow targets `master`; keep the beta isolated from that live checkout. A separate domain has its own browser storage, so no production save migration occurs during beta verification.
-
-Reverse proxy the site under its configured mount path (normally `/adcom-mission-tracker/`). Publicly proxy only the asset service's `/assets/` path. Its root status and update endpoints remain private. Register a separate exact Discord callback URI per local/beta/production environment and configure HTTPS so session cookies are Secure. The admin page uses Discord `identify`, signed one-hour sessions, allowlist checks, one-use OAuth state, CSRF and update rate limits. Asset passwords are still supplied per update and are never saved. Missing Discord configuration fails closed. The old unprotected `/api/import` route has been removed; local save import lives in Settings.
+Reverse proxy the site under its configured mount path (normally `/adcom-mission-tracker/`). Publicly proxy only the asset service's `/assets/` path. Its root status and update endpoints remain private. Register a separate exact Discord callback URI per local/production environment and configure HTTPS so session cookies are Secure. The admin page uses Discord `identify`, signed one-hour sessions, allowlist checks, one-use OAuth state, CSRF and update rate limits. Asset passwords are still supplied per update and are never saved. Missing Discord configuration fails closed. The old unprotected `/api/import` route has been removed; local save import lives in Settings.
 
 ## Code map and behavior notes
 
