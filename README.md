@@ -1,6 +1,6 @@
 # AdVenture Communist / AdVenture Ages Mission Tracker
 
-Mission tracking, production estimates, event schedules, balance reference and leaderboards for the two Hyper Hippo games. The current rebuild uses React 19, Vite 8, TypeScript 7, Tailwind 4, Radix UI, Zustand and dedicated calculation Workers. Express 5 serves the built frontend and asset/admin/leaderboard/RevRush routes. The main tracker and private `admin.html` page are separate Vite entries.
+Mission tracking, production estimates, event schedules, balance reference and leaderboards for the two Hyper Hippo games. The current rebuild uses React 19, Vite 8, TypeScript 7, Tailwind 4, Radix UI, Zustand and dedicated calculation Workers. Express 5 serves the built frontend and asset/admin/leaderboard/RevRush routes. The main tracker and private `/admin` page are separate Vite entries.
 
 The public tracker is hosted at [Idle Game Tools](https://idlegametools.com/adcom-mission-tracker/). GitHub Pages is no longer supported. Game data/images are copyrighted assets and are not supplied here; run with the separate [adcom-assets repository](https://github.com/darrenrs/adcom-assets).
 
@@ -133,7 +133,7 @@ The three calculator tiers remain separate: the ordinary mission ETA, Production
 
 Local storage uses three primary `adcom-mission-tracker:v2:` documents: settings and one per game, with Motherland/events inside each game. Old keys are deleted only after all new documents are written, read back and validated. Failure preserves old data; backups, size limits, safe recovery, export/import preview and reset scopes are described in [save mechanics](docs/saves.md). Cloud accounts/sync are outside this beta.
 
-`NEW_TRACKER_PROGRESS.md` is the dated handoff log and current owner-only blocker list. `PUBLIC_BETA_HANDOFF.md` records the final scope/decisions; newest detailed work plans are at the top of `PLAN_HISTORY.md`.
+Development of the tracker is finished. Leftover ideas, none of them planned, are listed in [Hypothetical TODOs](docs/roadmap.md).
 
 ## Contributors
 The primary maintainer of this website is Enigma since 2022 with Catster providing additional support. Zephyron is the original creator of the Mission/Capsule Tracker and FAQ documents.
